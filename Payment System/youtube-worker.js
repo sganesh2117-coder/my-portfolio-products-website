@@ -25,6 +25,36 @@ const MAX_PAGES = 8;            // 8 pages x 50 = up to 400 videos
 const SHORT_MAX_SECONDS = 180;  // under 3 minutes is a Short
 const API = "https://www.googleapis.com/youtube/v3";
 
+/* Cloudflare's edge Cache API does nothing on *.workers.dev deployments —
+   only custom domains get it. Without this second, in-memory layer every
+   visitor would rebuild the whole list and burn API quota. One isolate
+   serves many requests before Cloudflare recycles it, so this is what
+   actually keeps the page free today. The Cache API calls below stay:
+   they begin working the day this worker moves to a custom domain. */
+let memo = null;   // { body, freshUntil, staleUntil }
+
+function memoGet(kind) {
+  if (!memo) return null;
+  const now = Date.now();
+  if (kind === "fresh" && now < memo.freshUntil) return memo.body;
+  if (kind === "stale" && now < memo.staleUntil) return memo.body;
+  return null;
+}
+
+function memoPut(body) {
+  const now = Date.now();
+  memo = {
+    body: body,
+    freshUntil: now + CACHE_SECONDS * 1000,
+    staleUntil: now + STALE_SECONDS * 1000,
+  };
+}
+
+/* Test-only. Lets the harness start each case from an empty cache. */
+export function resetMemoryCache() {
+  memo = null;
+}
+
 /* ---------------------------------------------------------------------------
    Helpers. Exported so the test harness can check them on their own.
 --------------------------------------------------------------------------- */
@@ -109,23 +139,37 @@ export default {
     const freshKey = new Request(origin + "/yt-cache-fresh");
     const staleKey = new Request(origin + "/yt-cache-stale");
 
-    const hit = await cache.match(freshKey);
-    if (hit) return send(await hit.text(), "HIT", cors);
-
-    let payload;
+    // Everything from here on can fail (the edge cache included), and every
+    // failure still has to come back with CORS headers, so it all lives
+    // inside one try/catch rather than leaving cache.match free to throw
+    // an uncaught, header-less error.
     try {
-      payload = await build(env);
+      const memoFresh = memoGet("fresh");
+      if (memoFresh) return send(memoFresh, "HIT", cors);
+
+      const hit = await cache.match(freshKey);
+      if (hit) {
+        const body = await hit.text();
+        memoPut(body); // remember it in-isolate so the *next* visitor skips the edge cache too
+        return send(body, "HIT", cors);
+      }
+
+      const payload = await build(env);
+      const body = JSON.stringify(payload);
+      memoPut(body);
+      ctx.waitUntil(cache.put(freshKey, cached(body, CACHE_SECONDS)));
+      ctx.waitUntil(cache.put(staleKey, cached(body, STALE_SECONDS)));
+      return send(body, "MISS", cors);
     } catch (err) {
-      // YouTube is unhappy. A week-old list beats an error message.
+      // YouTube is unhappy (or the cache lookup itself failed). A week-old
+      // list beats an error message, so check the in-memory copy first,
+      // then the edge cache, before giving up.
+      const memoStale = memoGet("stale");
+      if (memoStale) return send(memoStale, "STALE", cors);
       const stale = await cache.match(staleKey);
       if (stale) return send(await stale.text(), "STALE", cors);
       return json({ ok: false, error: "YouTube unavailable", detail: scrub(err, env) }, 502, cors);
     }
-
-    const body = JSON.stringify(payload);
-    ctx.waitUntil(cache.put(freshKey, cached(body, CACHE_SECONDS)));
-    ctx.waitUntil(cache.put(staleKey, cached(body, STALE_SECONDS)));
-    return send(body, "MISS", cors);
   },
 };
 
@@ -136,9 +180,15 @@ async function build(env) {
   const ids = await fetchUploadIds(key, ch.uploads);
   const videos = await fetchVideos(key, ids);
 
+  // Live and upcoming broadcasts report a duration of "P0D", which
+  // parseDuration turns into 0 seconds. They aren't published videos yet
+  // (and their thumbnail may not even exist), so drop them here rather
+  // than letting them fall into "shorts" by accident.
+  const finished = videos.filter((v) => v.seconds !== 0);
+
   const long = [];
   const shorts = [];
-  for (const v of videos) (v.seconds < SHORT_MAX_SECONDS ? shorts : long).push(v);
+  for (const v of finished) (v.seconds < SHORT_MAX_SECONDS ? shorts : long).push(v);
 
   const newestFirst = (a, b) => Date.parse(b.published) - Date.parse(a.published);
   long.sort(newestFirst);
@@ -156,10 +206,16 @@ async function fetchChannel(key, channel) {
   const item = data.items && data.items[0];
   if (!item) throw new Error("channel not found: " + channel);
 
+  // Every other property chain in this file is guarded with "|| {}"; this
+  // is the one place that wasn't, and an unexpected API response shape
+  // turned it into a confusing TypeError deep in the outer catch.
+  const uploads = ((item.contentDetails || {}).relatedPlaylists || {}).uploads;
+  if (!uploads) throw new Error("no uploads playlist for channel: " + channel);
+
   const st = item.statistics || {};
   const hidden = st.hiddenSubscriberCount === true || st.hiddenSubscriberCount === "true";
   return {
-    uploads: item.contentDetails.relatedPlaylists.uploads,
+    uploads: uploads,
     info: {
       title: ((item.snippet || {}).title || "").trim(),
       url: "https://www.youtube.com/" + (channel.startsWith("@") ? channel : "channel/" + item.id),

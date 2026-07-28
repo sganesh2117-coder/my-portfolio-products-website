@@ -7,6 +7,7 @@ import worker, {
   formatCompact,
   formatViews,
   formatAgo,
+  resetMemoryCache,
 } from "./youtube-worker.js";
 
 let pass = 0,
@@ -106,6 +107,22 @@ function fakeVideo(i) {
   };
 }
 
+/* Shared "/videos?id=..." responder, used by the default fake fetch and by
+   any test that needs to override individual videos (e.g. their duration).
+   `transform(video, indexInRequest)` may mutate and must return the video. */
+function videosResponse(u, transform) {
+  const ids = decodeURIComponent((u.match(/[?&]id=([^&]*)/) || [, ""])[1]).split(",");
+  const items = ids
+    .filter(Boolean)
+    .map((id, n) => {
+      const v = fakeVideo(Number(id.replace("vid", "")));
+      return transform ? transform(v, n) : v;
+    });
+  return new Response(JSON.stringify({ items }), {
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 globalThis.fetch = async (url) => {
   const u = String(url);
   apiCalls.push(u);
@@ -145,11 +162,7 @@ globalThis.fetch = async (url) => {
   }
 
   if (u.includes("/videos?")) {
-    const ids = decodeURIComponent((u.match(/[?&]id=([^&]*)/) || [, ""])[1]).split(",");
-    const items = ids.filter(Boolean).map((id) => fakeVideo(Number(id.replace("vid", ""))));
-    return new Response(JSON.stringify({ items }), {
-      headers: { "Content-Type": "application/json" },
-    });
+    return videosResponse(u);
   }
 
   return new Response("nope", { status: 404 });
@@ -171,6 +184,7 @@ async function reset() {
   upstreamFails = false;
   hiddenSubs = false;
   videoCount = 3;
+  resetMemoryCache();
 }
 
 const ENV = { YT_API_KEY: "test_key_abc", YT_CHANNEL: "@ganesh_s" };
@@ -188,6 +202,7 @@ await reset();
 
 console.log("\n-- worker: happy path --");
 await reset();
+videoCount = 5; // vid0/2/4 long-form, vid1/3 Shorts -- need >=2 Shorts to check their order
 {
   const res = await call(ENV);
   const body = await res.json();
@@ -197,10 +212,10 @@ await reset();
   eq("channel title", body.channel.title, "Ganesh S");
   eq("subs formatted", body.channel.subs, "1.2K");
   eq("subs not hidden", body.channel.subsHidden, false);
-  eq("video count", body.channel.videoCount, 3);
+  eq("video count", body.channel.videoCount, 5);
   eq("channel url", body.channel.url, "https://www.youtube.com/@ganesh_s");
-  eq("long count", body.long.length, 2);      // vid0, vid2
-  eq("shorts count", body.shorts.length, 1);  // vid1
+  eq("long count", body.long.length, 3);      // vid0, vid2, vid4
+  eq("shorts count", body.shorts.length, 2);  // vid1, vid3
   eq("long is 600s", body.long[0].seconds, 600);
   eq("short is 48s", body.shorts[0].seconds, 48);
   eq("views formatted", body.long[0].views, "1K views");
@@ -208,7 +223,13 @@ await reset();
   check("short uses oardefault", body.shorts[0].thumb.endsWith("/oardefault.jpg"), body.shorts[0].thumb);
   check("short has fallback", !!body.shorts[0].thumbFallback);
   check("long has no fallback", body.long[0].thumbFallback === undefined);
-  check("newest first", Date.parse(body.long[0].published) > Date.parse(body.long[1].published));
+  check("newest first (long)", Date.parse(body.long[0].published) > Date.parse(body.long[1].published));
+  check(
+    "newest first (shorts)",
+    Date.parse(body.shorts[0].published) > Date.parse(body.shorts[1].published)
+  );
+  eq("shorts[0] is vid1", body.shorts[0].id, "vid1");
+  eq("shorts[1] is vid3", body.shorts[1].id, "vid3");
   check("key never in payload", !JSON.stringify(body).includes("test_key_abc"));
 }
 
@@ -221,13 +242,10 @@ await reset();
   globalThis.fetch = async (url) => {
     const u = String(url);
     if (u.includes("/videos?")) {
-      const ids = decodeURIComponent((u.match(/[?&]id=([^&]*)/) || [, ""])[1]).split(",");
-      const items = ids.filter(Boolean).map((id, n) => {
-        const v = fakeVideo(Number(id.replace("vid", "")));
+      return videosResponse(u, (v, n) => {
         v.contentDetails.duration = durations[n] || "PT10M";
         return v;
       });
-      return new Response(JSON.stringify({ items }), { headers: { "Content-Type": "application/json" } });
     }
     return saved(url);
   };
@@ -249,10 +267,85 @@ await reset();
   eq("HIT still ok", body2.ok, true);
 }
 
+/* ------------------------------------------------------------------
+   Fix 1: the in-memory (per-isolate) cache in front of caches.default.
+   caches.default is a documented no-op on *.workers.dev, so these tests
+   simulate that by swapping in a stub whose match() always returns
+   undefined and whose put() does nothing -- exactly what production sees
+   today. If the in-memory layer weren't there, every one of these would
+   fail: match() never returns anything, so every request would rebuild.
+------------------------------------------------------------------ */
+const noopEdgeCache = { async match() { return undefined; }, async put() {} };
+
+console.log("\n-- worker: in-memory cache survives a no-op edge cache (*.workers.dev) --");
+await reset();
+{
+  const savedCacheDefault = globalThis.caches.default;
+  globalThis.caches.default = noopEdgeCache;
+  await call(ENV);
+  const res2 = await call(ENV);
+  eq("second call is a HIT from memory", res2.headers.get("X-Cache"), "HIT");
+  eq("HIT makes no API calls", apiCalls.length, 0);
+  const body2 = await res2.json();
+  eq("HIT still ok", body2.ok, true);
+  globalThis.caches.default = savedCacheDefault;
+}
+
+console.log("\n-- worker: in-memory cache expires after CACHE_SECONDS --");
+await reset();
+{
+  const savedCacheDefault = globalThis.caches.default;
+  globalThis.caches.default = noopEdgeCache;
+  const savedNow = Date.now;
+  await call(ENV);
+  const CACHE_SECONDS = 21600; // mirrors the worker's own constant (6 hours)
+  Date.now = () => savedNow() + CACHE_SECONDS * 1000 + 1000; // just past expiry
+  const res2 = await call(ENV);
+  eq("rebuild after memo expiry", res2.headers.get("X-Cache"), "MISS");
+  check("API called again after expiry", apiCalls.length > 0, String(apiCalls.length));
+  Date.now = savedNow;
+  globalThis.caches.default = savedCacheDefault;
+}
+
+console.log("\n-- worker: in-memory cache serves stale when upstream then fails --");
+await reset();
+{
+  const savedCacheDefault = globalThis.caches.default;
+  globalThis.caches.default = noopEdgeCache;
+  const savedNow = Date.now;
+  await call(ENV); // populates the in-memory fresh + stale copy
+  const CACHE_SECONDS = 21600; // mirrors the worker's own constant (6 hours)
+  // Push past freshUntil but stay well inside the 7-day staleUntil window.
+  Date.now = () => savedNow() + CACHE_SECONDS * 1000 + 1000;
+  upstreamFails = true;
+  const res = await call(ENV);
+  eq("stale served from memory", res.headers.get("X-Cache"), "STALE");
+  eq("stale status 200", res.status, 200);
+  eq("stale body ok", (await res.json()).ok, true);
+  Date.now = savedNow;
+  globalThis.caches.default = savedCacheDefault;
+}
+
+console.log("\n-- worker: resetMemoryCache clears the in-memory cache --");
+await reset();
+{
+  const savedCacheDefault = globalThis.caches.default;
+  globalThis.caches.default = noopEdgeCache;
+  await call(ENV);
+  resetMemoryCache();
+  const res = await call(ENV);
+  eq("MISS after resetMemoryCache", res.headers.get("X-Cache"), "MISS");
+  globalThis.caches.default = savedCacheDefault;
+}
+
 console.log("\n-- worker: serve stale on failure --");
 await reset();
 {
   await call(ENV);                                    // populates fresh + stale
+  // The in-memory layer (Fix 1) would otherwise shadow the edge cache we're
+  // about to test here, so drop it and force this request through to
+  // cache.match(staleKey) specifically.
+  resetMemoryCache();
   cacheStore.delete("https://yt.example.com/yt-cache-fresh");
   upstreamFails = true;
   const res = await call(ENV);
