@@ -391,6 +391,7 @@ const PAID_POSTS = [
 
   /* Worker missing or unreachable — show the channel link, not an error. */
   function youtubeFallback(split) {
+    if (!split) return;
     split.innerHTML = "";
     split.className = "yt-split yt-split--empty";
     var p = document.createElement("p");
@@ -639,6 +640,7 @@ const PAID_POSTS = [
 
     var activeIndex = -1;
     var currentResults = [];
+    var renderSeq = 0;
 
     function renderResults(q) {
       if (!currentResults.length) {
@@ -667,6 +669,32 @@ const PAID_POSTS = [
       resultsEl.innerHTML = html;
     }
 
+    /* Scores `all` against `q` and paints the results. Shared by the
+       immediate local-index paint and the later merged-remote-entries
+       repaint so the scoring/grouping logic exists in exactly one place.
+       When preserveActiveIndex is true (the merged repaint), the user's
+       current keyboard selection is kept if it still points at a valid
+       row in the new list, instead of being reset out from under them. */
+    function scoreAndPaint(q, all, preserveActiveIndex) {
+      var scored = [];
+      all.forEach(function (entry) {
+        var title = (entry.title || "").toLowerCase();
+        var keywords = (entry.keywords || "").toLowerCase();
+        var snippet = (entry.snippet || "").toLowerCase();
+        var score = 0;
+        if (title.indexOf(q) !== -1) score = 3;
+        else if (keywords.indexOf(q) !== -1) score = 2;
+        else if (snippet.indexOf(q) !== -1) score = 1;
+        if (score > 0) scored.push({ entry: entry, score: score });
+      });
+      scored.sort(function (a, b) { return b.score - a.score; });
+      currentResults = scored.map(function (s) { return s.entry; });
+      if (!preserveActiveIndex || activeIndex < 0 || activeIndex >= currentResults.length) {
+        activeIndex = currentResults.length ? 0 : -1;
+      }
+      renderResults(q);
+    }
+
     function render(query) {
       var q = query.trim().toLowerCase();
       if (!q) {
@@ -675,23 +703,19 @@ const PAID_POSTS = [
         activeIndex = -1;
         return;
       }
+      var seq = ++renderSeq;
+      // Paint the local, synchronous index immediately so the overlay is
+      // never blank while the blog/YouTube workers are still answering —
+      // those fetches can take seconds (or hang forever on a stalled
+      // worker, since neither has a timeout).
+      scoreAndPaint(q, SEARCH_INDEX, false);
       Promise.all([getBlogEntries(), getVideoEntries()]).then(function (extra) {
+        // Stale-response guard: if a newer render() call has started since
+        // this one (the user kept typing), drop this result instead of
+        // clobbering the newer query's results.
+        if (seq !== renderSeq) return;
         var all = SEARCH_INDEX.concat(extra[0], extra[1]);
-        var scored = [];
-        all.forEach(function (entry) {
-          var title = (entry.title || "").toLowerCase();
-          var keywords = (entry.keywords || "").toLowerCase();
-          var snippet = (entry.snippet || "").toLowerCase();
-          var score = 0;
-          if (title.indexOf(q) !== -1) score = 3;
-          else if (keywords.indexOf(q) !== -1) score = 2;
-          else if (snippet.indexOf(q) !== -1) score = 1;
-          if (score > 0) scored.push({ entry: entry, score: score });
-        });
-        scored.sort(function (a, b) { return b.score - a.score; });
-        currentResults = scored.map(function (s) { return s.entry; });
-        activeIndex = currentResults.length ? 0 : -1;
-        renderResults(q);
+        scoreAndPaint(q, all, true);
       });
     }
 

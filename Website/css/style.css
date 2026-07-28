@@ -269,6 +269,7 @@ h1, h2, h3, .display {
   .nav-links.is-open li:nth-child(3) { transition-delay: 0.16s; }
   .nav-links.is-open li:nth-child(4) { transition-delay: 0.21s; }
   .nav-links.is-open li:nth-child(5) { transition-delay: 0.26s; }
+  .nav-links.is-open li:nth-child(6) { transition-delay: 0.31s; }
 
   .nav-links a {
     display: block;
@@ -1131,6 +1132,13 @@ body.gl-active .hero-gl { display: block; }
 
 /* ---- tab bar: narrow screens only, see the media query below ---- */
 .yt-tabs { display: none; gap: 0.5rem; margin-bottom: var(--space-3); }
+/* .yt-tabs and .yt-stats both set their own `display` (none above, flex
+   under the narrow-screen media query / on .yt-stats), which beats the
+   browser's default [hidden] { display: none } — author styles win over UA
+   styles at equal specificity. Without this rule, the `hidden` attribute
+   JS sets on them before the channel/tab data arrives is silently ignored
+   and they render as an empty tab bar / a dangling flex gap. */
+.yt-tabs[hidden], .yt-stats[hidden] { display: none; }
 .yt-tab {
   appearance: none; -webkit-appearance: none; cursor: pointer;
   background: transparent; color: var(--muted);
