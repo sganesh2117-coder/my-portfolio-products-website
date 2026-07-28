@@ -1,0 +1,11 @@
+# Netlify redirects.
+# Nothing to edit unless you publish another paid post.
+#
+# Gives each paid post a clean, trustworthy URL to put in Substack.
+# The 200 at the end means "serve this file but KEEP the pretty address in
+# the browser bar" — so the reader sees /unlock/... not /posts/....html
+#
+# One line per paid post:
+#   /unlock/<slug>   /posts/<slug>.html   200
+
+/unlock/india-energy-final    /posts/india-energy-final.html    200

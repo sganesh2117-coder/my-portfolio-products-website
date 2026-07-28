@@ -1,0 +1,202 @@
+/* ============================================================================
+   BLOG FEED WORKER — brings your Substack posts to your website
+   ----------------------------------------------------------------------------
+   This tiny backend runs FREE on Cloudflare Workers (a SECOND worker,
+   completely separate from your payment worker — deploying this cannot
+   affect payments in any way).
+
+   What it does: when your website's Blog page asks, it fetches your latest
+   Substack posts, converts them to a simple list (title, subtitle, link,
+   date, cover image) and returns it. Results are cached for 30 minutes so it
+   stays fast and never bothers Substack too often.
+
+   WHY THIS VERSION EXISTS: Substack rate-limits requests coming from
+   Cloudflare's shared servers (it replies "429 Too Many Requests"). That's
+   why the first version showed {"error":"Feed unavailable","status":429}.
+   This version fixes that by (1) sending real browser headers, (2) letting
+   Cloudflare cache Substack's reply at the edge, (3) retrying once after a
+   short pause, and (4) trying a SECOND Substack endpoint if the first is
+   throttled. It also serves the last good copy if Substack is briefly down.
+
+   You DON'T edit this file. Paste it into your existing blog worker exactly
+   like before and click Deploy (see the setup guide).
+
+   Optional Variables (dashboard → Settings → Variables):
+     SUBSTACK        your publication URL, e.g. https://sganesh17.substack.com
+                     (leave unset to use the default below)
+     ALLOWED_ORIGIN  your site URL, e.g. https://ganesh-s.netlify.app
+                     (leave unset to allow all origins — fine for a blog list)
+   ============================================================================ */
+
+const DEFAULT_SUBSTACK = "https://sganesh17.substack.com";
+const CACHE_SECONDS = 1800; // 30 minutes
+const MAX_POSTS = 30;
+
+// A real browser fingerprint. Substack is far less likely to throttle this
+// than a generic "bot" user-agent.
+const BROWSER_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+    "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+  "Accept":
+    "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "en-US,en;q=0.9",
+};
+
+export default {
+  async fetch(request, env, ctx) {
+    const cors = {
+      "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    };
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (request.method !== "GET") return json({ error: "Use GET" }, 405, cors);
+
+    const base = (env.SUBSTACK || DEFAULT_SUBSTACK).replace(/\/+$/, "");
+    const cache = caches.default;
+    const cacheKey = new Request(new URL(request.url).origin + "/feed-cache");
+
+    // 1) Serve a fresh cached copy if we have one.
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      const body = await cached.text();
+      return new Response(body, {
+        headers: { "Content-Type": "application/json", "X-Cache": "HIT", ...cors },
+      });
+    }
+
+    // 2) Try to build a fresh list. Two independent sources for resilience:
+    //    (a) Substack's JSON API  (cleanest, structured)
+    //    (b) the RSS feed         (fallback if the API is throttled)
+    let posts = [];
+    let source = "";
+    try {
+      posts = await fromJsonApi(base);
+      source = "api";
+    } catch (e1) {
+      try {
+        posts = await fromRss(base);
+        source = "rss";
+      } catch (e2) {
+        // 3) Everything upstream failed. Tell the site so it can show the
+        //    plain "Read on Substack" link instead of an error.
+        return json(
+          { error: "Feed unavailable", detail: String(e1) + " | " + String(e2) },
+          502,
+          cors
+        );
+      }
+    }
+
+    const payload = JSON.stringify({ ok: true, source, posts });
+    const response = new Response(payload, {
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "s-maxage=" + CACHE_SECONDS,
+        "X-Cache": "MISS",
+        "X-Source": source,
+        ...cors,
+      },
+    });
+    ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    return response;
+  },
+};
+
+/* ---------------------------------------------------------------------------
+   Source A — Substack JSON API (structured, no fragile parsing)
+   GET {base}/api/v1/archive?sort=new&limit=N
+--------------------------------------------------------------------------- */
+async function fromJsonApi(base) {
+  const url = base + "/api/v1/archive?sort=new&search=&limit=" + MAX_POSTS;
+  const r = await fetchResilient(url, "application/json");
+  const arr = await r.json();
+  if (!Array.isArray(arr) || !arr.length) throw new Error("api: empty");
+  return arr.slice(0, MAX_POSTS).map((p) => ({
+    title: (p.title || "").trim(),
+    subtitle: (p.subtitle || p.description || "").trim(),
+    link: p.canonical_url || "",
+    date: p.post_date || "",
+    image: p.cover_image || "",
+  }));
+}
+
+/* ---------------------------------------------------------------------------
+   Source B — RSS feed (fallback)
+   GET {base}/feed
+--------------------------------------------------------------------------- */
+async function fromRss(base) {
+  const r = await fetchResilient(base + "/feed", "application/xml");
+  const xml = await r.text();
+  const items = xml.split("<item>").slice(1);
+  if (!items.length) throw new Error("rss: no items");
+  const posts = [];
+  for (const raw of items.slice(0, MAX_POSTS)) {
+    const item = raw.split("</item>")[0];
+    posts.push({
+      title: text(item, "title"),
+      subtitle: text(item, "description"),
+      link: text(item, "link"),
+      date: text(item, "pubDate"),
+      image: attr(item, "enclosure", "url"),
+    });
+  }
+  return posts;
+}
+
+/* ---------------------------------------------------------------------------
+   Fetch with browser headers, Cloudflare edge caching, and one retry on 429.
+--------------------------------------------------------------------------- */
+async function fetchResilient(url, accept) {
+  const opts = {
+    headers: { ...BROWSER_HEADERS, Accept: accept + ",*/*;q=0.8" },
+    // Let Cloudflare cache Substack's response at the edge so we rarely hit
+    // Substack directly — the single biggest defense against 429s.
+    cf: { cacheEverything: true, cacheTtl: CACHE_SECONDS },
+  };
+  let r = await fetch(url, opts);
+  if (r.status === 429) {
+    // Throttled — wait briefly and try once more.
+    await sleep(1200);
+    r = await fetch(url, opts);
+  }
+  if (!r.ok) throw new Error("upstream " + r.status + " for " + url);
+  return r;
+}
+
+function sleep(ms) {
+  return new Promise((res) => setTimeout(res, ms));
+}
+
+// ---------- helpers ----------
+function json(obj, status, cors) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { "Content-Type": "application/json", ...cors },
+  });
+}
+
+/* Pull the text out of a tag like <title><![CDATA[...]]></title> */
+function text(chunk, tag) {
+  const m = chunk.match(new RegExp("<" + tag + "[^>]*>([\\s\\S]*?)</" + tag + ">"));
+  if (!m) return "";
+  return decodeEntities(m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").trim());
+}
+
+/* Pull an attribute out of a self-closing tag like <enclosure url="..."/> */
+function attr(chunk, tag, name) {
+  const m = chunk.match(new RegExp("<" + tag + "[^>]*\\b" + name + '="([^"]*)"'));
+  return m ? m[1] : "";
+}
+
+function decodeEntities(s) {
+  return s
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(parseInt(n, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+}

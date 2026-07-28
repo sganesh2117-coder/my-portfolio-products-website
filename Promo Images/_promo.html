@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500;1,600&family=Lora:ital,wght@0,400;1,400&family=Inter:wght@600;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0}
+.stage{width:1600px;height:900px;position:relative;overflow:hidden;
+  background:
+   radial-gradient(70% 90% at 84% 18%, rgba(207,162,74,.15), transparent 55%),
+   radial-gradient(60% 80% at 12% 100%, rgba(90,120,160,.14), transparent 60%),
+   linear-gradient(120deg,#0c1626 0%,#15243A 55%,#0e1a2e 100%);
+  font-family:"Lora",serif;color:#F3ECDA}
+.stage::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 120% at 50% 50%, transparent 62%, rgba(6,11,20,.5) 100%)}
+.grid{position:relative;display:flex;align-items:center;height:100%;padding:0 84px;gap:44px;z-index:2}
+.left{flex:0 0 560px;display:flex;align-items:center;justify-content:center;position:relative;perspective:2300px}
+.left::before{content:'';position:absolute;width:440px;height:440px;border-radius:50%;
+  background:radial-gradient(circle, rgba(207,162,74,.22), transparent 66%);filter:blur(12px)}
+.right{flex:1}
+.eyebrow{font-family:"Inter",sans-serif;font-size:15px;letter-spacing:.28em;text-transform:uppercase;color:#CFA24A;font-weight:700}
+h1{font-family:"Playfair Display",serif;font-weight:700;font-size:62px;line-height:1.07;color:#fff;margin:16px 0 14px;letter-spacing:-.5px}
+h1 .g{color:#CFA24A;font-style:italic;font-weight:600}
+.tag{font-family:"Lora",serif;font-style:italic;font-size:23px;color:#d9e0ea;max-width:22em;line-height:1.5}
+.chips{display:flex;gap:12px;flex-wrap:wrap;margin:30px 0 24px}
+.chip{font-family:"Inter",sans-serif;font-weight:700;font-size:15px;color:#F3ECDA;border:1px solid rgba(207,162,74,.5);
+  border-radius:30px;padding:9px 18px;background:rgba(207,162,74,.08)}
+.chip b{color:#CFA24A}
+.badge{display:inline-flex;align-items:center;gap:10px;background:#CFA24A;color:#15243A;font-family:"Inter",sans-serif;
+  font-weight:700;font-size:16px;padding:11px 20px;border-radius:10px;box-shadow:0 12px 26px -10px rgba(207,162,74,.55)}
+.avail{margin-top:20px;font-family:"Inter",sans-serif;font-size:15px;color:#9fb0c4;letter-spacing:.02em}
+/* ---- 3D book ---- */
+:root{--w:432px;--h:610px;--t:60px}
+.book{position:relative;width:var(--w);height:var(--h);transform-style:preserve-3d;
+  transform:rotateY(-27deg) rotateX(4deg) rotateZ(-1.2deg);filter:drop-shadow(30px 42px 46px rgba(0,0,0,.55))}
+.f{position:absolute;width:var(--w);height:var(--h);top:0;left:0}
+.cover{transform:translateZ(calc(var(--t)/2));background:#fff center/cover no-repeat;
+  background-image:url('../Landing Page/assets/cover.jpg');border-radius:3px 7px 7px 3px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.cover::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(102deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,0) 20%, rgba(0,0,0,0) 76%, rgba(0,0,0,.13) 100%),
+             linear-gradient(90deg, rgba(0,0,0,.30) 0, rgba(0,0,0,0) 6%)}
+.back{transform:translateZ(calc(var(--t)/-2));background:#0f1c30;border-radius:3px 7px 7px 3px}
+.spine{width:var(--t);height:var(--h);left:calc(var(--t)/-2);border-radius:4px 0 0 4px;transform:rotateY(-90deg);
+  background:linear-gradient(90deg,#0b1524,#15243A 42%,#1c2c46 100%);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.spine span{transform:rotate(90deg);white-space:nowrap;color:#dfcfa8;font-family:'Playfair Display',serif;font-size:16px;letter-spacing:1px}
+.edge{width:var(--t);height:var(--h);right:calc(var(--t)/-2);border-radius:0 5px 5px 0;transform:rotateY(90deg);
+  background:repeating-linear-gradient(0deg,#f2ead7 0 2px,#d7c9aa 2px 3.6px)}
+</style></head>
+<body><div class="stage"><div class="grid">
+  <div class="left"><div class="book">
+    <div class="f back"></div>
+    <div class="f spine"><span>THE INDIAN POWER SECTOR&nbsp;&nbsp;·&nbsp;&nbsp;FIELD GUIDE</span></div>
+    <div class="f edge"></div>
+    <div class="f cover"></div>
+  </div></div>
+  <div class="right">
+    <div class="eyebrow">A Value Investor's Field Guide · 2026 Edition</div>
+    <h1>The Indian Power<br>Sector, <span class="g">decoded.</span></h1>
+    <div class="tag">The entire electricity value chain — every listed company, every business model, valued from first principles.</div>
+    <div class="chips">
+      <div class="chip"><b>419</b> pages</div>
+      <div class="chip"><b>22</b> chapters</div>
+      <div class="chip"><b>194</b> companies</div>
+      <div class="chip"><b>162</b> filings</div>
+    </div>
+    <div class="badge">⏱ &nbsp;Saves you 50+ hours of primary research</div>
+    <div class="avail">The map, the moats &amp; the valuation playbook — in one weekend of reading.</div>
+  </div>
+</div></div></body></html>

@@ -1,0 +1,1084 @@
+/* ============================================================
+   ⭐ YOUR SITE SETTINGS — this is the ONLY block you ever edit.
+   Keep each value inside its quotes, keep the commas.
+   ============================================================ */
+const CONFIG = {
+  name:             "Ganesh S",
+  email:            "sganesh1721@gmail.com",
+
+  // Social links (paste full URLs, starting with https://)
+  substackUrl:      "https://sganesh17.substack.com",
+  linkedinUrl:      "https://www.linkedin.com/in/ganesh-s-79b0262a4",
+  youtubeUrl:       "https://www.youtube.com/@ganesh_s",
+  patreonUrl:       "https://www.patreon.com/c/ganesh_s/shop",
+  twitterUrl:       "https://x.com/iam_gani21",
+
+  // Workers (backends running free on Cloudflare)
+  blogWorkerUrl:    "https://blog-feed.winxyz.workers.dev/",    // paste your blog worker URL after deploying it (see setup guide)
+  paymentWorkerUrl: "https://power-guide-pay.winxyz.workers.dev",
+
+  // Analytics (both optional — leave blank to skip, nothing breaks)
+  gaMeasurementId:  "G-8VDMX1G1RV",   // Google Analytics 4 Measurement ID, e.g. "G-XXXXXXX" — cookie-based, only loads after a visitor accepts the cookie banner
+  cfBeaconToken:    "d5d85f8a89b24add84108d59c05d01d1"    // Cloudflare Web Analytics beacon token — cookieless, loads always (no consent needed)
+};
+
+/* ============================================================
+   ⭐ PAID POSTS — add one block here for each post you put
+   behind the paywall. Everything else happens automatically:
+   it appears in the "Unlock" section of your Blog page, and it
+   is removed from the free Substack list so it isn't listed twice.
+
+   slug      must match the file name in Website/posts/ AND the
+             line you added to Website/_redirects
+   feedTitle the post's title AS IT APPEARS ON SUBSTACK — this is
+             what's used to hide the free preview from the list
+             below. Leave it blank if the post isn't on Substack.
+   ============================================================ */
+const PAID_POSTS = [
+  {
+    slug:      "india-energy-final",
+    title:     "IEX, Power Financiers and Upstream Fuel",
+    kicker:    "Field Guide to India's Energy Sector · Part 7",
+    subtitle:  "A Value Investor's Field Guide to India's Energy Sector · Part 7 · Power Exchanges, Power Trading, Power Financing, and Upstream Fuel",
+    date:      "2026-07-29",
+    feedTitle: "IEX, Power Financiers and Upstream Fuel"
+  }
+];
+/* ============================================================ */
+
+(function () {
+  "use strict";
+
+  /* Page fade-in */
+  document.addEventListener("DOMContentLoaded", function () {
+    document.body.classList.add("is-loaded");
+  });
+
+  /* Fill in links & text marked with data-config attributes */
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-config]").forEach(function (el) {
+      var key = el.getAttribute("data-config");
+      var val = CONFIG[key];
+      if (!val) return;
+      if (el.tagName === "A") {
+        el.href = key === "email" ? "mailto:" + val : val;
+        if (key !== "email") { el.target = "_blank"; el.rel = "noopener"; }
+      }
+    });
+    document.querySelectorAll("[data-config-text]").forEach(function (el) {
+      var key = el.getAttribute("data-config-text");
+      if (CONFIG[key]) el.textContent = CONFIG[key];
+    });
+    document.querySelectorAll(".js-year").forEach(function (el) {
+      el.textContent = new Date().getFullYear();
+    });
+  });
+
+  /* Mobile menu — right-side drawer with a scrim behind it */
+  document.addEventListener("DOMContentLoaded", function () {
+    var toggle = document.querySelector(".nav-toggle");
+    var links = document.querySelector(".nav-links");
+    if (!toggle || !links) return;
+
+    var scrim = document.createElement("div");
+    scrim.className = "nav-scrim";
+    document.body.appendChild(scrim);
+
+    function setOpen(open) {
+      links.classList.toggle("is-open", open);
+      scrim.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      document.body.style.overflow = open ? "hidden" : "";
+      if (open) {
+        var firstLink = links.querySelector("a");
+        if (firstLink) firstLink.focus();
+      }
+    }
+
+    toggle.addEventListener("click", function () {
+      setOpen(!links.classList.contains("is-open"));
+    });
+    scrim.addEventListener("click", function () { setOpen(false); });
+    links.querySelectorAll("a").forEach(function (a) {
+      a.addEventListener("click", function () { setOpen(false); });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && links.classList.contains("is-open")) setOpen(false);
+    });
+  });
+
+  /* Scroll-reveal animations */
+  document.addEventListener("DOMContentLoaded", function () {
+    var els = document.querySelectorAll(".fade-up");
+    if (!("IntersectionObserver" in window)) {
+      els.forEach(function (el) { el.classList.add("is-visible"); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    els.forEach(function (el) { io.observe(el); });
+  });
+
+  /* Ticker: duplicate the track content once for a seamless loop */
+  document.addEventListener("DOMContentLoaded", function () {
+    var track = document.querySelector(".ticker-track");
+    if (track) track.innerHTML += track.innerHTML;
+  });
+
+  /* ---------- Blog: load posts from the blog worker ---------- */
+
+  function formatDate(str) {
+    var d = new Date(str);
+    if (isNaN(d)) return "";
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function postCard(post) {
+    var a = document.createElement("a");
+    a.className = "post-card";
+    a.href = post.link;
+    a.target = "_blank";
+    a.rel = "noopener";
+
+    var date = document.createElement("div");
+    date.className = "date";
+    date.textContent = formatDate(post.date);
+
+    var h3 = document.createElement("h3");
+    h3.textContent = post.title;
+
+    var p = document.createElement("p");
+    p.textContent = post.subtitle || "";
+
+    a.appendChild(date);
+    a.appendChild(h3);
+    a.appendChild(p);
+    return a;
+  }
+
+  function substackFallback(container) {
+    container.innerHTML = "";
+    var p = document.createElement("p");
+    p.className = "text-muted";
+    p.textContent = "All essays live on Substack — analyses, findings, and a bit more.";
+    var link = document.createElement("p");
+    link.style.marginTop = "1.25rem";
+    var a = document.createElement("a");
+    a.className = "link-arrow";
+    a.href = CONFIG.substackUrl;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.innerHTML = 'Read on Substack <span class="arrow">→</span>';
+    link.appendChild(a);
+    container.appendChild(p);
+    container.appendChild(link);
+  }
+
+  /* A paid post, as it appears in the "Unlock" section of the Blog page.
+     These come from the PAID_POSTS list at the top of this file, not from
+     Substack, because the full text never lives on Substack. */
+  function paidCard(post, prefix) {
+    var a = document.createElement("a");
+    a.className = "post-card post-card--paid";
+    a.href = (prefix || "") + "unlock/" + post.slug;
+
+    var date = document.createElement("div");
+    date.className = "date";
+    date.textContent = formatDate(post.date) + (post.kicker ? " · " + post.kicker : "");
+
+    var h3 = document.createElement("h3");
+    h3.textContent = post.title;
+    var lock = document.createElement("span");
+    lock.className = "lock";
+    lock.textContent = "Paid";
+    h3.appendChild(lock);
+
+    var p = document.createElement("p");
+    p.textContent = post.subtitle || "";
+
+    a.appendChild(date);
+    a.appendChild(h3);
+    a.appendChild(p);
+    return a;
+  }
+
+  /* The free preview of a paid post is still published on Substack, so it
+     comes back in the feed. Drop it from the free list — it already has its
+     own card in the Unlock section, and listing it twice is confusing. */
+  function isPaid(post) {
+    var title = String(post.title || "").toLowerCase();
+    return PAID_POSTS.some(function (p) {
+      var ft = String(p.feedTitle || "").toLowerCase();
+      return ft && (title.indexOf(ft) === 0 || ft.indexOf(title) === 0);
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var blogList = document.getElementById("blog-list");   // blog page: free posts
+    var paidList = document.getElementById("paid-list");   // blog page: paid posts
+    var homePosts = document.getElementById("home-posts"); // home page: latest 3
+
+    // Paid posts are a local list, so they render instantly — no worker needed.
+    if (paidList) {
+      if (PAID_POSTS.length) {
+        paidList.innerHTML = "";
+        PAID_POSTS.forEach(function (p) { paidList.appendChild(paidCard(p, "")); });
+      } else {
+        paidList.closest(".blog-group").hidden = true;
+      }
+    }
+
+    if (!blogList && !homePosts) return;
+
+    var workerUrl = (CONFIG.blogWorkerUrl || "").replace(/\/+$/, "");
+    if (!workerUrl) {
+      // Blog worker not connected yet — show the Substack link instead.
+      if (blogList) substackFallback(blogList);
+      return; // home page keeps its built-in Substack link
+    }
+
+    fetch(workerUrl)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok || !data.posts || !data.posts.length) throw new Error("empty");
+        var free = data.posts.filter(function (post) { return !isPaid(post); });
+        if (blogList) {
+          blogList.innerHTML = "";
+          if (!free.length) { substackFallback(blogList); return; }
+          free.forEach(function (post) { blogList.appendChild(postCard(post)); });
+        }
+        if (homePosts) {
+          homePosts.innerHTML = "";
+          free.slice(0, 3).forEach(function (post) { homePosts.appendChild(postCard(post)); });
+        }
+      })
+      .catch(function () {
+        if (blogList) substackFallback(blogList);
+        // home page keeps its built-in Substack link on failure
+      });
+  });
+
+  /* ============================================================
+     PRICING — one call to the payment worker tells us which country
+     the visitor is in, and therefore whether they should see ₹ or $.
+     Every element marked data-price="book" (or "bundle") gets its
+     text swapped. The rupee price is left in the HTML as the default,
+     so Indian visitors — most visitors — see the right number with no
+     flicker, and the page stays correct even if the worker is down.
+     ============================================================ */
+  document.addEventListener("DOMContentLoaded", function () {
+    var priced = document.querySelectorAll("[data-price]");
+    var toggles = document.querySelectorAll("[data-cur-toggle]");
+    if (!priced.length) return;
+
+    var API = (CONFIG.paymentWorkerUrl || "").replace(/\/+$/, "");
+    if (!API) return;
+
+    var table = null;
+    var currency = localStorage.getItem("preferredCurrency") || "INR";
+    var chosen = !!localStorage.getItem("preferredCurrency");
+
+    function paint() {
+      if (!table) return;
+      priced.forEach(function (el) {
+        var row = table[el.getAttribute("data-price")];
+        if (row && row[currency]) el.textContent = row[currency];
+      });
+      // The struck-through "was" price is a rupee figure. Showing ₹799 next
+      // to $9.99 would be nonsense, so it hides outside India.
+      document.querySelectorAll("[data-price-was]").forEach(function (el) {
+        el.style.display = currency === "INR" ? "" : "none";
+      });
+      toggles.forEach(function (t) {
+        t.querySelectorAll("button[data-cur]").forEach(function (b) {
+          b.classList.toggle("is-on", b.getAttribute("data-cur") === currency);
+        });
+        t.hidden = false;
+      });
+      // Let the checkout know which currency the buyer is looking at.
+      document.body.setAttribute("data-currency", currency);
+    }
+
+    toggles.forEach(function (t) {
+      t.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-cur]");
+        if (!b) return;
+        currency = b.getAttribute("data-cur");
+        localStorage.setItem("preferredCurrency", currency);
+        paint();
+      });
+    });
+
+    fetch(API + "/pricing")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.products) return;
+        table = d.products;
+        if (!chosen) currency = d.currency;   // detected country wins until they choose
+        paint();
+      })
+      .catch(function () { /* keep the ₹ prices already written in the HTML */ });
+  });
+
+  /* ============================================================
+     Site-wide search — indexes pages, sections and products (below),
+     merges in live blog posts fetched from the blog worker, and shows
+     results in a keyboard-navigable overlay. Not user-edited content,
+     so it lives here rather than in the CONFIG block above.
+     ============================================================ */
+  var SEARCH_INDEX = [
+    // ---- Pages ----
+    { title: "Home", type: "page", url: "index.html",
+      keywords: "ganesh s home equity research value investing financial modelling valuation india power sector ind as ifrs audit assurance capital markets",
+      snippet: "Deep, primary-research equity analysis on India's power sector." },
+    { title: "About", type: "page", url: "about.html",
+      keywords: "about bio ca finalist cfa level 2 education experience toolkit",
+      snippet: "CA Finalist and CFA Level II. Education, experience, skills and the person behind the analysis." },
+    { title: "Work", type: "page", url: "work.html",
+      keywords: "work projects selected work",
+      snippet: "Selected work — deep primary-research equity analysis and investing projects." },
+    { title: "Blog", type: "page", url: "blog.html",
+      keywords: "blog writing notes essays substack",
+      snippet: "Value investing, India's energy sector, and a financial journey documented in public." },
+    { title: "Products", type: "page", url: "products.html",
+      keywords: "products research products",
+      snippet: "Research products for serious investors — starting with the Field Guide." },
+    { title: "Contact", type: "page", url: "contact.html",
+      keywords: "contact email linkedin substack x youtube patreon",
+      snippet: "Email, LinkedIn, Substack, X, YouTube and Patreon." },
+    { title: "The Indian Power Sector — Field Guide", type: "page", url: "field-guide.html",
+      keywords: "field guide power sector book chapters",
+      snippet: "A 419-page field guide mapping all 194 listed companies across India's power value chain." },
+    { title: "Policies", type: "page", url: "policies.html",
+      keywords: "terms privacy refund policy legal",
+      snippet: "Terms and conditions, privacy policy and refund policy." },
+
+    // ---- Sections ----
+    { title: "Education & credentials", type: "section", url: "about.html#education",
+      keywords: "cfa ca final ca intermediate bcom degree education",
+      snippet: "CFA Level II, CA Final, CA Intermediate, B.Com — the credentials." },
+    { title: "Experience", type: "section", url: "about.html#experience",
+      keywords: "articleship k c mehta audit experience equity research",
+      snippet: "Articled Assistant at K C Mehta & Co · Independent equity research on India's power sector." },
+    { title: "Toolkit", type: "section", url: "about.html#toolkit",
+      keywords: "skills financial modelling valuation dcf comparables ind as ifrs audit taxation excel power query dax statistics",
+      snippet: "Financial modelling, valuation, IND AS/IFRS, audit, taxation, Excel — the toolkit." },
+    { title: "Beyond the numbers", type: "section", url: "about.html#beyond",
+      keywords: "football cricket mma writing hobbies",
+      snippet: "Football & cricket, MMA, writing — beyond the numbers." },
+    { title: "The Field Guide project", type: "section", url: "work.html#project",
+      keywords: "field guide project power sector 419 pages 194 companies",
+      snippet: "The Indian Power Sector — A Value Investor's Field Guide." },
+    { title: "Field Guide product", type: "section", url: "products.html#product",
+      keywords: "field guide product buy price 399",
+      snippet: "The Indian Power Sector Field Guide — from ₹399." },
+    { title: "Contact details", type: "section", url: "contact.html#contact-list",
+      keywords: "email linkedin substack x youtube patreon handles",
+      snippet: "Every way to get in touch." },
+    { title: "22 chapters — what's inside", type: "section", url: "field-guide.html#inside",
+      keywords: "chapters coal solar wind hydro transmission distribution storage exchanges financiers valuation playbook",
+      snippet: "22 chapters that map the entire power value chain." },
+    { title: "Pricing — Field Guide & Bundle", type: "section", url: "field-guide.html#pricing",
+      keywords: "pricing price book bundle 399 499 tiers",
+      snippet: "Choose your edition — the Field Guide or the Complete Investor Bundle." },
+    { title: "Terms & Conditions", type: "section", url: "policies.html#terms",
+      keywords: "terms conditions license",
+      snippet: "Terms and conditions for products sold on this site." },
+    { title: "Privacy Policy", type: "section", url: "policies.html#privacy",
+      keywords: "privacy data cookies analytics razorpay",
+      snippet: "What we collect, how payments are processed, and your data rights." },
+    { title: "Refund & Cancellation Policy", type: "section", url: "policies.html#refund",
+      keywords: "refund cancellation policy digital sales final",
+      snippet: "Digital products are delivered instantly — all sales are final." },
+
+    // ---- Products ----
+    { title: "The Field Guide", type: "product", url: "field-guide.html#pricing",
+      keywords: "field guide book 399 419 pages",
+      snippet: "The complete 419-page master book — ₹399." },
+    { title: "Complete Investor Bundle", type: "product", url: "field-guide.html#pricing",
+      keywords: "bundle 499 dataset filings excel",
+      snippet: "The Field Guide plus the 194-company dataset and 162 filings — ₹499." },
+
+    // ---- Paid posts ----
+    { title: "IEX, Power Financiers and Upstream Fuel — Part 7", type: "post", url: "unlock/india-energy-final",
+      keywords: "iex indian energy exchange power trading ptc financiers pfc rec ireda coal india gas petronet gspl adani mdo upstream fuel part 7 paid unlock market coupling mbed igx",
+      snippet: "The last three links in India's power chain — the exchange, the lender and the fuel. Preview free, full post ₹149." }
+  ];
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var openBtns = document.querySelectorAll("[data-search-open]");
+    if (!openBtns.length) return;
+
+    var overlay = document.createElement("div");
+    overlay.className = "search-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Search");
+    overlay.innerHTML =
+      '<div class="search-panel">' +
+        '<div class="search-input-row">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 015.916 12.096l4.744 4.744-1.06 1.06-4.744-4.744A7.5 7.5 0 1110.5 3zm0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>' +
+          '<input type="text" class="search-input" placeholder="Search posts, products, sections…" aria-label="Search">' +
+          '<button type="button" class="search-close">ESC</button>' +
+        '</div>' +
+        '<div class="search-results"><p class="search-hint">Start typing to search the site.</p></div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+
+    var input = overlay.querySelector(".search-input");
+    var resultsEl = overlay.querySelector(".search-results");
+    var closeBtn = overlay.querySelector(".search-close");
+
+    var blogEntriesPromise = null;
+    function getBlogEntries() {
+      if (blogEntriesPromise) return blogEntriesPromise;
+      var workerUrl = (CONFIG.blogWorkerUrl || "").replace(/\/+$/, "");
+      if (!workerUrl) { blogEntriesPromise = Promise.resolve([]); return blogEntriesPromise; }
+      blogEntriesPromise = fetch(workerUrl)
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data || !data.ok || !data.posts) return [];
+          return data.posts.map(function (post) {
+            return {
+              title: post.title,
+              type: "blog",
+              url: post.link,
+              external: true,
+              keywords: (post.title || "") + " " + (post.subtitle || ""),
+              snippet: post.subtitle || ""
+            };
+          });
+        })
+        .catch(function () { return []; });
+      return blogEntriesPromise;
+    }
+
+    var groupLabels = { page: "Pages & sections", section: "Pages & sections", product: "Products", post: "Unlock", blog: "Writing" };
+    var groupOrder = ["page", "section", "product", "post", "blog"];
+
+    function escapeHtml(s) {
+      return (s || "").replace(/[&<>"]/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+      });
+    }
+
+    function highlight(text, q) {
+      var safe = escapeHtml(text);
+      if (!q) return safe;
+      var idx = safe.toLowerCase().indexOf(q.toLowerCase());
+      if (idx === -1) return safe;
+      return safe.slice(0, idx) + "<mark>" + safe.slice(idx, idx + q.length) + "</mark>" + safe.slice(idx + q.length);
+    }
+
+    var activeIndex = -1;
+    var currentResults = [];
+
+    function renderResults(q) {
+      if (!currentResults.length) {
+        resultsEl.innerHTML = '<p class="search-empty">No results for “' + escapeHtml(q) + '”.</p>';
+        return;
+      }
+      var byGroup = {}, order = [];
+      currentResults.forEach(function (entry, i) {
+        var g = entry.type;
+        if (!byGroup[g]) { byGroup[g] = []; order.push(g); }
+        byGroup[g].push(i);
+      });
+      var html = "";
+      groupOrder.forEach(function (g) {
+        if (!byGroup[g] || !byGroup[g].length) return;
+        html += '<p class="micro-label search-group-label">' + groupLabels[g] + '</p>';
+        byGroup[g].forEach(function (i) {
+          var entry = currentResults[i];
+          html +=
+            '<button type="button" class="search-row' + (i === activeIndex ? " is-active" : "") + '" data-index="' + i + '">' +
+              '<span class="search-row-title">' + highlight(entry.title, q) + '</span>' +
+              '<span class="search-row-snippet">' + highlight(entry.snippet || "", q) + '</span>' +
+            '</button>';
+        });
+      });
+      resultsEl.innerHTML = html;
+    }
+
+    function render(query) {
+      var q = query.trim().toLowerCase();
+      if (!q) {
+        resultsEl.innerHTML = '<p class="search-hint">Start typing to search the site.</p>';
+        currentResults = [];
+        activeIndex = -1;
+        return;
+      }
+      getBlogEntries().then(function (blogEntries) {
+        var all = SEARCH_INDEX.concat(blogEntries);
+        var scored = [];
+        all.forEach(function (entry) {
+          var title = (entry.title || "").toLowerCase();
+          var keywords = (entry.keywords || "").toLowerCase();
+          var snippet = (entry.snippet || "").toLowerCase();
+          var score = 0;
+          if (title.indexOf(q) !== -1) score = 3;
+          else if (keywords.indexOf(q) !== -1) score = 2;
+          else if (snippet.indexOf(q) !== -1) score = 1;
+          if (score > 0) scored.push({ entry: entry, score: score });
+        });
+        scored.sort(function (a, b) { return b.score - a.score; });
+        currentResults = scored.map(function (s) { return s.entry; });
+        activeIndex = currentResults.length ? 0 : -1;
+        renderResults(q);
+      });
+    }
+
+    function updateActiveClass() {
+      resultsEl.querySelectorAll(".search-row").forEach(function (row) {
+        var isActive = parseInt(row.getAttribute("data-index"), 10) === activeIndex;
+        row.classList.toggle("is-active", isActive);
+        if (isActive) row.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    function go(entry) {
+      if (!entry) return;
+      if (entry.external) {
+        window.open(entry.url, "_blank", "noopener");
+        close();
+        return;
+      }
+      sessionStorage.setItem("searchLanding", "1");
+      // The index stores plain names like "about.html". From a nested page such
+      // as /unlock/india-energy-final those would resolve to /unlock/about.html,
+      // so send every internal result from the site root instead.
+      window.location.href = "/" + entry.url.replace(/^\/+/, "");
+    }
+
+    function open() {
+      overlay.classList.add("is-open");
+      document.body.style.overflow = "hidden";
+      setTimeout(function () { input.focus(); }, 50);
+    }
+    function close() {
+      overlay.classList.remove("is-open");
+      document.body.style.overflow = "";
+      input.value = "";
+      render("");
+    }
+
+    openBtns.forEach(function (btn) { btn.addEventListener("click", open); });
+    closeBtn.addEventListener("click", close);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+    input.addEventListener("input", function () { render(input.value); });
+    resultsEl.addEventListener("click", function (e) {
+      var row = e.target.closest(".search-row");
+      if (!row) return;
+      go(currentResults[parseInt(row.getAttribute("data-index"), 10)]);
+    });
+
+    document.addEventListener("keydown", function (e) {
+      var isMeta = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
+      if (isMeta) {
+        e.preventDefault();
+        if (overlay.classList.contains("is-open")) close(); else open();
+        return;
+      }
+      if (!overlay.classList.contains("is-open")) return;
+      if (e.key === "Escape") { close(); return; }
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (currentResults.length) { activeIndex = (activeIndex + 1) % currentResults.length; updateActiveClass(); }
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (currentResults.length) { activeIndex = (activeIndex - 1 + currentResults.length) % currentResults.length; updateActiveClass(); }
+        return;
+      }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        go(currentResults[activeIndex]);
+      }
+    });
+  });
+
+  /* Land on + briefly highlight the section a search result pointed to. */
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!sessionStorage.getItem("searchLanding")) return;
+    sessionStorage.removeItem("searchLanding");
+    if (!location.hash) return;
+    var target;
+    try { target = document.querySelector(location.hash); } catch (e) { return; }
+    if (!target) return;
+    setTimeout(function () {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.classList.add("search-hit");
+      setTimeout(function () { target.classList.remove("search-hit"); }, 1900);
+    }, 80);
+  });
+
+  /* ============================================================
+     Editorial interactions
+       1. WebGL hero heading — warps toward the cursor + RGB-split glitch
+       2. Magnetic buttons
+       3. Tilt panels (feature + cards)
+       4. Count-up stat numbers
+     Everything degrades gracefully: touch, reduced-motion, or no-WebGL
+     keep the plain accessible headline and skip the effects entirely.
+     ============================================================ */
+
+  var finePointer =
+    window.matchMedia &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  var reduceMotion =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var GL_INK = "#F2EFE8", GL_ACCENT = "#BFF54A";
+
+  /* ---------- 1. WebGL hero heading (reusable across all pages) ----------
+     Reads the plain <h1 class="gl-head"> text (line by line, honouring any
+     <span class="accent"> emphasis), paints it into an offscreen canvas, and
+     runs a mouse-reactive warp + chromatic-aberration shader over it. The
+     widest line is scaled to fill the hero's width. */
+  function initGlHead(stage) {
+    var head   = stage.querySelector(".gl-head");
+    var canvas = stage.querySelector(".hero-gl");
+    if (!head || !canvas) return;
+
+    var glOpts = { premultipliedAlpha: false, antialias: true, alpha: true };
+    var gl = canvas.getContext("webgl", glOpts) ||
+             canvas.getContext("experimental-webgl", glOpts);
+    if (!gl) return;                                        // no WebGL → CSS headline stays
+
+    /* read the heading into lines of {text, accent} segments */
+    var lines = [];
+    var lineEls = head.querySelectorAll(".gl-line");
+    var srcEls = lineEls.length ? lineEls : [head];
+    Array.prototype.forEach.call(srcEls, function (le) {
+      var segs = [];
+      Array.prototype.forEach.call(le.childNodes, function (n) {
+        var txt = (n.textContent || "").replace(/\s+/g, " ");
+        if (!txt || (!txt.trim() && txt !== " ")) return;
+        var accent = n.nodeType === 1 && n.classList &&
+                     n.classList.contains("accent");
+        segs.push({ text: txt.toUpperCase(), accent: accent });
+      });
+      if (segs.length) lines.push(segs);
+    });
+    if (!lines.length) return;
+
+    /* ---- shaders ---- */
+    var VERT =
+      "attribute vec2 aPos;varying vec2 vUv;" +
+      "void main(){vUv=vec2(aPos.x*0.5+0.5,0.5-aPos.y*0.5);" +
+      "gl_Position=vec4(aPos,0.0,1.0);}";
+
+    var FRAG =
+      "precision mediump float;varying vec2 vUv;" +
+      "uniform sampler2D uTex;uniform vec2 uMouse;uniform float uAspect;" +
+      "uniform float uStrength;uniform float uAberr;uniform float uTime;uniform float uActive;" +
+      "void main(){vec2 uv=vUv;" +
+      "vec2 d=vec2((uv.x-uMouse.x)*uAspect,uv.y-uMouse.y);" +
+      "float dist=length(d);" +
+      "float infl=exp(-dist*dist/0.085);" +
+      "float wave=sin(uv.x*13.0+uTime*1.2)*cos(uv.y*9.0-uTime*1.0)*0.0022;" +
+      "vec2 push=vec2(d.x/uAspect,d.y)*infl*uStrength*(0.55+uActive);" +
+      "vec2 base=uv-push+wave;" +
+      "float ab=uAberr*infl*(0.35+uActive);" +
+      "vec2 off=dist>0.0001?(vec2(d.x/uAspect,d.y)/dist)*ab:vec2(0.0);" +
+      "vec4 cr=texture2D(uTex,base+off);" +
+      "vec4 cg=texture2D(uTex,base);" +
+      "vec4 cb=texture2D(uTex,base-off);" +
+      "vec3 col=vec3(cr.r,cg.g,cb.b);" +
+      "float a=max(cr.a,max(cg.a,cb.a));" +
+      "gl_FragColor=vec4(col,a);}";
+
+    function compile(type, src) {
+      var s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+      return s;
+    }
+    var vs = compile(gl.VERTEX_SHADER, VERT);
+    var fs = compile(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return;
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+
+    /* ---- full-screen quad ---- */
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER,
+      new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+    var aPos = gl.getAttribLocation(prog, "aPos");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    var uTex      = gl.getUniformLocation(prog, "uTex");
+    var uMouse    = gl.getUniformLocation(prog, "uMouse");
+    var uAspect   = gl.getUniformLocation(prog, "uAspect");
+    var uStrength = gl.getUniformLocation(prog, "uStrength");
+    var uAberr    = gl.getUniformLocation(prog, "uAberr");
+    var uTime     = gl.getUniformLocation(prog, "uTime");
+    var uActive   = gl.getUniformLocation(prog, "uActive");
+
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
+
+    var W = 0, H = 0, aspect = 1;
+
+    /* Paint the heading into an offscreen 2D canvas → upload as texture.
+       Font size is chosen so the widest line fills the hero width, and the
+       stage height is set to the painted block so the canvas never letterboxes. */
+    function buildTexture() {
+      W = Math.max(1, Math.round(stage.clientWidth));
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      var oc = document.createElement("canvas");
+      var c = oc.getContext("2d");
+      function setFont(px) { c.font = "400 " + px + "px Anton, 'Arial Narrow', sans-serif"; }
+
+      function lineWidth(segs) {
+        var w = 0;
+        for (var i = 0; i < segs.length; i++) w += c.measureText(segs[i].text).width;
+        return w;
+      }
+
+      var ref = 100; setFont(ref);
+      var maxLineW = 1;
+      for (var i = 0; i < lines.length; i++) maxLineW = Math.max(maxLineW, lineWidth(lines[i]));
+
+      var fontPx = ref * (W * 0.985) / maxLineW;
+      fontPx = Math.min(fontPx, W * 0.62);                 // safety cap for very short headings
+      setFont(fontPx);
+      var pm = c.measureText("GANESH");
+      var asc = pm.actualBoundingBoxAscent || fontPx * 0.72;
+      var desc = pm.actualBoundingBoxDescent || fontPx * 0.04;
+      var lineStep = fontPx * 0.92;
+      var padY = fontPx * 0.05;
+      var padX = fontPx * 0.012;
+      H = Math.max(1, Math.round(padY * 2 + asc + (lines.length - 1) * lineStep + desc));
+
+      stage.style.height = H + "px";                       // canvas + layout share this box
+
+      var pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+      canvas.width = pw; canvas.height = ph;
+      aspect = W / H;
+      gl.viewport(0, 0, pw, ph);
+
+      oc.width = pw; oc.height = ph;
+      c.scale(dpr, dpr);
+      setFont(fontPx);
+      c.textBaseline = "alphabetic";
+      c.textAlign = "left";
+
+      for (var li = 0; li < lines.length; li++) {
+        var segs = lines[li];
+        var x = padX;
+        var y = padY + asc + li * lineStep;
+        for (var si = 0; si < segs.length; si++) {
+          var t = segs[si].text;
+          c.fillStyle = segs[si].accent ? GL_ACCENT : GL_INK;
+          c.fillText(t, x, y);
+          x += c.measureText(t).width;
+        }
+      }
+
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, oc);
+    }
+
+    /* ---- pointer state ---- */
+    var tX = 0.5, tY = 0.5;       // target mouse (uv, y-down)
+    var mX = 0.5, mY = 0.5;       // smoothed mouse
+    var active = 0;               // ramps with cursor speed
+    var lastT = 0, lastMoveT = 0;
+
+    window.addEventListener("mousemove", function (e) {
+      var r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      tX = (e.clientX - r.left) / r.width;
+      tY = (e.clientY - r.top) / r.height;
+      lastMoveT = performance.now();
+    }, { passive: true });
+
+    /* touch devices drive the warp with the finger… */
+    function onTouch(e) {
+      var t = e.touches && e.touches[0];
+      if (!t) return;
+      var r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      tX = (t.clientX - r.left) / r.width;
+      tY = (t.clientY - r.top) / r.height;
+      lastMoveT = performance.now();
+    }
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("touchmove", onTouch, { passive: true });
+
+    /* ---- render loop (runs only while the hero is on screen & tab visible) ---- */
+    var running = false, inView = true, visible = true, t0 = performance.now();
+
+    function frame(now) {
+      if (!running) return;
+      lastT = now;
+
+      /* …and with no fine pointer (mobile/tablet) the warp wanders on its own
+         between touches, so the glitch is alive without a cursor. */
+      var ambientDrive = !finePointer && (now - lastMoveT) > 1600;
+      if (ambientDrive) {
+        var at = now / 1000;
+        tX = 0.5 + 0.40 * Math.sin(at * 0.42);
+        tY = 0.46 + 0.30 * Math.sin(at * 0.71 + 1.3);
+      }
+
+      mX += (tX - mX) * 0.12;
+      mY += (tY - mY) * 0.12;
+      var speed = Math.min(Math.hypot(tX - mX, tY - mY) * 22, 1);
+      if (ambientDrive) speed = Math.max(speed, 0.35);     // keep the glitch visible
+      var recent = ((now - lastMoveT) < 220 || ambientDrive) ? 1 : 0;
+      active += ((speed * recent) - active) * 0.1;
+
+      gl.uniform1f(uTime, (now - t0) / 1000);
+      gl.uniform2f(uMouse, mX, mY);
+      gl.uniform1f(uAspect, aspect);
+      gl.uniform1f(uStrength, 0.10);
+      gl.uniform1f(uAberr, 0.020);
+      gl.uniform1f(uActive, Math.max(0, Math.min(active, 1)));
+      gl.uniform1i(uTex, 0);
+
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      requestAnimationFrame(frame);
+    }
+    function start() {
+      if (running || !inView || !visible) return;
+      running = true; lastT = performance.now();
+      requestAnimationFrame(frame);
+    }
+    function stop() { running = false; }
+
+    /* pause when the hero scrolls out of view or the tab is hidden */
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (ents) {
+        inView = ents[0].isIntersecting;
+        inView ? start() : stop();
+      }, { threshold: 0 }).observe(stage);
+    }
+    document.addEventListener("visibilitychange", function () {
+      visible = !document.hidden;
+      visible ? start() : stop();
+    });
+
+    /* debounced resize → rebuild the text texture at the new size */
+    var rz;
+    window.addEventListener("resize", function () {
+      clearTimeout(rz);
+      rz = setTimeout(function () { buildTexture(); }, 150);
+    });
+
+    /* Activate only once the font is ready AND the stage has a real size.
+       Keep the visible <h1> until a valid texture is built, so the headline
+       never blanks out or flashes a stretched 1px canvas. */
+    function tryActivate(attempt) {
+      buildTexture();
+      if (W < 10 && attempt < 12) {
+        return setTimeout(function () { tryActivate(attempt + 1); }, 120);
+      }
+      if (!document.body.classList.contains("gl-active")) {
+        document.body.classList.add("gl-active");
+      }
+      start();
+    }
+    var kicked = false;
+    function activate() {
+      if (kicked) return;
+      kicked = true;
+      /* setTimeout, not rAF: rAF is suspended in hidden/background tabs and some
+         embedded webviews, which would leave the hero stuck on the CSS headline */
+      setTimeout(function () { tryActivate(0); }, 0);
+    }
+
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load("400 100px Anton").then(function () {
+        (document.fonts.ready || Promise.resolve()).then(activate);
+      }).catch(activate);
+      /* never let a stalled Font Loading API keep the hero from activating;
+         if we started on the fallback font, repaint once the real one lands */
+      setTimeout(activate, 900);
+      if (document.fonts.ready && document.fonts.ready.then) {
+        document.fonts.ready.then(function () { if (kicked) buildTexture(); });
+      }
+    } else {
+      setTimeout(activate, 300);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if (reduceMotion) return;                              // keep the CSS headline
+    var stage = document.querySelector(".gl-stage");
+    if (stage) initGlHead(stage);
+  });
+
+  /* ---------- 2. Magnetic buttons ---------- */
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!finePointer || reduceMotion) return;
+    document.querySelectorAll(".btn").forEach(function (btn) {
+      btn.addEventListener("mouseenter", function () {
+        btn.style.transition = "transform 0.12s ease-out, background 0.3s ease, border-color 0.3s ease, color 0.3s ease";
+      });
+      btn.addEventListener("mousemove", function (e) {
+        var r = btn.getBoundingClientRect();
+        var mx = e.clientX - (r.left + r.width / 2);
+        var my = e.clientY - (r.top + r.height / 2);
+        btn.style.transform = "translate(" + (mx * 0.22).toFixed(1) + "px," + (my * 0.3).toFixed(1) + "px)";
+      });
+      btn.addEventListener("mouseleave", function () {
+        btn.style.transition = "";
+        btn.style.transform = "";
+      });
+    });
+  });
+
+  /* ---------- 3. Tilt panels (feature + cards) ---------- */
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!finePointer || reduceMotion) return;
+    document.querySelectorAll(".feature, .card").forEach(function (el) {
+      el.addEventListener("mouseenter", function () {
+        el.style.transition = "transform 0.1s ease-out, background 0.35s ease, border-color 0.35s ease";
+      });
+      el.addEventListener("mousemove", function (e) {
+        var r = el.getBoundingClientRect();
+        var px = (e.clientX - r.left) / r.width - 0.5;
+        var py = (e.clientY - r.top) / r.height - 0.5;
+        el.style.transform =
+          "perspective(1000px) rotateX(" + (-py * 3.5).toFixed(2) +
+          "deg) rotateY(" + (px * 4.5).toFixed(2) + "deg) translateY(-4px)";
+      });
+      el.addEventListener("mouseleave", function () {
+        el.style.transition = "";
+        el.style.transform = "";
+      });
+    });
+  });
+
+  /* ---------- 4. Count-up stat numbers ---------- */
+  document.addEventListener("DOMContentLoaded", function () {
+    var nums = document.querySelectorAll(".stat .num");
+    if (!nums.length) return;
+
+    function run(el) {
+      var target = parseInt((el.textContent || "").replace(/\D/g, ""), 10);
+      if (isNaN(target)) return;
+      if (reduceMotion) { el.textContent = target; return; }
+      var dur = 1100, t0 = performance.now();
+      (function step(now) {
+        var p = Math.min((now - t0) / dur, 1);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(target * eased);
+        if (p < 1) requestAnimationFrame(step);
+        else el.textContent = target;
+      })(performance.now());
+    }
+
+    if (!("IntersectionObserver" in window)) {
+      nums.forEach(run);
+      return;
+    }
+    var io = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) {
+        if (en.isIntersecting) { run(en.target); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.5 });
+    nums.forEach(function (el) { io.observe(el); });
+  });
+
+  /* ============================================================
+     Analytics + cookie consent
+       - Cloudflare Web Analytics is cookieless — loads unconditionally.
+       - Google Analytics 4 sets cookies, so it only loads after the
+         visitor accepts the consent banner (choice remembered in
+         localStorage). Leave both CONFIG values blank to skip entirely
+         — nothing loads and nothing errors.
+     ============================================================ */
+  document.addEventListener("DOMContentLoaded", function () {
+    if (CONFIG.cfBeaconToken) {
+      var cf = document.createElement("script");
+      cf.defer = true;
+      cf.src = "https://static.cloudflareinsights.com/beacon.min.js";
+      cf.setAttribute("data-cf-beacon", JSON.stringify({ token: CONFIG.cfBeaconToken }));
+      document.head.appendChild(cf);
+    }
+
+    if (!CONFIG.gaMeasurementId) return; // GA4 not connected yet
+
+    function loadGA() {
+      if (window.__gaLoaded) return;
+      window.__gaLoaded = true;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      gtag("js", new Date());
+      gtag("config", CONFIG.gaMeasurementId);
+      var s = document.createElement("script");
+      s.async = true;
+      s.src = "https://www.googletagmanager.com/gtag/js?id=" + CONFIG.gaMeasurementId;
+      document.head.appendChild(s);
+    }
+
+    var banner = document.createElement("div");
+    banner.className = "cookie-banner";
+    banner.setAttribute("role", "dialog");
+    banner.setAttribute("aria-label", "Cookie preferences");
+    banner.innerHTML =
+      '<p class="micro-label micro-label--accent">Privacy</p>' +
+      '<p>This site uses cookies for analytics (Google Analytics) to understand how visitors ' +
+      'find and use it. Accept or decline — declining keeps your visit cookie-free.</p>' +
+      '<div class="cookie-actions">' +
+        '<button type="button" class="btn btn--solid" data-cookie-accept>Accept</button>' +
+        '<button type="button" class="btn" data-cookie-decline>Decline</button>' +
+      '</div>';
+    document.body.appendChild(banner);
+
+    function showBanner() { banner.classList.add("is-open"); }
+    function hideBanner() { banner.classList.remove("is-open"); }
+
+    banner.querySelector("[data-cookie-accept]").addEventListener("click", function () {
+      localStorage.setItem("cookieConsent", "granted");
+      loadGA();
+      hideBanner();
+    });
+    banner.querySelector("[data-cookie-decline]").addEventListener("click", function () {
+      localStorage.setItem("cookieConsent", "denied");
+      hideBanner();
+    });
+
+    var consent = localStorage.getItem("cookieConsent");
+    if (consent === "granted") loadGA();
+    else if (consent !== "denied") setTimeout(showBanner, 500); // first visit — ask
+
+    // Footer "Cookie preferences" control, so a visitor can change their choice later.
+    document.querySelectorAll(".footer-meta").forEach(function (meta) {
+      if (meta.querySelector(".cookie-settings-link")) return;
+      var link = document.createElement("button");
+      link.type = "button";
+      link.className = "cookie-settings-link";
+      link.textContent = "Cookie preferences";
+      link.addEventListener("click", showBanner);
+      meta.appendChild(link);
+    });
+  });
+})();

@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Indian Power Sector — A Value Investor's Field Guide</title>
+<meta name="description" content="A 419-page field guide mapping all 194 listed companies across India's power value chain — from first principles, for value investors. Built from 162 primary filings.">
+<meta property="og:title" content="The Indian Power Sector — A Value Investor's Field Guide">
+<meta property="og:description" content="Map all 194 listed power-sector companies, from first principles. 22 chapters, 162 filings, a valuation playbook for each business model.">
+<meta property="og:image" content="assets/cover.jpg">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#15243A; --ink2:#33425C; --gold:#9A7B33; --gold-d:#7C6122; --gold-tint:#F2EAD5;
+  --burg:#7C2D33; --paper:#FAF6EC; --card:#FFFFFF; --rule:#E4DBC8; --rule2:#CFC4AC;
+  --body:#2b2a26; --muted:#7C7464; --slate:#5C6B7E; --shadow:0 18px 50px -18px rgba(21,36,58,.32);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Lora",Georgia,serif;color:var(--body);background:var(--paper);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,h4{font-family:"Playfair Display",Georgia,serif;color:var(--ink);line-height:1.14;font-weight:600}
+.eyebrow{font-family:"Lora",serif;font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-d);font-weight:600}
+a{color:var(--gold-d)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+.narrow{max-width:760px;margin-left:auto;margin-right:auto}
+section{padding:70px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;font-family:"Inter",sans-serif;font-weight:700;
+  font-size:1.02rem;background:var(--gold);color:#fff;padding:15px 30px;border-radius:9px;text-decoration:none;border:none;cursor:pointer;
+  box-shadow:0 10px 24px -8px rgba(154,123,51,.55);transition:transform .12s ease,box-shadow .12s ease;letter-spacing:.01em}
+.btn:hover{transform:translateY(-2px);box-shadow:0 16px 30px -10px rgba(154,123,51,.6)}
+.btn.navy{background:var(--ink);box-shadow:0 10px 24px -8px rgba(21,36,58,.5)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--rule2);box-shadow:none}
+.btn.big{font-size:1.12rem;padding:17px 38px}
+.sub{color:var(--muted);font-size:.86rem;margin-top:10px;font-family:"Inter",sans-serif}
+
+/* header */
+header{position:sticky;top:0;z-index:50;background:rgba(250,246,236,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:62px}
+.brand{font-family:"Playfair Display",serif;font-weight:700;color:var(--ink);font-size:1.12rem;text-decoration:none}
+.brand small{display:block;font-family:"Inter",sans-serif;font-weight:600;font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-d);margin-top:1px}
+.nav .btn{padding:10px 20px;font-size:.9rem}
+
+/* hero */
+.hero{background:
+  radial-gradient(120% 80% at 92% 0%, rgba(154,123,51,.10), transparent 55%),
+  radial-gradient(90% 70% at 0% 100%, rgba(21,36,58,.06), transparent 55%), var(--paper);
+  padding:64px 0 60px}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.hero h1{font-size:3.05rem;letter-spacing:-.01em;margin:.35em 0 .3em}
+.hero .lead{font-size:1.2rem;color:var(--ink2);max-width:34em}
+.hero .cta-row{margin-top:26px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.hero .trustline{margin-top:20px;font-family:"Inter",sans-serif;font-size:.82rem;color:var(--muted);letter-spacing:.02em}
+.hero .trustline b{color:var(--ink)}
+.cover-mock{position:relative;perspective:1400px}
+.cover-mock img{width:100%;max-width:360px;display:block;margin:0 auto;border-radius:6px;
+  box-shadow:var(--shadow),0 2px 0 #eadfc6, -14px 0 22px -18px rgba(0,0,0,.4);transform:rotateY(-11deg) rotateX(2deg);border:1px solid #e7dcc3}
+.cover-badge{position:absolute;top:10px;left:-12px;background:var(--burg);color:#fff;font-family:"Inter",sans-serif;font-weight:700;
+  font-size:.72rem;padding:7px 14px;border-radius:20px;box-shadow:0 8px 18px -6px rgba(124,45,51,.6);transform:rotate(-4deg);z-index:3}
+
+/* stat bar */
+.stats{background:var(--ink);color:#fff}
+.stats .wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding-top:26px;padding-bottom:26px}
+.stat{text-align:center}
+.stat .n{font-family:"Playfair Display",serif;font-weight:700;font-size:1.9rem;color:#fff}
+.stat .l{font-family:"Inter",sans-serif;font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:#b9c2cf;margin-top:4px}
+.stat .n span{color:var(--gold)}
+
+h2.sec{font-size:2.05rem;text-align:center;margin-bottom:.15em}
+.sec-eyebrow{text-align:center;display:block;margin-bottom:12px}
+.sec-intro{text-align:center;color:var(--ink2);font-size:1.08rem;max-width:44em;margin:0 auto 8px}
+
+/* problem/promise cards */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:34px}
+.pcard{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:30px 28px;box-shadow:0 10px 30px -20px rgba(21,36,58,.3)}
+.pcard.problem{border-top:4px solid var(--burg)} .pcard.promise{border-top:4px solid var(--gold)}
+.pcard h3{font-size:1.35rem;margin-bottom:.4em}
+.pcard .tag{font-family:"Inter",sans-serif;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;margin-bottom:10px;display:block}
+.pcard.problem .tag{color:var(--burg)} .pcard.promise .tag{color:var(--gold-d)}
+
+/* who for */
+.forgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:30px}
+.forbox{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:26px}
+.forbox h4{font-family:"Inter",sans-serif;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px}
+.forbox.yes h4{color:#0a5b4b} .forbox.no h4{color:var(--burg)}
+.forbox ul{list-style:none} .forbox li{padding:7px 0 7px 30px;position:relative;border-bottom:1px solid var(--rule)}
+.forbox li:last-child{border-bottom:none}
+.forbox.yes li::before{content:"\2713";position:absolute;left:2px;color:#0a5b4b;font-weight:700}
+.forbox.no li::before{content:"\2715";position:absolute;left:3px;color:var(--burg);font-weight:700}
+
+/* inside / chapters */
+.inside{background:#fff;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.parts{margin-top:34px;display:grid;gap:26px}
+.part h3{font-size:1.2rem;color:var(--gold-d);font-family:"Inter",sans-serif;font-weight:700;letter-spacing:.02em;
+  text-transform:uppercase;font-size:.82rem;letter-spacing:.14em;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:6px}
+.chlist{display:grid;grid-template-columns:1fr 1fr;gap:2px 30px}
+.chlist div{padding:9px 0;border-bottom:1px solid var(--rule);font-size:.98rem}
+.chlist b{color:var(--ink)}
+.chlist .pg{float:right;color:var(--muted);font-family:"Inter",sans-serif;font-size:.72rem}
+
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px}
+.gal figure{margin:0;border-radius:10px;overflow:hidden;border:1px solid var(--rule);box-shadow:0 14px 34px -22px rgba(21,36,58,.4);background:#fff}
+.gal img{width:100%;display:block}
+.gal figcaption{font-family:"Inter",sans-serif;font-size:.74rem;color:var(--muted);padding:10px 12px;border-top:1px solid var(--rule)}
+.gal figcaption b{color:var(--ink)}
+
+/* diff */
+.diffgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-top:32px}
+.diff{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:26px}
+.diff .ic{width:44px;height:44px;border-radius:10px;background:var(--gold-tint);display:flex;align-items:center;justify-content:center;margin-bottom:14px;color:var(--gold-d);font-weight:700;font-family:"Playfair Display",serif;font-size:1.3rem}
+.diff h4{font-size:1.15rem;margin-bottom:.35em}
+
+/* pricing */
+.pricing{background:var(--ink);color:#f4efe4}
+.pricing h2.sec,.pricing .sec-intro{color:#fff}
+.pricing .sec-intro{color:#cdd4de}
+.tiers{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:860px;margin:36px auto 0;align-items:stretch}
+.tier{background:#fff;color:var(--body);border-radius:16px;padding:32px 30px;display:flex;flex-direction:column;position:relative;border:1px solid #26364f}
+.tier.best{border:2px solid var(--gold);box-shadow:0 24px 60px -24px rgba(0,0,0,.6)}
+.tier .ribbon{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--gold);color:#fff;font-family:"Inter",sans-serif;
+  font-weight:700;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;padding:6px 16px;border-radius:20px;white-space:nowrap}
+.tier h3{font-size:1.5rem;margin-bottom:4px}
+.tier .who{color:var(--muted);font-size:.92rem;min-height:44px}
+.price{margin:16px 0 6px}
+.price .list{color:var(--muted);text-decoration:line-through;font-family:"Inter",sans-serif;font-size:1rem;margin-right:8px}
+.price .now{font-family:"Playfair Display",serif;font-weight:800;font-size:2.6rem;color:var(--ink)}
+.price .save{display:inline-block;background:#e9f2ee;color:#0a5b4b;font-family:"Inter",sans-serif;font-weight:700;font-size:.72rem;
+  padding:3px 9px;border-radius:6px;margin-left:8px;vertical-align:middle}
+.tier ul{list-style:none;margin:16px 0 22px}
+.tier li{padding:8px 0 8px 28px;position:relative;border-bottom:1px solid var(--rule);font-size:.96rem}
+.tier li:last-child{border-bottom:none}
+.tier li::before{content:"\2713";position:absolute;left:0;color:var(--gold-d);font-weight:700}
+.tier .btn{width:100%;margin-top:auto}
+.tier .fineprint{font-family:"Inter",sans-serif;font-size:.72rem;color:var(--muted);text-align:center;margin-top:12px}
+
+/* guarantee */
+.guarantee{max-width:720px;margin:0 auto;text-align:center;background:var(--gold-tint);border:1px solid #e6d3a6;border-radius:16px;padding:34px}
+.guarantee .seal{font-family:"Playfair Display",serif;font-weight:800;color:var(--gold-d);font-size:1.05rem;letter-spacing:.02em}
+
+/* faq */
+.faq{max-width:760px;margin:30px auto 0}
+details{background:var(--card);border:1px solid var(--rule);border-radius:12px;margin-bottom:12px;padding:4px 22px;box-shadow:0 6px 20px -18px rgba(0,0,0,.4)}
+details summary{cursor:pointer;list-style:none;font-family:"Inter",sans-serif;font-weight:600;color:var(--ink);padding:16px 0;position:relative}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";position:absolute;right:0;top:14px;font-size:1.5rem;color:var(--gold-d);font-weight:400}
+details[open] summary::after{content:"\2013"}
+details p{padding:0 0 18px;color:var(--body);font-size:.98rem}
+
+/* final cta */
+.finalcta{text-align:center;background:
+  radial-gradient(90% 90% at 50% 0%, rgba(154,123,51,.10), transparent 60%),var(--paper)}
+.finalcta h2{font-size:2.3rem;margin-bottom:.3em}
+
+/* footer */
+footer{background:var(--ink);color:#aeb8c6;font-family:"Inter",sans-serif;font-size:.85rem;padding:44px 0 60px}
+footer a{color:#e6d9bd}
+footer .disc{border-top:1px solid #2a3a52;margin-top:22px;padding-top:20px;font-size:.78rem;color:#8a95a6;line-height:1.6}
+
+/* sticky mobile cta */
+.sticky{display:none;position:fixed;bottom:0;left:0;right:0;z-index:60;background:rgba(21,36,58,.97);backdrop-filter:blur(6px);
+  padding:11px 16px;box-shadow:0 -8px 24px -12px rgba(0,0,0,.5)}
+.sticky .btn{width:100%}
+
+@media (max-width:860px){
+  section{padding:52px 0}
+  .hero{padding:36px 0 44px}
+  .hero-grid{grid-template-columns:1fr;gap:30px;text-align:center}
+  .hero h1{font-size:2.3rem} .hero .lead{margin:0 auto;font-size:1.08rem} .hero .cta-row{justify-content:center}
+  .cover-mock img{max-width:230px;transform:none;box-shadow:var(--shadow)}
+  .cover-mock{order:-1}
+  .stats .wrap{grid-template-columns:repeat(2,1fr);gap:18px 10px}
+  .two,.forgrid,.chlist,.gal,.diffgrid,.tiers{grid-template-columns:1fr}
+  h2.sec{font-size:1.65rem}
+  .nav .btn{display:none}
+  .sticky{display:block}
+  body{padding-bottom:66px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top">The Power Sector Field Guide<small class="js-brand">By an Independent Investor</small></a>
+    <a class="btn" href="#pricing">Get the Guide</a>
+  </div>
+</header>
+
+<a id="top"></a>
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">A Value Investor's Field Guide · 2026 Edition</span>
+      <h1>The Indian Power Sector,<br>decoded for value investors.</h1>
+      <p class="lead">A <b>419-page field guide</b> that maps <b>all 194 listed companies</b> across the power value chain — generation, the grid, storage, the exchanges, the financiers — explained from first principles for an investor with <b>zero energy background</b>. Built from <b>162 primary filings</b>, not headlines.</p>
+      <div class="cta-row">
+        <a class="btn big" href="#pricing">Get the Field Guide →</a>
+        <a class="btn ghost" href="#inside">See what's inside</a>
+      </div>
+      <div class="trustline">📘 <b>22 chapters</b> &nbsp;·&nbsp; 🏢 <b>194 companies</b> mapped &nbsp;·&nbsp; 📄 <b>162 filings</b> &nbsp;·&nbsp; 🔗 <b>217 curated sources</b></div>
+    </div>
+    <div class="cover-mock">
+      <span class="cover-badge">419 pages</span>
+      <img src="assets/cover.jpg" alt="The Indian Power Sector — A Value Investor's Field Guide">
+    </div>
+  </div>
+</section>
+
+<!-- ===================== STATS ===================== -->
+<div class="stats">
+  <div class="wrap">
+    <div class="stat"><div class="n">419</div><div class="l">Pages</div></div>
+    <div class="stat"><div class="n">22</div><div class="l">Chapters</div></div>
+    <div class="stat"><div class="n">194</div><div class="l">Listed companies</div></div>
+    <div class="stat"><div class="n">162</div><div class="l">Filings included</div></div>
+    <div class="stat"><div class="n">217</div><div class="l">Curated sources</div></div>
+  </div>
+</div>
+
+<!-- ===================== PROBLEM / PROMISE ===================== -->
+<section>
+  <div class="wrap">
+    <span class="eyebrow sec-eyebrow">Why this guide exists</span>
+    <h2 class="sec">The biggest capex story in India — and almost no clear map of it</h2>
+    <div class="two">
+      <div class="pcard problem">
+        <span class="tag">The problem</span>
+        <h3>The power sector is a maze</h3>
+        <p>India is spending <b>trillions</b> rewiring its grid and building out renewables. But the sector is a thicket of <b>194 tickers</b>, tangled regulation (CERC, TBCB, RoE, ALMM…), and 800-page DISCOM filings. Most investors either <b>miss the theme entirely</b> — or buy the obvious names at the top of the cycle and get hurt.</p>
+      </div>
+      <div class="pcard promise">
+        <span class="tag">The promise</span>
+        <h3>The whole map, in a weekend</h3>
+        <p>This guide hands you the <b>entire value chain</b> in one place — how each link makes money, where the <b>moats</b> are, which businesses <b>compound capital</b> and which quietly destroy it, and <b>how to value each one</b>. Written from first principles, so you need no prior energy knowledge to follow it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== WHO FOR ===================== -->
+<section style="padding-top:0">
+  <div class="wrap narrow">
+    <span class="eyebrow sec-eyebrow">Is it for you?</span>
+    <h2 class="sec">Built for a specific kind of investor</h2>
+    <div class="forgrid">
+      <div class="forbox yes">
+        <h4>✓ This is for you if…</h4>
+        <ul>
+          <li>You're a DIY / fundamental investor who wants <b>primary-source depth</b>, not tips</li>
+          <li>You come from the <b>Munger–Buffett</b> school — moats, returns on capital, the capital cycle</li>
+          <li>You're new to energy and want it <b>explained from scratch</b></li>
+          <li>You're an analyst, PMS/AIF, or serious student building conviction</li>
+        </ul>
+      </div>
+      <div class="forbox no">
+        <h4>✕ It's not for you if…</h4>
+        <ul>
+          <li>You want a <b>hot-stock list</b> or intraday tips</li>
+          <li>You want someone to tell you exactly what to buy today</li>
+          <li>You're unwilling to read and think for a few hours</li>
+          <li>You expect a guaranteed return (nobody can give you that)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== INSIDE ===================== -->
+<a id="inside"></a>
+<section class="inside">
+  <div class="wrap">
+    <span class="eyebrow sec-eyebrow">What's inside</span>
+    <h2 class="sec">22 chapters that map the entire chain</h2>
+    <p class="sec-intro">Each chapter starts from first principles — the physics and economics of <i>why</i> that business behaves as it does — then covers its unit economics, moat, risks, the listed players, and how to value them. Every term is defined; every chapter ends with a glossary and key takeaways.</p>
+    <div class="parts">
+      <div class="part">
+        <h3>Part I · Orientation</h3>
+        <div class="chlist">
+          <div><b>Start Here</b> — how to use the guide</div>
+          <div><b>The Power Value Chain</b> — the big map</div>
+          <div><b>Regulation & Market Structure</b> — the rulebook</div>
+        </div>
+      </div>
+      <div class="part">
+        <h3>Part II · The 15 links of the chain</h3>
+        <div class="chlist">
+          <div><b>Coal & Thermal</b> generation</div>
+          <div><b>Gas, Oil & Diesel</b> generation</div>
+          <div><b>Hydro & Pumped Storage</b></div>
+          <div><b>Nuclear</b> generation</div>
+          <div><b>Solar</b> generation & developers</div>
+          <div><b>Wind & Other Renewables</b></div>
+          <div><b>Transmission & the Grid</b></div>
+          <div><b>Distribution & Discoms</b></div>
+          <div><b>Energy Storage & Batteries</b></div>
+          <div><b>Power Exchanges & Trading</b> (IEX)</div>
+          <div><b>Power Equipment & EPC</b> (BTG)</div>
+          <div><b>Grid Equipment</b> — cables, transformers</div>
+          <div><b>Renewable Equipment</b> manufacturing</div>
+          <div><b>Fuel & Upstream</b> — coal & gas</div>
+          <div><b>Power Financiers</b> — PFC, REC, IREDA</div>
+        </div>
+      </div>
+      <div class="part">
+        <h3>Part III · Valuing & investing</h3>
+        <div class="chlist">
+          <div><b>The Valuation Playbook</b> — how to value each business model</div>
+          <div><b>The Investment Lens</b> — the whole sector through a Munger/Buffett frame</div>
+        </div>
+      </div>
+      <div class="part">
+        <h3>Part IV · Going deeper</h3>
+        <div class="chlist">
+          <div><b>Sources Library</b> — regulators & official data</div>
+          <div><b>Investor Reading & Communities</b> — the best write-ups & threads</div>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:34px"><a class="btn big" href="#pricing">Get the Field Guide →</a></div>
+  </div>
+</section>
+
+<!-- ===================== SAMPLE PAGES ===================== -->
+<section>
+  <div class="wrap">
+    <span class="eyebrow sec-eyebrow">Look inside</span>
+    <h2 class="sec">Not a wall of text — a designed reference</h2>
+    <p class="sec-intro">Every chapter uses hand-built infographics, colour-coded callout boxes ("The Physics", "Analogy", "In Plain English", "Key Takeaway"), stat strips and clean data tables — typeset like a premium research report.</p>
+    <div class="gal">
+      <figure><img src="assets/sample_chaptercover.jpg" alt="Chapter cover"><figcaption><b>Chapter openers</b> — each link of the chain, set up with its central question.</figcaption></figure>
+      <figure><img src="assets/sample_physics.jpg" alt="Physics and analogy callouts"><figcaption><b>First-principles callouts</b> — the physics and analogies that make it click.</figcaption></figure>
+      <figure><img src="assets/sample_chart.jpg" alt="Infographic"><figcaption><b>Hand-built infographics</b> — how each business actually works.</figcaption></figure>
+      <figure><img src="assets/sample_table.jpg" alt="Data table"><figcaption><b>Clean data tables</b> — unit economics you can actually read.</figcaption></figure>
+      <figure><img src="assets/sample_stats.jpg" alt="Stat strips and risk callouts"><figcaption><b>Stat strips & risk boxes</b> — the numbers and the traps, at a glance.</figcaption></figure>
+      <figure style="display:flex;align-items:center;justify-content:center;background:var(--ink);color:#fff;text-align:center;padding:26px">
+        <div><div style="font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--gold)">+ 419 pages</div><div style="font-family:'Inter',sans-serif;font-size:.8rem;color:#cdd4de;margin-top:8px">of exactly this quality, across all 22 chapters</div></div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== DIFFERENT ===================== -->
+<section style="background:#fff;border-top:1px solid var(--rule)">
+  <div class="wrap">
+    <span class="eyebrow sec-eyebrow">Why it's different</span>
+    <h2 class="sec">Depth you won't find in a blog post</h2>
+    <div class="diffgrid">
+      <div class="diff"><div class="ic">1</div><h4>First principles, not jargon</h4><p>You'll understand <i>why</i> electricity can't be stored, why transmission is a regulated monopoly, why solar tariffs collapsed — the physics and economics behind the numbers, explained for a complete beginner.</p></div>
+      <div class="diff"><div class="ic">2</div><h4>A valuation playbook per model</h4><p>Regulated utilities, auction IPPs, exchanges, financiers, equipment makers — each is valued differently. The guide gives you the right method, the key multiples, and the traps for every one.</p></div>
+      <div class="diff"><div class="ic">3</div><h4>Primary sources on your desk</h4><p>A master list of 194 listed companies, plus downloaded filings — annual reports, prospectus and latest quarterly — for 46 representative names, so you can go from the framework to the actual numbers.</p></div>
+      <div class="diff"><div class="ic">4</div><h4>The Munger/Buffett lens throughout</h4><p>Every chapter asks the only questions that matter: where does capital compound, where is it competed or regulated away, where is the moat, and what is the price.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TESTIMONIALS (EDIT / add real ones) =====================
+     Replace these with real reader quotes once you have them. Delete this section if empty. -->
+<section>
+  <div class="wrap narrow">
+    <span class="eyebrow sec-eyebrow">Early readers</span>
+    <h2 class="sec">What readers are saying</h2>
+    <div class="two">
+      <div class="pcard"><p style="font-style:italic">"Finally understood the whole power value chain in one sitting — the exchange chapter alone was worth it."</p><p class="sub">— Shamanth Bhardwaj</p></div>
+      <div class="pcard"><p style="font-style:italic">"Reads like a premium research report, but explains everything from scratch. The valuation playbook is gold."</p><p class="sub">— Suhas R Shetty</p></div>
+    </div>
+    <p class="sec-intro" style="margin-top:20px;font-size:.9rem;color:var(--muted)"></p>
+  </div>
+</section>
+
+<!-- ===================== PRICING ===================== -->
+<a id="pricing"></a>
+<section class="pricing">
+  <div class="wrap">
+    <span class="eyebrow sec-eyebrow" style="color:var(--gold)">Get instant access</span>
+    <h2 class="sec">Choose your edition</h2>
+    <p class="sec-intro">Instant download after payment (UPI, cards & netbanking). Introductory launch pricing.</p>
+    <div class="tiers">
+      <div class="tier">
+        <h3>The Field Guide</h3>
+        <p class="who">Everything you need to understand the sector — the full book + all 22 chapters.</p>
+        <div class="price"><span class="list">₹499</span><span class="now">₹249</span><span class="save">Save 50%</span></div>
+        <ul>
+          <li>The complete <b>419-page</b> master book (PDF)</li>
+          <li>All <b>22 chapters</b> as individual PDFs</li>
+          <li>Hand-built infographics & valuation playbook</li>
+          <li>Read on any device · yours forever</li>
+        </ul>
+        <button type="button" class="btn navy js-buy" data-product="book">Get the Guide · ₹249</button>
+        <div class="fineprint">Instant download · secure payment</div>
+      </div>
+      <div class="tier best">
+        <span class="ribbon">Best value · most popular</span>
+        <h3>Complete Investor Bundle</h3>
+        <p class="who">For the investor who wants the primary sources on the desk, ready to model.</p>
+        <div class="price"><span class="list">₹699</span><span class="now">₹349</span><span class="save">Save 50%</span></div>
+        <ul>
+          <li><b>Everything</b> in The Field Guide, plus…</li>
+          <li>The <b>194-company master list</b> (Excel) — classified & rep-flagged</li>
+          <li><b>Downloaded filings for 46 companies</b> — 2 annual reports + prospectus + latest quarterly (162 PDFs)</li>
+          <li>The representative-companies study set</li>
+        </ul>
+        <button type="button" class="btn js-buy" data-product="bundle">Get the Bundle · ₹349</button>
+        <div class="fineprint">~2 GB of primary sources · instant download</div>
+      </div>
+    </div>
+    <div style="max-width:720px;margin:36px auto 0">
+      <div class="guarantee">
+        <div class="seal">✦ Guaranteed Value Addition ✦</div>
+        <p style="margin-top:8px">The guide is designed to provide significant value addition in your investment journey.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FAQ ===================== -->
+<section>
+  <div class="wrap">
+    <span class="eyebrow sec-eyebrow">Questions</span>
+    <h2 class="sec">Frequently asked</h2>
+    <div class="faq">
+      <details><summary>How do I get the files after paying?</summary><p>The moment your payment succeeds, you'll get a secure download link on screen and by email. It's instant and automatic — no waiting for a manual send.</p></details>
+      <details><summary>What format is it in? What can I read it on?</summary><p>Everything is PDF (plus one Excel file in the Bundle). It reads on any phone, tablet, laptop or e-reader that opens PDFs. It's yours to keep forever.</p></details>
+      <details><summary>Which payment methods work?</summary><p>UPI, debit/credit cards and netbanking — all in ₹, made for Indian buyers.</p></details>
+      <details><summary>Is this investment advice?</summary><p><b>No.</b> This is an educational research guide to help you understand the sector and form your own view. It is not a recommendation to buy or sell any security. Please do your own diligence, and consult a SEBI-registered adviser for personal advice.</p></details>
+      <details><summary>The Bundle is ~2 GB — is that a problem?</summary><p>Only if you're on limited mobile data. If you just want the book, the <b>₹249 Field Guide</b> is a small, fast download. The 2 GB is almost entirely the 162 company-filing PDFs in the Bundle — download those on Wi-Fi.</p></details>
+      <details><summary>Will it be updated?</summary><p>The data is current to early 2026. Sector facts move (tariffs, market coupling, policy), so treat every figure as "verify before acting" — the guide shows you exactly where to refresh it.</p></details>
+      <details><summary>What's your refund policy?</summary><p>No refund as it is a digital product.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FINAL CTA ===================== -->
+<section class="finalcta">
+  <div class="wrap narrow">
+    <h2>Understand the sector before you invest a rupee.</h2>
+    <p class="sec-intro">The map, the moats, the economics and the valuation playbook — in one weekend of reading.</p>
+    <div style="margin-top:26px"><a class="btn big" href="#pricing">Get the Field Guide →</a></div>
+    <p class="sub">Instant download · No Refund · secure payment</p>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;align-items:center">
+      <div style="font-family:'Playfair Display',serif;color:#fff;font-size:1.15rem">The Indian Power Sector — A Value Investor's Field Guide</div>
+      <div>
+        <a class="js-substack" href="#">Read the newsletter</a> &nbsp;·&nbsp;
+        <a class="js-email" href="#">Contact</a>
+      </div>
+    </div>
+    <div class="disc">
+      <b>Disclaimer:</b> This guide is for educational and informational purposes only and does <b>not</b> constitute investment, financial, legal or tax advice, nor a recommendation to buy or sell any security. Markets involve risk; past performance does not guarantee future results. All data is believed accurate as of early 2026 but is not guaranteed — verify independently before acting. The author may hold positions in companies mentioned. Consult a SEBI-registered investment adviser before making decisions.
+      <br><br>© <span class="js-year">2026</span> <span class="js-brand2">The Power Sector Field Guide</span>. All rights reserved.
+    </div>
+  </div>
+</footer>
+
+<div class="sticky"><a class="btn" href="#pricing">Get the Field Guide → from ₹249</a></div>
+
+<style>
+.okmodal{position:fixed;inset:0;z-index:200;background:rgba(15,26,44,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px}
+.okcard{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:34px 30px;text-align:center;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);border-top:5px solid var(--gold)}
+.oktick{width:64px;height:64px;border-radius:50%;background:#e9f2ee;color:#0a5b4b;font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-weight:700}
+.okcard h3{font-size:1.5rem;margin-bottom:6px}
+.okcard p{color:var(--muted);font-size:.98rem;margin-bottom:14px}
+.okcard .btn.big{width:100%}
+.oksmall{font-size:.8rem!important;margin-top:14px}
+.okclose{background:none;border:none;color:var(--muted);font-family:"Inter",sans-serif;font-size:.85rem;margin-top:12px;cursor:pointer;text-decoration:underline}
+</style>
+<div id="okModal" class="okmodal" style="display:none">
+  <div class="okcard">
+    <div class="oktick">✓</div>
+    <h3 id="okTitle">Payment successful!</h3>
+    <p>Thank you — your download is ready. Tap below. Razorpay has also emailed you a receipt.</p>
+    <a id="okDownload" class="btn big" href="#" target="_blank" rel="noopener">Download now →</a>
+    <p class="oksmall">Please download now and keep the file safe. Any trouble? Email <a id="okEmail" href="#">support</a> with your Payment ID.</p>
+    <button class="okclose" onclick="document.getElementById('okModal').style.display='none'">Close</button>
+  </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+/* ============================================================
+   EDIT THE 4 LINES BELOW, then re-upload the Landing Page folder. That's all.
+   Your PRICES, product names and DOWNLOAD LINKS live safely inside your
+   Cloudflare Worker — never in this page. (See the Payment System setup guide.)
+   ============================================================ */
+const CONFIG = {
+  workerUrl:    "https://power-guide-pay.winxyz.workers.dev",  // your Cloudflare Worker address
+  brandTagline: "Ganesh.S",                 // small text under the logo + in footer
+  substackUrl:  "https://substack.com/@sganesh17",              // your Substack / newsletter URL
+  contactEmail: "sganesh1721@gmail.com"                             // where support emails go
+};
+/* ============================================================ */
+
+(function(){
+  var y=new Date().getFullYear(); document.querySelectorAll('.js-year').forEach(function(e){e.textContent=y;});
+  document.querySelectorAll('.js-brand').forEach(function(e){e.textContent=CONFIG.brandTagline;});
+  document.querySelectorAll('.js-brand2').forEach(function(e){e.textContent="The Power Sector Field Guide";});
+  document.querySelectorAll('.js-substack').forEach(function(e){e.href=CONFIG.substackUrl;});
+  document.querySelectorAll('.js-email').forEach(function(e){e.href="mailto:"+CONFIG.contactEmail;});
+  var okE=document.getElementById('okEmail'); if(okE){ okE.href="mailto:"+CONFIG.contactEmail; }
+
+  var API=(CONFIG.workerUrl||"").replace(/\/+$/,"");
+  var ready = API && API.indexOf("PASTE")===-1;
+
+  function buy(product, btn){
+    if(!ready){ alert("Almost there! Open index.html and paste your Cloudflare Worker URL into CONFIG (see the Payment System setup guide)."); return; }
+    var label=btn.textContent;
+    var reset=function(){ btn.disabled=false; btn.textContent=label; };
+    btn.disabled=true; btn.textContent="Please wait…";
+    fetch(API+"/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product:product})})
+      .then(function(r){return r.json();})
+      .then(function(order){
+        if(!order || !order.orderId){ throw new Error((order&&order.error)||"Could not start payment"); }
+        var rzp=new Razorpay({
+          key: order.keyId, order_id: order.orderId, amount: order.amount, currency: order.currency||"INR",
+          name: "The Indian Power Sector — Field Guide", description: order.name||"Field Guide", theme:{color:"#15243A"},
+          handler: function(resp){
+            fetch(API+"/verify",{method:"POST",headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({razorpay_order_id:resp.razorpay_order_id,razorpay_payment_id:resp.razorpay_payment_id,razorpay_signature:resp.razorpay_signature,product:product})})
+              .then(function(r){return r.json();})
+              .then(function(out){
+                if(out && out.ok && out.url){
+                  document.getElementById("okDownload").href=out.url;
+                  document.getElementById("okModal").style.display="flex";
+                } else {
+                  alert("Payment received, but auto-verification failed. Please email us your Payment ID ("+resp.razorpay_payment_id+") and we'll send your download right away.");
+                }
+              })
+              .catch(function(){ alert("Payment received. If your download does not appear, email us your Payment ID: "+resp.razorpay_payment_id); });
+          },
+          modal:{ ondismiss: reset }
+        });
+        rzp.on("payment.failed", reset);
+        rzp.open(); reset();
+      })
+      .catch(function(e){ alert("Sorry, could not start the payment. "+(e.message||"")); reset(); });
+  }
+
+  document.querySelectorAll(".js-buy").forEach(function(b){
+    b.addEventListener("click", function(){ buy(b.getAttribute("data-product"), b); });
+  });
+})();
+</script>
+</body>
+</html>

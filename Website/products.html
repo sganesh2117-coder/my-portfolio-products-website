@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products — Ganesh S</title>
+  <meta name="description" content="Research products by Ganesh S — starting with The Indian Power Sector: A Value Investor's Field Guide.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/style.css?v=7">
+  <script src="js/main.js?v=7" defer></script>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="nav-brand" href="index.html">Ganesh S<span class="dot">.</span></a>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="about.html">About</a></li>
+          <li><a href="work.html">Work</a></li>
+          <li><a href="blog.html">Blog</a></li>
+          <li><a href="products.html" aria-current="page">Products</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+        <button class="nav-search-btn" aria-label="Search" data-search-open>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 015.916 12.096l4.744 4.744-1.06 1.06-4.744-4.744A7.5 7.5 0 1110.5 3zm0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
+        </button>
+        <button class="nav-toggle" aria-label="Menu" aria-expanded="false">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-head container">
+      <p class="micro-label micro-label--accent">Products</p>
+      <div class="gl-stage">
+        <h1 class="gl-head">
+          <span class="gl-line">Research you can</span>
+          <span class="gl-line"><span class="accent">own</span>.</span>
+        </h1>
+        <canvas class="hero-gl" aria-hidden="true"></canvas>
+      </div>
+      <p class="lede">
+        Deep, primary-source research products for serious investors —
+        instant download, yours forever.
+      </p>
+    </section>
+
+    <section class="section--tight container">
+      <!-- ================================================================
+           TO ADD A NEW PRODUCT LATER: copy everything between
+           "PRODUCT CARD START" and "PRODUCT CARD END", paste it below,
+           and edit. Or ask Claude Code: "add a product called X".
+           ================================================================ -->
+
+      <!-- ============ PRODUCT CARD START ============ -->
+      <a href="field-guide.html" style="display: block;" id="product">
+        <div class="feature fade-up">
+          <div>
+            <span class="badge">Digital book + dataset · 2026 Edition</span>
+            <h2>The Indian Power Sector — A Value Investor's Field Guide</h2>
+            <p>
+              419 pages mapping all 194 listed companies across India's power
+              value chain — from first principles, for investors with zero
+              energy background. Built from 162 primary filings, not headlines.
+            </p>
+            <div style="margin-top: 1.75rem; display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap;">
+              <span class="price-tag"><span class="strike" data-price-was>₹799</span><span data-price="book">₹399</span></span>
+              <span class="link-arrow">View details &amp; buy <span class="arrow">→</span></span>
+            </div>
+          </div>
+          <img src="assets/book_3d_transparent.png" alt="The Indian Power Sector Field Guide — book mockup" loading="lazy">
+        </div>
+      </a>
+      <!-- ============ PRODUCT CARD END ============ -->
+
+      <div class="notice fade-up" style="margin-top: 2rem;">
+        More research products and services are on the way — sector deep-dives,
+        datasets and investor tools. Follow along on
+        <a data-config="substackUrl" href="#" style="color: var(--accent);">Substack</a>
+        to hear first.
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-cta fade-up">
+        <p class="micro-label micro-label--accent" style="margin-bottom: 1rem;">Next move</p>
+        <h2>Let's talk<span style="color: var(--accent);">.</span></h2>
+        <div style="margin-top: 2rem;">
+          <a class="btn btn--solid" data-config="email" href="#">Email me <span class="arrow">→</span></a>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <span>© <span class="js-year"></span> Ganesh S · Educational content, not investment advice.</span>
+        <div class="footer-socials">
+          <a data-config="linkedinUrl" href="#">LinkedIn</a>
+          <a data-config="substackUrl" href="#">Substack</a>
+          <a data-config="twitterUrl" href="#">X</a>
+          <a data-config="youtubeUrl" href="#">YouTube</a>
+          <a data-config="patreonUrl" href="#">Patreon</a>
+        </div>
+        <a href="policies.html">Policies &amp; refunds</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p \"F:\\\\Claude Projects\\\\My portfolio & Products website\\\\Website\\\\css\" \"F:\\\\Claude Projects\\\\My portfolio & Products website\\\\Website\\\\js\" \"F:\\\\Claude Projects\\\\My portfolio & Products website\\\\Website\\\\fonts\" \"F:\\\\Claude Projects\\\\My portfolio & Products website\\\\Website\\\\assets\")",
+      "Bash(cp \"F:\\\\Claude Projects\\\\My portfolio & Products website\\\\Landing Page\\\\assets\\\\\"*.jpg \"F:\\\\Claude Projects\\\\My portfolio)",
+      "Bash(Products website\\\\Website\\\\assets\\\\\")",
+      "Bash(cp \"F:\\\\Claude Projects\\\\My portfolio & Products website\\\\Promo Images\\\\book_3d_transparent.png\" \"F:\\\\Claude Projects\\\\My portfolio & Products website\\\\Website\\\\assets\\\\\" && ls \"F:\\\\Claude Projects\\\\My portfolio)",
+      "Bash(Products website\\\\Website\\\\assets\")"
+    ]
+  }
+}
