@@ -481,6 +481,9 @@ const PAID_POSTS = [
     { title: "Blog", type: "page", url: "blog.html",
       keywords: "blog writing notes essays substack",
       snippet: "Value investing, India's energy sector, and a financial journey documented in public." },
+    { title: "YouTube", type: "page", url: "youtube.html",
+      keywords: "youtube video videos shorts channel watch explainer breakdown",
+      snippet: "Every video from the channel — long-form breakdowns and Shorts." },
     { title: "Products", type: "page", url: "products.html",
       keywords: "products research products",
       snippet: "Research products for serious investors — starting with the Field Guide." },
@@ -594,8 +597,31 @@ const PAID_POSTS = [
       return blogEntriesPromise;
     }
 
-    var groupLabels = { page: "Pages & sections", section: "Pages & sections", product: "Products", post: "Unlock", blog: "Writing" };
-    var groupOrder = ["page", "section", "product", "post", "blog"];
+    var videoEntriesPromise = null;
+    function getVideoEntries() {
+      if (videoEntriesPromise) return videoEntriesPromise;
+      videoEntriesPromise = getYouTubeData()
+        .then(function (d) {
+          if (!d) return [];
+          function entry(v, isShort) {
+            return {
+              title: v.title,
+              type: "video",
+              url: videoUrl(v, isShort),
+              external: true,
+              keywords: v.title + " " + (isShort ? "short shorts video youtube" : "video youtube watch"),
+              snippet: [v.views, v.ago].filter(Boolean).join(" · ")
+            };
+          }
+          return d.long.map(function (v) { return entry(v, false); })
+            .concat(d.shorts.map(function (v) { return entry(v, true); }));
+        })
+        .catch(function () { return []; });
+      return videoEntriesPromise;
+    }
+
+    var groupLabels = { page: "Pages & sections", section: "Pages & sections", product: "Products", post: "Unlock", blog: "Writing", video: "Videos" };
+    var groupOrder = ["page", "section", "product", "post", "blog", "video"];
 
     function escapeHtml(s) {
       return (s || "").replace(/[&<>"]/g, function (c) {
@@ -649,8 +675,8 @@ const PAID_POSTS = [
         activeIndex = -1;
         return;
       }
-      getBlogEntries().then(function (blogEntries) {
-        var all = SEARCH_INDEX.concat(blogEntries);
+      Promise.all([getBlogEntries(), getVideoEntries()]).then(function (extra) {
+        var all = SEARCH_INDEX.concat(extra[0], extra[1]);
         var scored = [];
         all.forEach(function (entry) {
           var title = (entry.title || "").toLowerCase();
