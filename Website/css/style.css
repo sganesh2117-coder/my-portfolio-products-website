@@ -1110,3 +1110,134 @@ body.gl-active .hero-gl { display: block; }
 
 /* ---- the ₹/$ switch where it sits next to a product price ---- */
 .price-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+
+/* ============================================================
+   YOUTUBE PAGE — long-form grid (2fr) beside a Shorts rail (1fr).
+   The rail is STICKY, not a second full-height scroll pane. Two
+   nested scroll panes trap the mouse wheel and remove the page's
+   own scroll, which makes the footer unreachable. Sticky gives the
+   same independent Shorts scrolling without that cost.
+   ============================================================ */
+
+/* ---- hero: subscribe button + live counters ---- */
+.yt-hero-row {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+.yt-stats { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.yt-stat { color: var(--faint); font-size: var(--size-small); }
+.yt-stat b { color: var(--ink); font-weight: 600; }
+
+/* ---- tab bar: narrow screens only, see the media query below ---- */
+.yt-tabs { display: none; gap: 0.5rem; margin-bottom: var(--space-3); }
+.yt-tab {
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--hairline); border-radius: 999px;
+  padding: 0.5rem 1.1rem;
+  font-family: var(--font-body); font-size: var(--size-small);
+  transition: color 0.25s var(--ease-out),
+              border-color 0.25s var(--ease-out),
+              background 0.25s var(--ease-out);
+}
+.yt-tab.is-on {
+  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  background: var(--accent-soft);
+}
+
+/* ---- the two columns ---- */
+.yt-split {
+  display: grid; grid-template-columns: 2fr 1fr;
+  gap: var(--space-4); align-items: start;
+}
+.yt-split--empty { display: block; }
+.yt-col-title { font-size: var(--size-h3); margin-bottom: 0.4rem; }
+.yt-split .group-note {
+  color: var(--faint); font-size: var(--size-small);
+  margin-bottom: var(--space-3);
+}
+.yt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3) var(--space-2); }
+.yt-shorts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3) var(--space-2); }
+
+/* The rail pins beside the long-form column. Only the grid inside it
+   scrolls, so the "Shorts." heading stays put. min-height:0 is required —
+   without it the flex child refuses to shrink and overflow never engages. */
+.yt-rail {
+  position: sticky; top: 92px;
+  max-height: calc(100vh - 120px);
+  display: flex; flex-direction: column;
+}
+.yt-rail .yt-shorts-grid {
+  flex: 1; min-height: 0;
+  overflow-y: auto; padding-right: 0.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.35) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+          mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+}
+.yt-rail .yt-shorts-grid::-webkit-scrollbar { width: 6px; }
+.yt-rail .yt-shorts-grid::-webkit-scrollbar-track { background: transparent; }
+.yt-rail .yt-shorts-grid::-webkit-scrollbar-thumb {
+  background: rgba(var(--accent-rgb), 0.3); border-radius: 999px;
+}
+.yt-rail .yt-shorts-grid::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--accent-rgb), 0.55);
+}
+
+/* ---- cards. Deliberately NOT .card — that class attaches the site-wide
+       tilt effect, which on a hundred tiles looks wrong and costs scroll
+       performance. ---- */
+.yt-card { display: block; color: inherit; text-decoration: none; }
+.yt-thumb {
+  position: relative; overflow: hidden;
+  border-radius: 10px; background: var(--bg-raise);
+  aspect-ratio: 16 / 9;
+}
+.yt-card--short .yt-thumb { aspect-ratio: 9 / 16; border-radius: 12px; }
+.yt-thumb img {
+  width: 100%; height: 100%; display: block; object-fit: cover;
+  transition: transform 0.6s var(--ease-out);
+}
+.yt-card:hover .yt-thumb img { transform: scale(1.045); }
+/* Play glyph drawn as a CSS triangle so it costs no extra request. */
+.yt-thumb::after {
+  content: ""; position: absolute; inset: 0; margin: auto;
+  width: 0; height: 0; opacity: 0; pointer-events: none;
+  border-left: 16px solid var(--ink);
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  transition: opacity 0.3s var(--ease-out);
+}
+.yt-card:hover .yt-thumb::after { opacity: 0.92; }
+.yt-title {
+  font-family: var(--font-body); font-size: var(--size-small);
+  font-weight: 500; line-height: 1.4; color: var(--ink);
+  margin: 0.7rem 0 0.25rem;
+  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden;
+  transition: color 0.25s var(--ease-out);
+}
+.yt-card:hover .yt-title { color: var(--accent); }
+.yt-meta { color: var(--faint); font-size: var(--size-micro); margin: 0; }
+.yt-card--short .yt-title { font-size: var(--size-micro); margin-top: 0.55rem; }
+
+/* ---- narrow screens: stack the columns and let the tabs take over ---- */
+@media (max-width: 899px) {
+  .yt-tabs { display: flex; }
+  .yt-split { grid-template-columns: 1fr; gap: var(--space-3); }
+  .yt-rail { position: static; max-height: none; display: block; }
+  .yt-rail .yt-shorts-grid {
+    overflow: visible; padding-right: 0;
+    -webkit-mask-image: none; mask-image: none;
+  }
+  .yt-grid { grid-template-columns: repeat(2, 1fr); }
+  .yt-shorts-grid { grid-template-columns: repeat(3, 1fr); }
+  .yt-split[data-yt-tab-state="long"] .yt-rail { display: none; }
+  .yt-split[data-yt-tab-state="shorts"] .yt-main { display: none; }
+}
+@media (max-width: 519px) {
+  .yt-grid { grid-template-columns: 1fr; }
+  .yt-shorts-grid { grid-template-columns: repeat(2, 1fr); }
+}
