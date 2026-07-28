@@ -116,5 +116,65 @@ Budget ~₹700–1,000/year. Nothing on the site needs to change.
 | Blog worker `blog-feed` | Cloudflare Workers | ₹0 | Never (after Part 1) |
 | Download files | Your Google Drive | ₹0 | Never |
 | Blog content | Substack | ₹0 | Just keep writing |
+| YouTube worker `youtube-feed` | Cloudflare Workers | ₹0 | Never (after setup below) |
+
+---
+
+## The YouTube page
+
+The YouTube page lists every video on your channel. It needs a free Google API
+key and one more Cloudflare Worker. Until you finish these steps the page still
+works — it shows a "Watch on YouTube" link instead of the grid, so nothing looks
+broken.
+
+**1. Get the API key** (about five minutes, free, no card needed)
+
+1. Go to <https://console.cloud.google.com/> and sign in.
+2. Create a new project — call it anything, e.g. "website".
+3. In the search bar type **YouTube Data API v3**, open it, click **Enable**.
+4. Left menu → **Credentials** → **Create credentials** → **API key**.
+5. Copy the key. Optionally click **Restrict key** → under *API restrictions*
+   choose **YouTube Data API v3**. That way the key can do nothing else.
+
+**2. Deploy the worker**
+
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Create Worker**.
+   Name it `youtube-feed`. This is a THIRD worker — it does not touch your
+   payment worker or your blog worker.
+2. Click **Deploy**, then **Edit code**. Delete whatever is there and paste the
+   whole of `Payment System/youtube-worker.js`. Click **Deploy**.
+3. Go to **Settings → Variables and Secrets**. Add:
+   - `YT_API_KEY` — **as a Secret**, value = the key you copied. Never as a
+     plain text variable.
+   - `YT_CHANNEL` — optional, only if your handle is not `@ganesh_s`.
+4. Copy the worker's URL, e.g. `https://youtube-feed.yourname.workers.dev`.
+
+**3. Connect it to the site**
+
+Open `Website/js/main.js` and paste the URL into the CONFIG block at the top:
+
+```js
+  youtubeWorkerUrl: "https://youtube-feed.yourname.workers.dev",
+```
+
+Then drag `Website/` to Netlify as usual.
+
+**Checking it worked:** open the worker URL directly in a browser. You should
+see a wall of JSON starting `{"ok":true,"channel":{"title":"Ganesh S"...`. If
+you see `{"ok":false,"error":"YouTube API key not set"}`, the secret did not
+save — redo step 2.3.
+
+**Good to know**
+
+- The video list is cached for up to 6 hours, so a video posted this morning
+  may take a few hours to show up on the site. It can also refresh sooner than
+  that — whenever Cloudflare happens to restart the worker in the background,
+  which is out of your control but harmless. That is deliberate — it keeps the
+  page instant instead of calling YouTube on every visit.
+- Anything **under 3 minutes** is filed as a Short, anything over as a video.
+- The API allowance is 10,000 units a day. This uses roughly 17 per refresh —
+  under 0.1%. You will never hit the limit.
+
+---
 
 *Educational product; not investment advice. Verify all data independently.*
