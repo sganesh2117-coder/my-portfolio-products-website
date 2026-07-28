@@ -16,6 +16,7 @@ const CONFIG = {
   // Workers (backends running free on Cloudflare)
   blogWorkerUrl:    "https://blog-feed.winxyz.workers.dev/",    // paste your blog worker URL after deploying it (see setup guide)
   paymentWorkerUrl: "https://power-guide-pay.winxyz.workers.dev",
+  youtubeWorkerUrl: "",   // paste your YouTube worker URL after deploying it — blank is fine, the page falls back to a plain YouTube link
 
   // Analytics (both optional — leave blank to skip, nothing breaks)
   gaMeasurementId:  "G-8VDMX1G1RV",   // Google Analytics 4 Measurement ID, e.g. "G-XXXXXXX" — cookie-based, only loads after a visitor accepts the cookie banner
@@ -324,6 +325,140 @@ const PAID_POSTS = [
         paint();
       })
       .catch(function () { /* keep the ₹ prices already written in the HTML */ });
+  });
+
+  /* ============================================================
+     YOUTUBE — the video page. One fetch to the YouTube worker
+     fills both grids and the hero counters. The promise is kept
+     so site search can reuse the same answer without asking twice.
+     ============================================================ */
+  var ytPromise = null;
+  function getYouTubeData() {
+    if (ytPromise) return ytPromise;
+    var url = (CONFIG.youtubeWorkerUrl || "").replace(/\/+$/, "");
+    if (!url) { ytPromise = Promise.resolve(null); return ytPromise; }
+    ytPromise = fetch(url)
+      .then(function (r) { return r.json(); })
+      .then(function (d) { return (d && d.ok && d.long && d.shorts) ? d : null; })
+      .catch(function () { return null; });
+    return ytPromise;
+  }
+
+  function videoUrl(v, isShort) {
+    return "https://www.youtube.com/" + (isShort ? "shorts/" + v.id : "watch?v=" + v.id);
+  }
+
+  function videoCard(v, isShort) {
+    var a = document.createElement("a");
+    a.className = "yt-card" + (isShort ? " yt-card--short" : "");
+    a.href = videoUrl(v, isShort);
+    a.target = "_blank";
+    a.rel = "noopener";
+
+    var thumb = document.createElement("div");
+    thumb.className = "yt-thumb";
+
+    var img = document.createElement("img");
+    img.src = v.thumb;
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.width = isShort ? 270 : 480;
+    img.height = isShort ? 480 : 270;
+    // A Short's vertical thumbnail occasionally doesn't exist. Fall back once
+    // to the ordinary 16:9 one rather than showing a broken image.
+    if (v.thumbFallback) {
+      img.addEventListener("error", function onError() {
+        img.removeEventListener("error", onError);
+        img.src = v.thumbFallback;
+      });
+    }
+    thumb.appendChild(img);
+
+    var h3 = document.createElement("h3");
+    h3.className = "yt-title";
+    h3.textContent = v.title;
+
+    var meta = document.createElement("p");
+    meta.className = "yt-meta";
+    meta.textContent = [v.views, v.ago].filter(Boolean).join(" · ");
+
+    a.appendChild(thumb);
+    a.appendChild(h3);
+    a.appendChild(meta);
+    return a;
+  }
+
+  /* Worker missing or unreachable — show the channel link, not an error. */
+  function youtubeFallback(split) {
+    split.innerHTML = "";
+    split.className = "yt-split yt-split--empty";
+    var p = document.createElement("p");
+    p.className = "text-muted";
+    p.textContent = "The video list is taking a moment. Everything is on the channel itself.";
+    var wrap = document.createElement("p");
+    wrap.style.marginTop = "1.25rem";
+    var a = document.createElement("a");
+    a.className = "link-arrow";
+    a.href = CONFIG.youtubeUrl;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.innerHTML = 'Watch on YouTube <span class="arrow">→</span>';
+    wrap.appendChild(a);
+    split.appendChild(p);
+    split.appendChild(wrap);
+    var tabs = document.querySelector(".yt-tabs");
+    if (tabs) tabs.hidden = true;
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var longEl = document.getElementById("yt-long");
+    if (!longEl) return;                       // every other page pays nothing
+    var shortsEl = document.getElementById("yt-shorts");
+    var split = document.querySelector(".yt-split");
+
+    // Tabs. Present in the markup on every width; CSS shows them under 900px.
+    var tabs = document.querySelector(".yt-tabs");
+    if (tabs && split) {
+      tabs.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-yt-tab]");
+        if (!b) return;
+        split.setAttribute("data-yt-tab-state", b.getAttribute("data-yt-tab"));
+        tabs.querySelectorAll("button[data-yt-tab]").forEach(function (x) {
+          var on = x === b;
+          x.classList.toggle("is-on", on);
+          x.setAttribute("aria-selected", on ? "true" : "false");
+        });
+      });
+    }
+
+    getYouTubeData().then(function (d) {
+      if (!d) { youtubeFallback(split); return; }
+
+      longEl.innerHTML = "";
+      d.long.forEach(function (v) { longEl.appendChild(videoCard(v, false)); });
+      if (!d.long.length) longEl.innerHTML = '<p class="text-muted">No long-form videos yet.</p>';
+
+      if (shortsEl) {
+        shortsEl.innerHTML = "";
+        d.shorts.forEach(function (v) { shortsEl.appendChild(videoCard(v, true)); });
+        if (!d.shorts.length) shortsEl.innerHTML = '<p class="text-muted">No shorts yet.</p>';
+      }
+
+      var stats = document.querySelector(".yt-stats");
+      if (!stats || !d.channel) return;
+      var subs = stats.querySelector('[data-yt-stat="subs"]');
+      var vids = stats.querySelector('[data-yt-stat="videos"]');
+      if (subs && d.channel.subs && !d.channel.subsHidden) {
+        subs.querySelector("b").textContent = d.channel.subs;
+        subs.hidden = false;
+      }
+      if (vids && d.channel.videoCount) {
+        vids.querySelector("b").textContent = d.channel.videoCount;
+        vids.hidden = false;
+      }
+      if ((subs && !subs.hidden) || (vids && !vids.hidden)) stats.hidden = false;
+    });
   });
 
   /* ============================================================
