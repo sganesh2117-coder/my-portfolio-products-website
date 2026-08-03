@@ -41,6 +41,30 @@ function makeFakeD1() {
   const customers = new Map();
   const orders = [];
 
+  // Race-mode rendezvous: used ONLY by the deliberate concurrency test below
+  // to make two "concurrent" readers of orders-by-rzp_order_id genuinely
+  // overlap, instead of hoping wall-clock scheduling happens to interleave
+  // them. Off (the default) for every other test, where this read behaves
+  // like a normal, instant, uncontended lookup with no added delay.
+  let raceMode = false;
+  let raceWaitingResolve = null;
+  async function rendezvousForRace() {
+    if (raceWaitingResolve) {
+      // Second arrival: release the first caller, then read immediately
+      // ourselves -- this is the instant both reads are "in flight" at once.
+      const release = raceWaitingResolve;
+      raceWaitingResolve = null;
+      release();
+      return;
+    }
+    // First arrival: wait to be released by a second caller. The fallback
+    // timeout only guards against hanging if no second caller ever shows up.
+    await new Promise((resolve) => {
+      raceWaitingResolve = resolve;
+      setTimeout(resolve, 50);
+    });
+  }
+
   function findOrderByRzp(id) {
     return orders.find((o) => o.rzp_order_id === id) || null;
   }
@@ -56,8 +80,17 @@ function makeFakeD1() {
               return customers.get(email) || null;
             }
             if (s.startsWith("SELECT * FROM orders WHERE rzp_order_id = ?")) {
+              if (raceMode) await rendezvousForRace();
               const [id] = params;
-              return findOrderByRzp(id);
+              const row = findOrderByRzp(id);
+              // A real D1 .first() hands back a fresh snapshot object, not a
+              // live reference into server-side table state -- copy it so a
+              // later mutation to the underlying row (e.g. the other racing
+              // caller's UPDATE) can't retroactively change what an
+              // already-completed read appears to have seen. Without this,
+              // object aliasing would quietly mask the exact TOCTOU race
+              // this fake exists to let tests prove is closed.
+              return row ? { ...row } : null;
             }
             throw new Error("fake D1 first(): unrecognized SQL: " + s);
           },
@@ -98,9 +131,15 @@ function makeFakeD1() {
               return { success: true, meta: { changes: 1 } };
             }
             if (s.startsWith("UPDATE orders SET status = 'paid'")) {
+              // Mirrors the real query's "AND status != 'paid'" guard: this
+              // whole check-and-flip is one synchronous block (no await in
+              // between), so it genuinely enforces that only the FIRST
+              // caller to reach here for a given rzp_order_id can ever
+              // observe changes:1 -- exactly the atomicity the real UPDATE
+              // gets from D1/SQLite itself.
               const [rzp_payment_id, paid_at, rzp_order_id] = params;
               const row = findOrderByRzp(rzp_order_id);
-              if (!row) return { success: true, meta: { changes: 0 } };
+              if (!row || row.status === "paid") return { success: true, meta: { changes: 0 } };
               row.status = "paid";
               row.rzp_payment_id = rzp_payment_id;
               row.paid_at = paid_at;
@@ -113,7 +152,14 @@ function makeFakeD1() {
     };
   }
 
-  return { prepare, _customers: customers, _orders: orders };
+  return {
+    prepare,
+    _customers: customers,
+    _orders: orders,
+    _setRaceMode(v) {
+      raceMode = v;
+    },
+  };
 }
 
 /* ------------------------------------------------------------------
@@ -181,7 +227,7 @@ function freshEnv(overrides) {
   return Object.assign(
     {
       DB: makeFakeD1(),
-      FILES: makeFakeR2({ "pitch-deck.pdf": { body: "PDF-BYTES-HERE" } }),
+      FILES: makeFakeR2({ "IES_Power_Pitch_Deck.pdf": { body: "PDF-BYTES-HERE" } }),
       RAZORPAY_KEY_ID: "rzp_test_key",
       RAZORPAY_KEY_SECRET: "test_secret_abc",
       RAZORPAY_WEBHOOK_SECRET: "webhook_secret_xyz",
@@ -530,6 +576,47 @@ console.log("\n-- worker: /webhook then /verify (reverse order) -> same guarante
   eq("still exactly one order row", env.DB._orders.filter((o) => o.rzp_order_id === order.orderId).length, 1);
 }
 
+console.log("\n-- worker: /verify and /webhook fired CONCURRENTLY for the same order -> exactly one email, one transition (closes the TOCTOU race) --");
+{
+  // The original bug: markPaidIdempotent did a SELECT to read status, THEN
+  // a separate UPDATE. Under genuine concurrency, both /verify and /webhook
+  // could read status:'created' before either UPDATE committed, both derive
+  // firstTime:true, and both send an email. Promise.all (not sequential
+  // awaits) is what actually exercises that race -- both handlers race
+  // through their own awaits (hmac, the fake Razorpay fetch) toward the
+  // same rzp_order_id with neither having committed first.
+  resetFakes();
+  const env = freshEnv();
+  const order = await checkoutBook(env, "race-test@example.com");
+  const paymentId = "pay_race";
+  const verifySignature = await hmacHex(env.RAZORPAY_KEY_SECRET, order.orderId + "|" + paymentId);
+  const rawBody = webhookBodyFor(paymentId, order.orderId, order.amount, order.currency);
+  const webhookSig = await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, rawBody);
+
+  const before = emailCalls.length;
+  env.DB._setRaceMode(true); // force the two reads below to genuinely overlap
+  const [verifyRes, webhookRes] = await Promise.all([
+    call(env, {
+      method: "POST", path: "/verify",
+      body: { razorpay_order_id: order.orderId, razorpay_payment_id: paymentId, razorpay_signature: verifySignature },
+    }),
+    call(env, {
+      method: "POST", path: "/webhook", body: rawBody,
+      headers: { "X-Razorpay-Signature": webhookSig },
+    }),
+  ]);
+  env.DB._setRaceMode(false);
+
+  eq("verify status 200", verifyRes.status, 200);
+  eq("webhook status 200", webhookRes.status, 200);
+  eq("exactly one email sent despite concurrent verify+webhook", emailCalls.length - before, 1);
+  eq(
+    "exactly one order row for this rzp_order_id, and it's 'paid'",
+    env.DB._orders.filter((o) => o.rzp_order_id === order.orderId && o.status === "paid").length,
+    1
+  );
+}
+
 console.log("\n-- worker: bad webhook signature rejected --");
 {
   resetFakes();
@@ -597,10 +684,41 @@ console.log("\n-- worker: /download 404s when the R2 object is missing --");
 {
   resetFakes();
   const env = freshEnv();
-  env.FILES._store.delete("pitch-deck.pdf");
+  env.FILES._store.delete("IES_Power_Pitch_Deck.pdf");
   const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, "deck");
   const res = await call(env, { path: "/download?t=" + encodeURIComponent(token) });
   eq("status 404", res.status, 404);
+}
+
+console.log("\n-- worker: /lead -> download token -> /download round-trips against the REAL uploaded R2 object key --");
+{
+  // This is the test that would have caught the original FILES.deck
+  // mismatch: it proves /lead's token, once redeemed at /download, actually
+  // resolves against the exact R2 object key the design doc says is
+  // uploaded to the iamgani-files bucket ("IES_Power_Pitch_Deck.pdf"), not
+  // some other placeholder path.
+  resetFakes();
+  const env = freshEnv();
+  const getCalls = [];
+  const realGet = env.FILES.get.bind(env.FILES);
+  env.FILES.get = async (key) => {
+    getCalls.push(key);
+    return realGet(key);
+  };
+
+  const leadRes = await call(env, { method: "POST", path: "/lead", body: { email: "roundtrip@example.com", product: "deck" } });
+  const leadBody = await leadRes.json();
+  eq("lead status 200", leadRes.status, 200);
+  const token = new URL(leadBody.url).searchParams.get("t");
+
+  const downloadRes = await call(env, { path: "/download?t=" + encodeURIComponent(token) });
+  eq("download status 200 (not 404)", downloadRes.status, 200);
+  eq("download body resolves from R2", await downloadRes.text(), "PDF-BYTES-HERE");
+  check(
+    "R2 .get() called with FILES.deck's real key",
+    getCalls.includes("IES_Power_Pitch_Deck.pdf"),
+    JSON.stringify(getCalls)
+  );
 }
 
 /* ==================================================================

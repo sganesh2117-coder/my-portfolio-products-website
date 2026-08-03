@@ -47,14 +47,25 @@
         paid product live yet this phase — "book" mirrors (read-only) the
         existing Field Guide price from worker.js, purely so /checkout has
         something real to validate against. It does NOT change what
-        field-guide.html calls; that page still talks to worker.js. ---- */
+        field-guide.html calls; that page still talks to worker.js.
+
+        NOTE: "book" mirrors the existing Field Guide pricing for test
+        purposes only; it has no live caller and no R2 object yet — the
+        Field Guide is still delivered via the old Google Drive-backed
+        worker.js until a future migration wires it here. That's why there
+        is deliberately no FILES.book entry below — do not add a fake path
+        for it. ---- */
 const ITEMS = {
   book: { name: "The Field Guide (Book)", INR: 39900, USD: 999 }, // ₹399 / $9.99
 };
 
-/* slug -> R2 object key in the iamgani-files bucket. */
+/* slug -> R2 object key in the iamgani-files bucket. "deck" is the only
+   live entry this phase — it must match the object name actually uploaded
+   to the iamgani-files bucket (see docs/superpowers/specs/2026-08-03-shop-
+   foundation-design.md). There is intentionally no "book" entry: see the
+   note above ITEMS. */
 const FILES = {
-  deck: "pitch-deck.pdf",
+  deck: "IES_Power_Pitch_Deck.pdf",
 };
 
 const DOWNLOAD_TOKEN_DAYS = 365;   // how long a buyer's download link keeps working
@@ -420,22 +431,32 @@ async function insertOrder(env, o) {
     .run();
 }
 
-/* Marks the order row matching rzp_order_id paid, exactly once. Whichever of
-   /verify or /webhook calls this first performs the transition and gets
-   firstTime:true (its caller sends the email); the other sees the row
-   already 'paid' and gets firstTime:false (a harmless no-op that still
-   returns 200). Keyed on orders.rzp_order_id, the same column the schema's
-   UNIQUE constraint protects. */
+/* Marks the order row matching rzp_order_id paid, exactly once — even when
+   /verify and /webhook race each other for the SAME order (the exact case
+   the dual-write idempotency design exists to handle). A prior version did
+   a SELECT to read existing.status, decided firstTime from that read, then
+   issued a separate UPDATE; under genuine concurrency both callers could
+   observe status:'created' before either UPDATE committed, both derive
+   firstTime:true, and both send an email. To close that TOCTOU window, the
+   check-and-transition is a SINGLE atomic UPDATE with the guard in the WHERE
+   clause (status != 'paid'); D1's .run() result reports meta.changes, and
+   only the call whose UPDATE actually flipped a row gets changes:1 — the
+   other necessarily gets changes:0, no matter how the two calls interleave.
+   Keyed on orders.rzp_order_id, the same column the schema's UNIQUE
+   constraint protects. */
 async function markPaidIdempotent(env, { rzp_order_id, rzp_payment_id, paidAt }) {
-  const existing = await env.DB.prepare("SELECT * FROM orders WHERE rzp_order_id = ?").bind(rzp_order_id).first();
-  if (!existing) return { order: null, firstTime: false };
-  if (existing.status === "paid") return { order: existing, firstTime: false };
-
-  await env.DB.prepare("UPDATE orders SET status = 'paid', rzp_payment_id = ?, paid_at = ? WHERE rzp_order_id = ?")
+  const result = await env.DB.prepare(
+    "UPDATE orders SET status = 'paid', rzp_payment_id = ?, paid_at = ? WHERE rzp_order_id = ? AND status != 'paid'"
+  )
     .bind(rzp_payment_id, paidAt, rzp_order_id)
     .run();
 
-  return { order: { ...existing, status: "paid", rzp_payment_id, paid_at: paidAt }, firstTime: true };
+  const firstTime = !!(result && result.meta && result.meta.changes === 1);
+
+  const order = await env.DB.prepare("SELECT * FROM orders WHERE rzp_order_id = ?").bind(rzp_order_id).first();
+  if (!order) return { order: null, firstTime: false };
+
+  return { order, firstTime };
 }
 
 async function ordersForEmail(env, email) {
