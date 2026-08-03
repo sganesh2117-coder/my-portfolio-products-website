@@ -17,7 +17,7 @@ const CONFIG = {
   blogWorkerUrl:    "https://blog-feed.winxyz.workers.dev/",    // paste your blog worker URL after deploying it (see setup guide)
   paymentWorkerUrl: "https://power-guide-pay.winxyz.workers.dev",
   youtubeWorkerUrl: "https://youtube-feed.winxyz.workers.dev/",   // paste your YouTube worker URL after deploying it — blank is fine, the page falls back to a plain YouTube link
-  shopWorkerUrl:    "",   // paste your shop worker URL after deploying it (free-download emails + the "notify me" capture on the Products page) — blank is fine, the coming-soon form just disables itself instead of failing
+  shopWorkerUrl:    "https://shop-worker.winxyz.workers.dev/",   // paste your shop worker URL after deploying it (free-download emails + the "notify me" capture on the Products page) — blank is fine, the coming-soon form just disables itself instead of failing
 
   // Analytics (both optional — leave blank to skip, nothing breaks)
   gaMeasurementId:  "G-8VDMX1G1RV",   // Google Analytics 4 Measurement ID, e.g. "G-XXXXXXX" — cookie-based, only loads after a visitor accepts the cookie banner

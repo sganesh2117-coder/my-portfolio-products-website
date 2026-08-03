@@ -5,7 +5,8 @@
       "Bash(cp \"F:\\\\Claude Projects\\\\My portfolio & Products website\\\\Landing Page\\\\assets\\\\\"*.jpg \"F:\\\\Claude Projects\\\\My portfolio)",
       "Bash(Products website\\\\Website\\\\assets\\\\\")",
       "Bash(cp \"F:\\\\Claude Projects\\\\My portfolio & Products website\\\\Promo Images\\\\book_3d_transparent.png\" \"F:\\\\Claude Projects\\\\My portfolio & Products website\\\\Website\\\\assets\\\\\" && ls \"F:\\\\Claude Projects\\\\My portfolio)",
-      "Bash(Products website\\\\Website\\\\assets\")"
+      "Bash(Products website\\\\Website\\\\assets\")",
+      "Bash(python -c \"import PIL; print\\('Pillow', PIL.__version__\\)\")"
     ]
   }
 }
