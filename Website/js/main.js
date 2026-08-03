@@ -1577,4 +1577,152 @@ function wireLeadCapture(opts) {
       meta.appendChild(link);
     });
   });
+
+  /* ============================================================
+     CORNER SLIDE-IN — site-wide, JS-injected lead magnet for the
+     free deck (pitch-deck.html). A soft nudge, not a modal: shown
+     bottom-left, dismissible, structurally a sibling of the cookie
+     banner above (fixed position, translateY slide via .is-open)
+     rather than the full-screen .search-overlay treatment.
+
+     Its own email field is wired through wireLeadCapture — the same
+     shared helper products.html's "notify me" card and pitch-deck.html's
+     own lead form already use — so this is a third caller proving the
+     helper generalizes, not a third near-copy of the fetch/disable/
+     error-handling logic.
+
+     Suppression, checked before anything else runs (including the
+     20-second timer, which never even starts if the worker is blank):
+       - CONFIG.shopWorkerUrl blank → nothing to deliver, skip entirely.
+       - pitch-deck.html / policies.html → the deck's own page already
+         has this exact form; policies has no business showing it.
+       - localStorage.deckDownloaded === "1" → the exact flag pitch-
+         deck.html's lead form sets on a successful download (Task 7).
+       - localStorage.deckSlideinDismissedUntil → a future timestamp
+         set when the visitor explicitly closes the panel (30 days).
+
+     Triggers (both gated on a 20-second-since-page-load flag):
+       - Exit intent (finePointer devices only — the existing flag
+         from the WebGL-heading section above): mouseleave on
+         document with clientY <= 0, the standard "cursor left toward
+         the browser chrome" heuristic.
+       - 45% scroll depth (non-finePointer devices — exit-intent has
+         no touch equivalent): a timeout-throttled scroll listener so
+         the ratio isn't recomputed on every unthrottled scroll event.
+     ============================================================ */
+  document.addEventListener("DOMContentLoaded", function () {
+    var api = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
+    if (!api) return;                          // no delivery mechanism live yet
+
+    var path = location.pathname.replace(/^\/+/, "").toLowerCase();
+    if (path === "pitch-deck.html" || path === "policies.html") return;
+
+    if (localStorage.getItem("deckDownloaded") === "1") return;
+
+    var dismissedUntil = parseInt(localStorage.getItem("deckSlideinDismissedUntil"), 10);
+    if (dismissedUntil && Date.now() < dismissedUntil) return;
+
+    var ready = false;
+    setTimeout(function () { ready = true; }, 20000);
+
+    var shown = false;
+    var panel;
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"]/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+      });
+    }
+
+    function close() {
+      panel.classList.remove("is-open");
+      localStorage.setItem("deckSlideinDismissedUntil", String(Date.now() + 30 * 24 * 60 * 60 * 1000));
+    }
+
+    function build() {
+      panel = document.createElement("div");
+      panel.className = "deck-slidein";
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-label", "Get the free Indian Power Sector deck");
+      panel.innerHTML =
+        '<button type="button" class="deck-slidein-close" aria-label="Close">✕</button>' +
+        '<div class="deck-slidein-top">' +
+          '<div class="deck-slidein-thumb"><img src="assets/promo/1_hero.webp" alt="" loading="lazy"></div>' +
+          '<div class="deck-slidein-copy">' +
+            '<p class="micro-label micro-label--accent">Free 160+ page deck</p>' +
+            '<p>70 listed companies, one Munger–Buffett filter — free, no strings.</p>' +
+          '</div>' +
+        '</div>' +
+        '<form class="notify-form" novalidate>' +
+          '<input type="email" class="notify-input" placeholder="you@email.com" required aria-label="Email address">' +
+          '<button type="submit" class="btn btn--gold">Get it <span class="arrow">→</span></button>' +
+        '</form>' +
+        '<p class="notify-note" role="status" aria-live="polite"></p>' +
+        '<div class="deck-slidein-success" hidden></div>';
+      document.body.appendChild(panel);
+
+      var form = panel.querySelector("form");
+      var emailInput = panel.querySelector(".notify-input");
+      var btn = panel.querySelector("button[type=submit]");
+      var status = panel.querySelector(".notify-note");
+      var success = panel.querySelector(".deck-slidein-success");
+
+      wireLeadCapture({
+        form: form,
+        emailInput: emailInput,
+        submitBtn: btn,
+        statusEl: status,
+        product: "deck",
+        comingSoonMessage: "Coming very soon — check back shortly.",
+        onSuccess: function (d) {
+          // Same flag pitch-deck.html's own lead form sets on success —
+          // sharing it is what keeps this slide-in from re-pestering
+          // someone who already has the deck via the other flow.
+          localStorage.setItem("deckDownloaded", "1");
+          form.hidden = true;
+          status.textContent = "";
+          success.hidden = false;
+          success.innerHTML =
+            '<p class="notify-note">Check your email — the link is on its way' +
+            (d && d.url ? ', or <a href="' + escapeHtml(d.url) + '" target="_blank" rel="noopener">download it now</a>' : '') +
+            '.</p>';
+        }
+      });
+
+      panel.querySelector(".deck-slidein-close").addEventListener("click", close);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && panel.classList.contains("is-open")) close();
+      });
+    }
+
+    function show() {
+      if (shown || !ready) return;
+      shown = true;
+      if (!panel) build();
+      // A macrotask gap between appending the panel (transform:
+      // translateY(140%), set in CSS) and adding .is-open, same idiom
+      // the cookie banner above uses (setTimeout before showBanner) —
+      // guarantees the browser paints the initial off-screen state
+      // first, so the slide transition actually runs instead of the
+      // two style states getting coalesced into one frame.
+      setTimeout(function () { panel.classList.add("is-open"); }, 20);
+    }
+
+    if (finePointer) {
+      document.addEventListener("mouseleave", function (e) {
+        if (e.clientY <= 0) show();
+      });
+    } else {
+      var scrollTicking = false;
+      window.addEventListener("scroll", function () {
+        if (shown || scrollTicking) return;
+        scrollTicking = true;
+        setTimeout(function () {
+          scrollTicking = false;
+          var ratio = (window.scrollY + window.innerHeight) / document.body.scrollHeight;
+          if (ratio >= 0.45) show();
+        }, 200);
+      }, { passive: true });
+    }
+  });
 })();
