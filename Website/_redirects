@@ -9,3 +9,9 @@
 #   /unlock/<slug>   /posts/<slug>.html   200
 
 /unlock/india-energy-final    /posts/india-energy-final.html    200
+
+# Pretty URLs for the two shop-foundation pages — same pattern as above,
+# just not "paid posts". Nothing to edit unless you add another one.
+
+/deck          /pitch-deck.html    200
+/my-library    /library.html       200
