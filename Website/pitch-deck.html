@@ -354,18 +354,26 @@
   });
 
   /* ============================================================
-     DECK LEAD FORM — Task 7. Free email-capture form that posts to
-     the shop worker's /lead route and renders the download-delivery
-     UI on success. Kept inline here rather than growing main.js, same
-     call the carousel script above makes: this wiring only ever runs
-     on this one page (same precedent field-guide.html's own inline
-     buy() script sets for its page).
+     DECK LEAD FORM — Task 7 (fixed to use the shared helper below).
+     Free email-capture form that posts to the shop worker's /lead
+     route and renders the download-delivery UI on success. The
+     mount-point markup is built here (kept inline, same call the
+     carousel script above makes — this page-local rendering only
+     ever runs on this one page), but the submit/fetch/disable/
+     re-enable wiring itself is NOT duplicated here: it calls
+     wireLeadCapture(), the same function main.js uses for the
+     Products page's "notify me" card, and the one the upcoming
+     site-wide slide-in lead magnet will call too. main.js declares
+     it as a plain global (outside its own IIFE) specifically so this
+     page-local script can reach it — main.js is loaded with `defer`
+     on every page including this one, so it's already run by the
+     time this DOMContentLoaded fires.
 
      Consent model: there is no separate consent checkbox. Submitting
      this form IS the consent action, so `consent: true` is always
-     sent with the request — whoever writes the formal DPDP consent
-     clause later should treat "submitted the form" as the consent
-     event for this flow.
+     sent with the request (inside wireLeadCapture) — whoever writes
+     the formal DPDP consent clause later should treat "submitted the
+     form" as the consent event for this flow.
 
      "Already downloaded" flag: on a successful download this sets
      localStorage["deckDownloaded"] = "1" for this browser. A later
@@ -375,8 +383,6 @@
   document.addEventListener("DOMContentLoaded", function () {
     var mount = document.getElementById("deck-lead-form");
     if (!mount) return;
-
-    var API = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
 
     mount.innerHTML =
       '<form class="notify-form" id="deckLeadForm" novalidate style="justify-content: center;">' +
@@ -399,65 +405,48 @@
       });
     }
 
-    // Worker not deployed yet — disable rather than let a fetch to an
-    // empty URL fail ugly. Same defensive pattern as the "notify me"
-    // card wired up in main.js for products.html.
-    if (!API) {
-      emailInput.disabled = true;
-      btn.disabled = true;
-      status.textContent = "Coming very soon — check back shortly.";
-      return;
-    }
-
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var email = emailInput.value.trim();
-      if (!email) return;
-
-      var label = btn.innerHTML;
-      emailInput.disabled = true;
-      btn.disabled = true;
-      btn.textContent = "Sending…";
-      status.textContent = "";
-
-      fetch(API + "/lead", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, product: "deck", consent: true })
-      })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          if (!d || !d.ok || !d.url) throw new Error((d && d.error) || "Something went wrong — try again.");
-
-          localStorage.setItem("deckDownloaded", "1");
-
-          form.hidden = true;
-          status.textContent = "";
-          success.hidden = false;
-          success.innerHTML =
-            '<p class="micro-label micro-label--accent">Your download is ready</p>' +
-            '<a class="btn btn--gold" href="' + escapeHtml(d.url) + '" target="_blank" rel="noopener" id="deckLeadDownloadLink" style="margin-top: 0.8rem;">Download the PDF <span class="arrow">→</span></a>' +
-            '<p class="text-muted" style="margin-top: 1rem;">Also emailed to ' + escapeHtml(email) + '. <span class="serif-italic">Keep scrolling for what comes next ↓</span></p>';
-
-          // Belt-and-suspenders delivery, matching field-guide.html's
-          // payment-success pattern: a real, visible link the visitor can
-          // always click again, PLUS an automatic attempt right now — so a
-          // popup/download blocker on the auto attempt never leaves anyone
-          // stranded with no way to get the file.
-          var auto = document.createElement("a");
-          auto.href = d.url;
-          auto.rel = "noopener";
-          auto.style.display = "none";
-          document.body.appendChild(auto);
-          auto.click();
-          auto.remove();
-        })
-        .catch(function (err) {
+    wireLeadCapture({
+      form: form,
+      emailInput: emailInput,
+      submitBtn: btn,
+      statusEl: status,
+      product: "deck",
+      comingSoonMessage: "Coming very soon — check back shortly.",
+      onSuccess: function (d, email) {
+        if (!d.url) {
+          // Defensive only: the shop worker's contract always returns a
+          // url for product "deck" (FILES.deck exists server-side) — if
+          // that ever regresses, fail visibly rather than "succeeding"
+          // with nothing to download.
           emailInput.disabled = false;
           btn.disabled = false;
-          btn.innerHTML = label;
-          status.textContent = (err && err.message) || "Something went wrong — try again.";
-        });
+          status.textContent = (d && d.error) || "Something went wrong — please try again in a moment.";
+          return;
+        }
+
+        localStorage.setItem("deckDownloaded", "1");
+
+        form.hidden = true;
+        status.textContent = "";
+        success.hidden = false;
+        success.innerHTML =
+          '<p class="micro-label micro-label--accent">Your download is ready</p>' +
+          '<a class="btn btn--gold" href="' + escapeHtml(d.url) + '" target="_blank" rel="noopener" id="deckLeadDownloadLink" style="margin-top: 0.8rem;">Download the PDF <span class="arrow">→</span></a>' +
+          '<p class="text-muted" style="margin-top: 1rem;">Also emailed to ' + escapeHtml(email) + '. <span class="serif-italic">Keep scrolling for what comes next ↓</span></p>';
+
+        // Belt-and-suspenders delivery, matching field-guide.html's
+        // payment-success pattern: a real, visible link the visitor can
+        // always click again, PLUS an automatic attempt right now — so a
+        // popup/download blocker on the auto attempt never leaves anyone
+        // stranded with no way to get the file.
+        var auto = document.createElement("a");
+        auto.href = d.url;
+        auto.rel = "noopener";
+        auto.style.display = "none";
+        document.body.appendChild(auto);
+        auto.click();
+        auto.remove();
+      }
     });
   });
   </script>

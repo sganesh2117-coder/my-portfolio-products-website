@@ -122,6 +122,116 @@ const PRODUCTS = [
 ];
 /* ============================================================ */
 
+/* ============================================================
+   LEAD CAPTURE — shared submit/success/error wiring for any
+   "email in, POST /lead out" form on the site. Both the Products
+   page's "notify me" coming-soon card and pitch-deck.html's deck-
+   download form configure this ONE function rather than each
+   duplicating fetch/disable/re-enable logic. It's declared here,
+   outside the IIFE below, specifically so a page-local inline
+   <script> (pitch-deck.html) can call it directly as a global,
+   the same way it already reads the global CONFIG. The upcoming
+   site-wide slide-in lead magnet (a later task) should call this
+   too — that's the whole point of pulling it out now rather than
+   writing a third near-copy later.
+
+   opts:
+     form            the <form> element (submit listener goes here)
+     emailInput      the email <input> inside it
+     submitBtn       the submit <button> inside it
+     statusEl        element to receive status/error text (may be
+                     omitted if the page has nowhere to show one)
+     product         string sent as the "product" field in the
+                     POST body
+     onSuccess(data, email)
+                     called once the worker responds {ok:true, ...}.
+                     Each page decides its own success UI from here
+                     (a plain confirmation line vs. a real download
+                     link + auto-download) — this function never
+                     hardcodes that part.
+     comingSoonMessage  shown (and the form disabled) when
+                        CONFIG.shopWorkerUrl is blank. Defaults to
+                        "Coming soon — check back shortly."
+     sendingLabel       button text while the request is in flight.
+                        Defaults to "Sending…"
+
+   Error handling: a valid {ok:false, error:"..."} response from the
+   worker has its error text shown as-is (that message IS meant for
+   the visitor). A network failure or a response body that isn't
+   valid JSON shows a friendly generic line instead — never a raw
+   exception/parse-error string.
+   ============================================================ */
+function wireLeadCapture(opts) {
+  var form = opts.form;
+  var emailInput = opts.emailInput;
+  var btn = opts.submitBtn;
+  var statusEl = opts.statusEl;
+  var product = opts.product;
+  var onSuccess = opts.onSuccess;
+  var comingSoonMessage = opts.comingSoonMessage || "Coming soon — check back shortly.";
+  var sendingLabel = opts.sendingLabel || "Sending…";
+  var GENERIC_ERROR = "Something went wrong — please try again in a moment.";
+
+  var api = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
+
+  if (!api) {
+    // Shop worker not deployed yet — disable rather than let a fetch
+    // to an empty URL fail ugly.
+    emailInput.disabled = true;
+    btn.disabled = true;
+    if (statusEl) statusEl.textContent = comingSoonMessage;
+    return;
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = emailInput.value.trim();
+    if (!email) return;
+
+    var label = btn.innerHTML;
+    emailInput.disabled = true;
+    btn.disabled = true;
+    btn.textContent = sendingLabel;
+    if (statusEl) statusEl.textContent = "";
+
+    function fail(message) {
+      emailInput.disabled = false;
+      btn.disabled = false;
+      btn.innerHTML = label;
+      if (statusEl) statusEl.textContent = message;
+    }
+
+    fetch(api + "/lead", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, product: product, consent: true })
+    })
+      .then(function (r) {
+        return r.json().then(
+          function (d) {
+            if (d && d.ok) {
+              onSuccess(d, email);
+            } else {
+              // A real error response FROM the worker — this message
+              // is meant for the visitor, so show it verbatim.
+              fail((d && d.error) || GENERIC_ERROR);
+            }
+          },
+          function () {
+            // Response body wasn't valid JSON — not a visitor-facing
+            // message, so don't surface the parse exception.
+            fail(GENERIC_ERROR);
+          }
+        );
+      })
+      .catch(function () {
+        // Network failure (offline, CORS, DNS, etc.) — same rule,
+        // no raw exception text shown to the visitor.
+        fail(GENERIC_ERROR);
+      });
+  });
+}
+
 (function () {
   "use strict";
 
@@ -572,43 +682,21 @@ const PRODUCTS = [
       var note = card.querySelector(".notify-note");
       var input = form.querySelector(".notify-input");
       var btn = form.querySelector("button");
-      var apiUrl = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
 
-      if (!apiUrl) {
-        // Shop worker not deployed yet — disable rather than let a fetch
-        // to an empty URL fail ugly.
-        input.disabled = true;
-        btn.disabled = true;
-        note.textContent = "Coming soon — check back shortly.";
-        return;
-      }
-
-      form.addEventListener("submit", function (e) {
-        e.preventDefault();
-        var email = input.value.trim();
-        if (!email) return;
-        input.disabled = true;
-        btn.disabled = true;
-        btn.textContent = "Sending…";
-        note.textContent = "";
-
-        fetch(apiUrl + "/lead", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email, product: "notify-single-company", consent: true })
-        })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (!d || !d.ok) throw new Error("lead failed");
-            form.hidden = true;
-            note.textContent = "Thanks — we'll email you the moment single-company reports are live.";
-          })
-          .catch(function () {
-            input.disabled = false;
-            btn.disabled = false;
-            btn.textContent = "Notify me";
-            note.textContent = "Something went wrong — please try again.";
-          });
+      // Thin config wrapper around the shared wireLeadCapture (declared
+      // above, outside this IIFE) — this call is what proves the helper
+      // is genuinely reusable, not just theoretically so.
+      wireLeadCapture({
+        form: form,
+        emailInput: input,
+        submitBtn: btn,
+        statusEl: note,
+        product: "notify-single-company",
+        comingSoonMessage: "Coming soon — check back shortly.",
+        onSuccess: function () {
+          form.hidden = true;
+          note.textContent = "Thanks — we'll email you the moment single-company reports are live.";
+        }
       });
     }
 
