@@ -1,0 +1,610 @@
+/* ============================================================================
+   SHOP WORKER — free lead magnet, paid checkout, purchase library
+   ----------------------------------------------------------------------------
+   A FOURTH Cloudflare Worker, completely separate from the payment worker
+   (worker.js), the blog worker, and the YouTube worker. Deploying this cannot
+   affect any of them — in particular it cannot affect worker.js, which is
+   live and takes real money today.
+
+   What it does:
+     /lead      free pitch-deck download in exchange for an email address.
+     /checkout  creates a Razorpay order at a price fixed HERE on the server.
+     /verify    the buyer's browser calls this right after paying. It checks
+                the payment signature AND re-fetches the order from Razorpay
+                to see what was actually bought — the client's word is never
+                trusted for price or product (see the comment above
+                handleVerify).
+     /webhook   Razorpay's OWN server calls this the moment a payment
+                captures, independent of the buyer's browser. If the buyer's
+                tab dies before /verify runs, this route is what saves the
+                sale. Both routes write the same row, keyed on the order's
+                Razorpay id, so whichever runs first "wins" and the second is
+                a harmless no-op.
+     /download  streams a file from R2 to a holder of a valid signed token.
+     /library   a passwordless "my purchases" page: mail a signed link,
+                then look purchases up by that link's token.
+
+   You DON'T edit this file by hand in place — it is deployed as its own
+   Cloudflare Worker. Bindings and variables (dashboard -> Settings):
+
+     DB                     D1 binding, database "iamgani-shop"
+     FILES                  R2 binding, bucket "iamgani-files"
+     RAZORPAY_KEY_ID        same Razorpay account as worker.js
+     RAZORPAY_KEY_SECRET    same Razorpay account as worker.js (secret)
+     RAZORPAY_WEBHOOK_SECRET  the signing secret Razorpay shows you when you
+                              add this worker's URL as a webhook (secret)
+     BREVO_API_KEY          transactional email API key (secret, optional)
+     EMAIL_ENABLED          "true" to actually send mail, anything else is a
+                             dry run — every route still works, mail just
+                             doesn't fire. Ships false until Brevo is ready.
+     SITE_URL               your site origin, used to build links in emails
+     ALLOWED_ORIGIN          your site URL. Unset allows all origins.
+   ============================================================================ */
+
+/* ---- What can be bought here. The free deck has no ITEMS entry (it costs
+        nothing, so it never goes through /checkout); it only needs a FILES
+        entry so /download knows which R2 object to stream. There is no new
+        paid product live yet this phase — "book" mirrors (read-only) the
+        existing Field Guide price from worker.js, purely so /checkout has
+        something real to validate against. It does NOT change what
+        field-guide.html calls; that page still talks to worker.js. ---- */
+const ITEMS = {
+  book: { name: "The Field Guide (Book)", INR: 39900, USD: 999 }, // ₹399 / $9.99
+};
+
+/* slug -> R2 object key in the iamgani-files bucket. */
+const FILES = {
+  deck: "pitch-deck.pdf",
+};
+
+const DOWNLOAD_TOKEN_DAYS = 365;   // how long a buyer's download link keeps working
+const LIBRARY_TOKEN_MINUTES = 30;  // magic-link window for the purchase library
+
+const ROUTES = {
+  "/lead": ["POST"],
+  "/checkout": ["POST"],
+  "/verify": ["POST"],
+  "/webhook": ["POST"],
+  "/download": ["GET"],
+  "/library": ["GET", "POST"],
+};
+
+export default {
+  async fetch(request, env, ctx) {
+    const cors = {
+      "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-Razorpay-Signature",
+    };
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    // ---- health check (open in a browser to confirm it's deployed) ----
+    // Outside the try/catch, same as worker.js: a health check should never
+    // be able to fail because of a bug three routes away.
+    if (request.method === "GET" && path === "/") {
+      return json({ ok: true }, 200, cors);
+    }
+
+    // Everything below can fail, and every failure still has to come back
+    // with CORS headers and without leaking secrets, so it all lives inside
+    // one try/catch rather than leaving any route free to throw an
+    // uncaught, header-less, secret-shaped error.
+    try {
+      const allowed = ROUTES[path];
+      if (!allowed) return json({ ok: false, error: "Not found" }, 404, cors);
+      if (!allowed.includes(request.method)) return json({ ok: false, error: "Method not allowed" }, 405, cors);
+
+      if (path === "/lead") return await handleLead(request, env, ctx, cors);
+      if (path === "/checkout") return await handleCheckout(request, env, cors);
+      if (path === "/verify") return await handleVerify(request, env, ctx, cors, url);
+      if (path === "/webhook") return await handleWebhook(request, env, ctx, cors);
+      if (path === "/download") return await handleDownload(env, cors, url);
+      if (path === "/library" && request.method === "POST") return await handleLibraryPost(request, env, ctx, cors, url);
+      if (path === "/library" && request.method === "GET") return await handleLibraryGet(env, cors, url);
+
+      return json({ ok: false, error: "Not found" }, 404, cors);
+    } catch (err) {
+      return json({ ok: false, error: "Server error", detail: scrub(err, env) }, 500, cors);
+    }
+  },
+};
+
+/* ---------------------------------------------------------------------------
+   Route handlers
+--------------------------------------------------------------------------- */
+
+async function handleLead(request, env, ctx, cors) {
+  const body = await safeJson(request);
+  const email = normalizeEmail(body.email);
+  const product = String(body.product || "").trim();
+  const consent = !!body.consent;
+
+  if (!isValidEmail(email)) return json({ ok: false, error: "Valid email required" }, 400, cors);
+  if (!FILES[product]) return json({ ok: false, error: "Unknown product" }, 400, cors);
+
+  // A D1 hiccup must not cost a visitor their free download (design rule:
+  // "mail failure must never cost a download" extends to storage failure
+  // for free items too) — so the write is best-effort here.
+  try {
+    await upsertCustomer(env, { email, phone: null, consent, source: "lead" });
+    await insertOrder(env, {
+      id: newOrderId(),
+      email,
+      product,
+      kind: "free",
+      amount: 0,
+      currency: "INR",
+      status: "paid",
+      rzp_order_id: null,
+      rzp_payment_id: null,
+      created: Date.now(),
+      paid_at: Date.now(),
+    });
+  } catch (e) {
+    // swallow — the signed download URL below is what actually matters
+  }
+
+  const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, product);
+  const downloadUrl = new URL("/download?t=" + encodeURIComponent(token), request.url).toString();
+
+  await maybeSendEmail(env, ctx, {
+    to: email,
+    subject: "Your download is ready",
+    html: leadEmailHtml(downloadUrl),
+  });
+
+  return json({ ok: true, url: downloadUrl }, 200, cors);
+}
+
+async function handleCheckout(request, env, cors) {
+  const body = await safeJson(request);
+  const email = normalizeEmail(body.email);
+  const phone = String(body.phone || "").trim();
+  const product = String(body.product || "").trim();
+
+  if (!isValidEmail(email)) return json({ ok: false, error: "Valid email required" }, 400, cors);
+  if (!phone) return json({ ok: false, error: "Phone required" }, 400, cors);
+
+  const item = ITEMS[product];
+  if (!item) return json({ ok: false, error: "Unknown item" }, 400, cors);
+
+  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET)
+    return json({ ok: false, error: "Server not configured (missing Razorpay keys)" }, 503, cors);
+
+  const country = (request.cf && request.cf.country) || "";
+  const currency = normaliseCurrency(body.currency) || currencyFor(country);
+  const amount = item[currency];
+
+  const auth = "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET);
+  const r = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: auth },
+    // These notes are written by US and read back in /verify — the browser
+    // cannot use them to claim a cheaper or different item than it paid for.
+    body: JSON.stringify({ amount, currency, notes: { kind: "product", id: product } }),
+  });
+  const order = await r.json();
+  if (!order || !order.id) return json({ ok: false, error: "Could not create order", detail: order }, 502, cors);
+
+  await upsertCustomer(env, { email, phone, consent: false, source: "checkout" });
+  await insertOrder(env, {
+    id: newOrderId(),
+    email,
+    product,
+    kind: "product",
+    amount,
+    currency,
+    status: "created",
+    rzp_order_id: order.id,
+    rzp_payment_id: null,
+    created: Date.now(),
+    paid_at: null,
+  });
+
+  return json({ ok: true, orderId: order.id, keyId: env.RAZORPAY_KEY_ID, amount, currency }, 200, cors);
+}
+
+/* /verify never trusts the client for WHAT was bought or HOW MUCH was paid.
+   A client could resend a genuine signature for a cheap order alongside a
+   body claiming the expensive product — the signature only proves the
+   payment is real, not what it was for. So after the signature check, this
+   re-fetches the order from Razorpay's own API using only the order id (which
+   carries no authority on its own) and reads notes.kind / notes.id — written
+   by US at /checkout time — plus the order's own amount, and compares those
+   against the server-side ITEMS table before marking anything paid. This is
+   the same fix documented in the 2026-07-28 geo-pricing design spec. */
+async function handleVerify(request, env, ctx, cors, url) {
+  const body = await safeJson(request);
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature)
+    return json({ ok: false, error: "Missing payment fields" }, 400, cors);
+
+  const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, razorpay_order_id + "|" + razorpay_payment_id);
+  if (!timingSafeEqual(expected, razorpay_signature))
+    return json({ ok: false, error: "Signature mismatch — payment not verified" }, 400, cors);
+
+  const auth = "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET);
+  const orderRes = await fetch(
+    "https://api.razorpay.com/v1/orders/" + encodeURIComponent(razorpay_order_id),
+    { headers: { Authorization: auth } }
+  );
+  const order = await orderRes.json();
+  if (!order || !order.id) return json({ ok: false, error: "Could not confirm the order" }, 502, cors);
+
+  const id = (order.notes && order.notes.id) || "";
+  const item = ITEMS[id];
+  if (!item) return json({ ok: false, error: "Order is not for a known item" }, 400, cors);
+
+  if (Number(order.amount) !== Number(item[order.currency]))
+    return json({ ok: false, error: "Amount does not match this item" }, 400, cors);
+
+  const result = await markPaidIdempotent(env, {
+    rzp_order_id: razorpay_order_id,
+    rzp_payment_id: razorpay_payment_id,
+    paidAt: Date.now(),
+  });
+  if (!result.order) return json({ ok: false, error: "Order not found" }, 404, cors);
+
+  const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, id);
+  const downloadUrl = new URL("/download?t=" + encodeURIComponent(token), url).toString();
+
+  // Whichever of /verify or /webhook gets here FIRST sends the receipt; the
+  // second call is a no-op that still returns the same 200 + url.
+  if (result.firstTime) {
+    await maybeSendEmail(env, ctx, {
+      to: result.order.email,
+      subject: "Your purchase: " + item.name,
+      html: receiptEmailHtml(item.name, downloadUrl),
+    });
+  }
+
+  return json({ ok: true, url: downloadUrl }, 200, cors);
+}
+
+/* Razorpay calls this one server-to-server, independent of the buyer's
+   browser — it is what survives a closed tab between payment and /verify.
+   The payload's integrity is already proven by the HMAC signature over the
+   raw body (Razorpay's own secret, never sent to a browser), so unlike
+   /verify there is no need to re-fetch the order — the signed body IS the
+   authority here. Must answer fast: Razorpay retries on anything but 200. */
+async function handleWebhook(request, env, ctx, cors) {
+  const raw = await request.text();
+  const signature = request.headers.get("X-Razorpay-Signature") || "";
+
+  if (!env.RAZORPAY_WEBHOOK_SECRET) return json({ ok: false, error: "Webhook not configured" }, 503, cors);
+
+  const expected = await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, raw);
+  if (!timingSafeEqual(expected, signature))
+    return json({ ok: false, error: "Invalid signature" }, 400, cors);
+
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch (e) {
+    return json({ ok: false, error: "Bad payload" }, 400, cors);
+  }
+
+  // Ignore events we don't act on, but still answer 200 so Razorpay doesn't
+  // keep retrying something we were never going to do anything with.
+  if (body.event !== "payment.captured") return json({ ok: true }, 200, cors);
+
+  const payment = ((body.payload || {}).payment || {}).entity || {};
+  const rzp_order_id = payment.order_id;
+  const rzp_payment_id = payment.id;
+  if (!rzp_order_id || !rzp_payment_id) return json({ ok: true }, 200, cors);
+
+  const result = await markPaidIdempotent(env, { rzp_order_id, rzp_payment_id, paidAt: Date.now() });
+
+  if (result.order && result.firstTime) {
+    const item = ITEMS[result.order.product];
+    const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, result.order.product);
+    const downloadUrl = new URL("/download?t=" + encodeURIComponent(token), request.url).toString();
+    await maybeSendEmail(env, ctx, {
+      to: result.order.email,
+      subject: "Your purchase: " + (item ? item.name : result.order.product),
+      html: receiptEmailHtml(item ? item.name : result.order.product, downloadUrl),
+    });
+  }
+
+  return json({ ok: true }, 200, cors);
+}
+
+async function handleDownload(env, cors, url) {
+  const token = url.searchParams.get("t") || "";
+  const claim = await readToken(env.RAZORPAY_KEY_SECRET, token);
+  if (!claim || !claim.id) return json({ ok: false, error: "This download link is invalid or has expired." }, 403, cors);
+
+  const key = FILES[claim.id];
+  if (!key) return json({ ok: false, error: "That item is not available." }, 404, cors);
+
+  const obj = await env.FILES.get(key);
+  if (!obj) return json({ ok: false, error: "That item is not available." }, 404, cors);
+
+  return new Response(obj.body, {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": 'attachment; filename="' + key + '"',
+      "Cache-Control": "private, no-store",
+      ...cors,
+    },
+  });
+}
+
+/* Always returns the same {ok:true} shape and status whether or not `email`
+   has ever placed an order — an attacker probing for real customer emails
+   must not be able to tell the difference from the response alone. */
+async function handleLibraryPost(request, env, ctx, cors, url) {
+  const body = await safeJson(request);
+  const email = normalizeEmail(body.email);
+  if (!isValidEmail(email)) return json({ ok: false, error: "Valid email required" }, 400, cors);
+
+  try {
+    await upsertCustomer(env, { email, phone: null, consent: false, source: "library" });
+  } catch (e) {
+    // non-fatal — the magic link below is what the visitor actually needs
+  }
+
+  const token = await mintLibraryToken(env.RAZORPAY_KEY_SECRET, email);
+  const libraryUrl = new URL("/library?t=" + encodeURIComponent(token), url).toString();
+
+  await maybeSendEmail(env, ctx, {
+    to: email,
+    subject: "Your purchase library link",
+    html: magicLinkEmailHtml(libraryUrl),
+  });
+
+  return json({ ok: true }, 200, cors);
+}
+
+async function handleLibraryGet(env, cors, url) {
+  const token = url.searchParams.get("t") || "";
+  const claim = await readToken(env.RAZORPAY_KEY_SECRET, token);
+  if (!claim || !claim.email) return json({ ok: false, error: "This link is invalid or has expired." }, 403, cors);
+
+  const rows = await ordersForEmail(env, claim.email);
+  return json(
+    {
+      ok: true,
+      orders: rows.map((o) => ({
+        id: o.id,
+        product: o.product,
+        amount: o.amount,
+        currency: o.currency,
+        paid_at: o.paid_at,
+      })),
+    },
+    200,
+    cors
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   D1 helpers
+--------------------------------------------------------------------------- */
+
+async function upsertCustomer(env, { email, phone, consent, source }) {
+  const now = Date.now();
+  const existing = await env.DB.prepare("SELECT * FROM customers WHERE email = ?").bind(email).first();
+  if (!existing) {
+    await env.DB.prepare(
+      "INSERT INTO customers (email, phone, first_seen, last_seen, consent, source) VALUES (?, ?, ?, ?, ?, ?)"
+    ).bind(email, phone || null, now, now, consent ? 1 : 0, source || null).run();
+    return;
+  }
+  await env.DB.prepare("UPDATE customers SET phone = ?, last_seen = ?, consent = ? WHERE email = ?")
+    .bind(phone || existing.phone || null, now, consent ? 1 : existing.consent ? 1 : 0, email)
+    .run();
+}
+
+async function insertOrder(env, o) {
+  await env.DB.prepare(
+    "INSERT INTO orders (id, email, product, kind, amount, currency, status, rzp_order_id, rzp_payment_id, created, paid_at, email_sent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  )
+    .bind(
+      o.id,
+      o.email,
+      o.product,
+      o.kind,
+      o.amount,
+      o.currency,
+      o.status,
+      o.rzp_order_id,
+      o.rzp_payment_id,
+      o.created,
+      o.paid_at,
+      0
+    )
+    .run();
+}
+
+/* Marks the order row matching rzp_order_id paid, exactly once. Whichever of
+   /verify or /webhook calls this first performs the transition and gets
+   firstTime:true (its caller sends the email); the other sees the row
+   already 'paid' and gets firstTime:false (a harmless no-op that still
+   returns 200). Keyed on orders.rzp_order_id, the same column the schema's
+   UNIQUE constraint protects. */
+async function markPaidIdempotent(env, { rzp_order_id, rzp_payment_id, paidAt }) {
+  const existing = await env.DB.prepare("SELECT * FROM orders WHERE rzp_order_id = ?").bind(rzp_order_id).first();
+  if (!existing) return { order: null, firstTime: false };
+  if (existing.status === "paid") return { order: existing, firstTime: false };
+
+  await env.DB.prepare("UPDATE orders SET status = 'paid', rzp_payment_id = ?, paid_at = ? WHERE rzp_order_id = ?")
+    .bind(rzp_payment_id, paidAt, rzp_order_id)
+    .run();
+
+  return { order: { ...existing, status: "paid", rzp_payment_id, paid_at: paidAt }, firstTime: true };
+}
+
+async function ordersForEmail(env, email) {
+  const res = await env.DB.prepare("SELECT * FROM orders WHERE email = ? AND status = 'paid' ORDER BY created DESC")
+    .bind(email)
+    .all();
+  return (res && res.results) || [];
+}
+
+function newOrderId() {
+  return "ord_" + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+}
+
+/* ---------------------------------------------------------------------------
+   Email (Brevo transactional API). Every call site goes through
+   maybeSendEmail so the EMAIL_ENABLED / BREVO_API_KEY gate lives in exactly
+   one place.
+--------------------------------------------------------------------------- */
+
+async function maybeSendEmail(env, ctx, { to, subject, html }) {
+  if (env.EMAIL_ENABLED !== "true" || !env.BREVO_API_KEY) return;
+  ctx.waitUntil(sendEmail(env, { to, subject, html }).catch(() => {}));
+}
+
+async function sendEmail(env, { to, subject, html }) {
+  await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-key": env.BREVO_API_KEY,
+    },
+    body: JSON.stringify({
+      sender: { email: "no-reply@iamgani.com", name: "Ganesh S" },
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+    }),
+  });
+}
+
+export function leadEmailHtml(downloadUrl) {
+  return (
+    "<p>Thanks for your interest — here is your download:</p>" +
+    '<p><a href="' + downloadUrl + '">Download the pitch deck (PDF)</a></p>'
+  );
+}
+
+export function receiptEmailHtml(itemName, downloadUrl) {
+  return (
+    "<p>Thanks for your purchase of <strong>" + itemName + "</strong>.</p>" +
+    '<p><a href="' + downloadUrl + '">Download your file</a></p>'
+  );
+}
+
+export function magicLinkEmailHtml(libraryUrl) {
+  return (
+    "<p>Here is your passwordless link to your purchase library. It expires in " +
+    LIBRARY_TOKEN_MINUTES +
+    " minutes.</p>" +
+    '<p><a href="' + libraryUrl + '">View my purchases</a></p>'
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   Token helpers — same scheme as Payment System/worker.js:300-325
+   (makeToken/readToken/hmacHex/timingSafeEqual/b64urlEncode/b64urlDecode),
+   generalised to carry either payload shape this worker needs. Tokens are
+   stateless: an HMAC over a JSON payload plus its own expiry, verified with
+   the same secret. No downloads table, no revocation, no hit counting.
+--------------------------------------------------------------------------- */
+
+export async function mintDownloadToken(secret, id) {
+  return makeToken(secret, { id, exp: Date.now() + DOWNLOAD_TOKEN_DAYS * 86400000 });
+}
+
+export async function mintLibraryToken(secret, email) {
+  return makeToken(secret, { email, exp: Date.now() + LIBRARY_TOKEN_MINUTES * 60000 });
+}
+
+export async function makeToken(secret, payload) {
+  const encoded = b64urlEncode(JSON.stringify(payload));
+  return encoded + "." + (await hmacHex(secret, encoded));
+}
+
+export async function readToken(secret, token) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 2) return null;
+  const expected = await hmacHex(secret, parts[0]);
+  if (!timingSafeEqual(expected, parts[1])) return null;
+  try {
+    const claim = JSON.parse(b64urlDecode(parts[0]));
+    if (!claim || !claim.exp || Date.now() > claim.exp) return null;
+    return claim;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function b64urlEncode(s) {
+  return btoa(String.fromCharCode(...new TextEncoder().encode(s)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+export function b64urlDecode(s) {
+  const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+
+export async function hmacHex(secret, message) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function timingSafeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let out = 0;
+  for (let i = 0; i < a.length; i++) out |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return out === 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Small general-purpose helpers
+--------------------------------------------------------------------------- */
+
+function currencyFor(country) {
+  return country === "IN" || country === "" ? "INR" : "USD";
+}
+function normaliseCurrency(c) {
+  c = String(c || "").toUpperCase();
+  return c === "INR" || c === "USD" ? c : "";
+}
+function normalizeEmail(e) {
+  return String(e || "").trim().toLowerCase();
+}
+function isValidEmail(e) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+}
+
+async function safeJson(request) {
+  try {
+    return await request.json();
+  } catch (e) {
+    return {};
+  }
+}
+
+function json(obj, status, cors, extra) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { "Content-Type": "application/json", ...cors, ...(extra || {}) },
+  });
+}
+
+/* Error text can be returned to the browser, so make sure no secret can ride
+   along inside an error message. */
+function scrub(err, env) {
+  let msg = String(err && err.message ? err.message : err);
+  for (const secret of [env.RAZORPAY_KEY_SECRET, env.RAZORPAY_WEBHOOK_SECRET, env.BREVO_API_KEY]) {
+    if (secret) msg = msg.split(secret).join("***");
+  }
+  return msg;
+}

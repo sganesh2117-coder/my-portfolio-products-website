@@ -1,0 +1,705 @@
+/* Test harness for shop-worker.js. Run with:
+     node "Payment System/test-shop-worker.mjs"
+   Requires Node 18+ (needs the built-in fetch/Request/Response/crypto.subtle/btoa). */
+
+import worker, {
+  hmacHex,
+  timingSafeEqual,
+  b64urlEncode,
+  b64urlDecode,
+  makeToken,
+  readToken,
+  mintDownloadToken,
+  mintLibraryToken,
+} from "./shop-worker.js";
+
+let pass = 0,
+  fail = 0;
+function check(name, ok, detail) {
+  if (ok) {
+    pass++;
+    console.log("  PASS  " + name);
+  } else {
+    fail++;
+    console.log("  FAIL  " + name + (detail ? "  -> " + detail : ""));
+  }
+}
+function eq(name, actual, expected) {
+  check(name, actual === expected, "got " + JSON.stringify(actual) + ", want " + JSON.stringify(expected));
+}
+
+/* ------------------------------------------------------------------
+   Fake D1 — enough of prepare().bind().first()/.all()/.run() to make
+   the exact queries shop-worker.js issues work, backed by an in-memory
+   Map (customers, keyed by email) and array (orders). UNIQUE constraints
+   that the real schema.sql declares (customers.email primary key,
+   orders.id primary key, orders.rzp_order_id unique-when-not-null) are
+   enforced here too, so a worker bug that forgets to upsert would fail
+   these tests exactly like it would fail against real D1.
+------------------------------------------------------------------ */
+function makeFakeD1() {
+  const customers = new Map();
+  const orders = [];
+
+  function findOrderByRzp(id) {
+    return orders.find((o) => o.rzp_order_id === id) || null;
+  }
+
+  function prepare(sql) {
+    const s = sql.replace(/\s+/g, " ").trim();
+    return {
+      bind(...params) {
+        return {
+          async first() {
+            if (s.startsWith("SELECT * FROM customers WHERE email = ?")) {
+              const [email] = params;
+              return customers.get(email) || null;
+            }
+            if (s.startsWith("SELECT * FROM orders WHERE rzp_order_id = ?")) {
+              const [id] = params;
+              return findOrderByRzp(id);
+            }
+            throw new Error("fake D1 first(): unrecognized SQL: " + s);
+          },
+          async all() {
+            if (s.startsWith("SELECT * FROM orders WHERE email = ? AND status = 'paid'")) {
+              const [email] = params;
+              const rows = orders.filter((o) => o.email === email && o.status === "paid");
+              rows.sort((a, b) => b.created - a.created);
+              return { results: rows };
+            }
+            throw new Error("fake D1 all(): unrecognized SQL: " + s);
+          },
+          async run() {
+            if (s.startsWith("INSERT INTO customers")) {
+              const [email, phone, first_seen, last_seen, consent, source] = params;
+              if (customers.has(email)) throw new Error("UNIQUE constraint failed: customers.email");
+              customers.set(email, { email, phone, first_seen, last_seen, consent, source });
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("UPDATE customers SET phone = ?")) {
+              const [phone, last_seen, consent, email] = params;
+              const row = customers.get(email);
+              if (!row) return { success: true, meta: { changes: 0 } };
+              row.phone = phone;
+              row.last_seen = last_seen;
+              row.consent = consent;
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("INSERT INTO orders")) {
+              const [id, email, product, kind, amount, currency, status, rzp_order_id, rzp_payment_id, created, paid_at] = params;
+              if (orders.some((o) => o.id === id)) throw new Error("UNIQUE constraint failed: orders.id");
+              if (rzp_order_id != null && orders.some((o) => o.rzp_order_id === rzp_order_id))
+                throw new Error("UNIQUE constraint failed: orders.rzp_order_id");
+              orders.push({
+                id, email, product, kind, amount, currency, status,
+                rzp_order_id, rzp_payment_id, created, paid_at, email_sent: 0,
+              });
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("UPDATE orders SET status = 'paid'")) {
+              const [rzp_payment_id, paid_at, rzp_order_id] = params;
+              const row = findOrderByRzp(rzp_order_id);
+              if (!row) return { success: true, meta: { changes: 0 } };
+              row.status = "paid";
+              row.rzp_payment_id = rzp_payment_id;
+              row.paid_at = paid_at;
+              return { success: true, meta: { changes: 1 } };
+            }
+            throw new Error("fake D1 run(): unrecognized SQL: " + s);
+          },
+        };
+      },
+    };
+  }
+
+  return { prepare, _customers: customers, _orders: orders };
+}
+
+/* ------------------------------------------------------------------
+   Fake R2 — a Map<key, {body,size}>. get() returns null when missing,
+   matching the real binding's contract that handleDownload relies on.
+------------------------------------------------------------------ */
+function makeFakeR2(initial) {
+  const store = new Map(Object.entries(initial || {}));
+  return {
+    async get(key) {
+      return store.has(key) ? store.get(key) : null;
+    },
+    async put(key, value) {
+      store.set(key, { body: value });
+    },
+    _store: store,
+  };
+}
+
+/* ------------------------------------------------------------------
+   Fake Razorpay + Brevo over a stubbed global fetch.
+------------------------------------------------------------------ */
+let rzpOrders, rzpCounter, emailCalls, fetchCalls;
+function resetFakes() {
+  rzpOrders = new Map();
+  rzpCounter = 0;
+  emailCalls = [];
+  fetchCalls = [];
+}
+resetFakes();
+
+globalThis.fetch = async (url, opts) => {
+  const u = String(url);
+  fetchCalls.push(u);
+
+  if (u === "https://api.razorpay.com/v1/orders" && opts && opts.method === "POST") {
+    const body = JSON.parse(opts.body);
+    rzpCounter++;
+    const id = "order_" + rzpCounter;
+    const order = { id, amount: body.amount, currency: body.currency, notes: body.notes, status: "created" };
+    rzpOrders.set(id, order);
+    return new Response(JSON.stringify(order), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
+  if (u.startsWith("https://api.razorpay.com/v1/orders/")) {
+    const id = decodeURIComponent(u.split("/v1/orders/")[1]);
+    const order = rzpOrders.get(id);
+    if (!order)
+      return new Response(JSON.stringify({ error: { description: "not found" } }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" },
+      });
+    return new Response(JSON.stringify(order), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
+  if (u === "https://api.brevo.com/v3/smtp/email") {
+    emailCalls.push(JSON.parse(opts.body));
+    return new Response(JSON.stringify({ messageId: "fake-" + emailCalls.length }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  return new Response("not found", { status: 404 });
+};
+
+function freshEnv(overrides) {
+  return Object.assign(
+    {
+      DB: makeFakeD1(),
+      FILES: makeFakeR2({ "pitch-deck.pdf": { body: "PDF-BYTES-HERE" } }),
+      RAZORPAY_KEY_ID: "rzp_test_key",
+      RAZORPAY_KEY_SECRET: "test_secret_abc",
+      RAZORPAY_WEBHOOK_SECRET: "webhook_secret_xyz",
+      BREVO_API_KEY: "brevo_test_key",
+      EMAIL_ENABLED: "true",
+      SITE_URL: "https://iamgani.com",
+    },
+    overrides || {}
+  );
+}
+
+const waited = [];
+const ctx = { waitUntil: (p) => waited.push(p) };
+
+async function call(env, opts = {}) {
+  const method = opts.method || "GET";
+  const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+  const init = { method, headers };
+  if (opts.body !== undefined) init.body = typeof opts.body === "string" ? opts.body : JSON.stringify(opts.body);
+  const req = new Request("https://shop.example.com" + (opts.path || "/"), init);
+  const res = await worker.fetch(req, env, ctx);
+  await Promise.all(waited.splice(0));
+  return res;
+}
+
+/* ==================================================================
+   Token helpers
+================================================================== */
+console.log("\n-- token helpers: HMAC/base64url plumbing --");
+{
+  const h = await hmacHex("secret", "hello");
+  check("hmacHex returns hex", /^[0-9a-f]{64}$/.test(h), h);
+  check("timingSafeEqual true", timingSafeEqual("abc", "abc") === true);
+  check("timingSafeEqual false (different)", timingSafeEqual("abc", "abd") === false);
+  check("timingSafeEqual false (length)", timingSafeEqual("abc", "abcd") === false);
+  eq("b64url roundtrip", b64urlDecode(b64urlEncode("hello world")), "hello world");
+  check("b64url has no +/=", !/[+/=]/.test(b64urlEncode(">>>???")));
+}
+
+console.log("\n-- download token: mint -> verify -> expiry --");
+{
+  const secret = "shhh";
+  const token = await mintDownloadToken(secret, "deck");
+  const claim = await readToken(secret, token);
+  check("valid token decodes", !!claim, JSON.stringify(claim));
+  eq("claim.id", claim.id, "deck");
+
+  const badSig = token.split(".")[0] + ".deadbeef";
+  eq("tampered signature rejected", await readToken(secret, badSig), null);
+  eq("wrong secret rejected", await readToken("othersecret", token), null);
+
+  const savedNow = Date.now;
+  Date.now = () => savedNow() + 366 * 86400000; // 366 days later -> past the 365-day expiry
+  eq("expired token rejected", await readToken(secret, token), null);
+  Date.now = savedNow;
+}
+
+console.log("\n-- library token: mint -> verify -> expiry --");
+{
+  const secret = "shhh2";
+  const token = await mintLibraryToken(secret, "buyer@example.com");
+  const claim = await readToken(secret, token);
+  eq("claim.email", claim.email, "buyer@example.com");
+
+  const savedNow = Date.now;
+  Date.now = () => savedNow() + 31 * 60000; // 31 minutes later -> past the 30-minute expiry
+  eq("expired library token rejected", await readToken(secret, token), null);
+  Date.now = savedNow;
+}
+
+/* ==================================================================
+   Worker: basic routing
+================================================================== */
+console.log("\n-- worker: basic routing --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const health = await call(env, { path: "/" });
+  eq("GET / -> 200", health.status, 200);
+  eq("GET / ok:true", (await health.json()).ok, true);
+
+  const opt = await call(env, { method: "OPTIONS", path: "/lead" });
+  eq("OPTIONS -> 204", opt.status, 204);
+  eq("OPTIONS CORS", opt.headers.get("Access-Control-Allow-Origin"), "*");
+
+  const notFound = await call(env, { path: "/nope" });
+  eq("unknown path -> 404", notFound.status, 404);
+
+  const wrongMethod = await call(env, { method: "GET", path: "/lead" });
+  eq("GET on POST-only route -> 405", wrongMethod.status, 405);
+
+  const scoped = await call(freshEnv({ ALLOWED_ORIGIN: "https://iamgani.com" }), { path: "/" });
+  eq("ALLOWED_ORIGIN honoured", scoped.headers.get("Access-Control-Allow-Origin"), "https://iamgani.com");
+}
+
+/* ==================================================================
+   /lead
+================================================================== */
+console.log("\n-- worker: /lead happy path --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const res = await call(env, { method: "POST", path: "/lead", body: { email: "Lead@Example.com", product: "deck", consent: true } });
+  const body = await res.json();
+  eq("status 200", res.status, 200);
+  eq("ok true", body.ok, true);
+  check("url present", typeof body.url === "string" && body.url.includes("/download?t="), body.url);
+  eq("one email sent", emailCalls.length, 1);
+  eq("one order row created", env.DB._orders.length, 1);
+  eq("order kind free", env.DB._orders[0].kind, "free");
+  eq("order status paid", env.DB._orders[0].status, "paid");
+  eq("order amount 0", env.DB._orders[0].amount, 0);
+  eq("customer stored lowercased", env.DB._customers.has("lead@example.com"), true);
+}
+
+console.log("\n-- worker: /lead unknown product --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const res = await call(env, { method: "POST", path: "/lead", body: { email: "x@example.com", product: "nope" } });
+  eq("status 400", res.status, 400);
+  eq("ok false", (await res.json()).ok, false);
+}
+
+console.log("\n-- worker: /lead same email twice succeeds (no unique-constraint error) --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const first = await call(env, { method: "POST", path: "/lead", body: { email: "dup@example.com", product: "deck" } });
+  const second = await call(env, { method: "POST", path: "/lead", body: { email: "dup@example.com", product: "deck" } });
+  eq("first call 200", first.status, 200);
+  eq("second call 200", second.status, 200);
+  const secondBody = await second.json();
+  eq("second call ok true", secondBody.ok, true);
+  check("second call still returns url", typeof secondBody.url === "string" && secondBody.url.length > 0);
+  eq("exactly one customer row", env.DB._customers.size, 1);
+  eq("two order rows (one per lead submission)", env.DB._orders.length, 2);
+}
+
+console.log("\n-- worker: EMAIL_ENABLED=false -> /lead still returns url, Brevo never called --");
+{
+  resetFakes();
+  const env = freshEnv({ EMAIL_ENABLED: "false" });
+  const before = emailCalls.length;
+  const res = await call(env, { method: "POST", path: "/lead", body: { email: "noemail@example.com", product: "deck" } });
+  const body = await res.json();
+  eq("status 200", res.status, 200);
+  eq("ok true", body.ok, true);
+  check("url still returned", typeof body.url === "string" && body.url.length > 0);
+  eq("no email sent", emailCalls.length, before);
+}
+
+console.log("\n-- worker: EMAIL_ENABLED unset -> same as false --");
+{
+  resetFakes();
+  const env = freshEnv({ EMAIL_ENABLED: undefined });
+  delete env.EMAIL_ENABLED;
+  const before = emailCalls.length;
+  const res = await call(env, { method: "POST", path: "/lead", body: { email: "nokey@example.com", product: "deck" } });
+  eq("ok true", (await res.json()).ok, true);
+  eq("no email sent", emailCalls.length, before);
+}
+
+/* ==================================================================
+   /checkout
+================================================================== */
+console.log("\n-- worker: /checkout validation --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const noPhone = await call(env, { method: "POST", path: "/checkout", body: { email: "a@example.com", product: "book" } });
+  eq("missing phone -> 400", noPhone.status, 400);
+
+  const badItem = await call(env, { method: "POST", path: "/checkout", body: { email: "a@example.com", phone: "999", product: "nope" } });
+  eq("unknown item -> 400", badItem.status, 400);
+
+  const noKeys = await call(freshEnv({ RAZORPAY_KEY_ID: "", RAZORPAY_KEY_SECRET: "" }), {
+    method: "POST", path: "/checkout", body: { email: "a@example.com", phone: "999", product: "book" },
+  });
+  eq("missing razorpay keys -> 503", noKeys.status, 503);
+}
+
+console.log("\n-- worker: /checkout happy path creates a 'created' order keyed on rzp order id --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const res = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "Buyer@Example.com", phone: "9999999999", product: "book" },
+  });
+  const body = await res.json();
+  eq("status 200", res.status, 200);
+  eq("ok true", body.ok, true);
+  eq("amount matches server-side ITEMS table", body.amount, 39900);
+  eq("currency default INR", body.currency, "INR");
+  check("orderId present", typeof body.orderId === "string" && body.orderId.length > 0);
+  eq("keyId echoed", body.keyId, "rzp_test_key");
+  eq("one order row, status created", env.DB._orders[0].status, "created");
+  eq("order row's rzp_order_id matches", env.DB._orders[0].rzp_order_id, body.orderId);
+}
+
+/* ==================================================================
+   /verify
+================================================================== */
+async function checkoutBook(env, email) {
+  const res = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email, phone: "9999999999", product: "book" },
+  });
+  return res.json();
+}
+
+console.log("\n-- worker: /verify missing fields --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const res = await call(env, { method: "POST", path: "/verify", body: {} });
+  eq("status 400", res.status, 400);
+}
+
+console.log("\n-- worker: /verify bad signature is rejected --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const order = await checkoutBook(env, "sig-test@example.com");
+  const res = await call(env, {
+    method: "POST", path: "/verify",
+    body: { razorpay_order_id: order.orderId, razorpay_payment_id: "pay_1", razorpay_signature: "not-the-real-signature" },
+  });
+  const body = await res.json();
+  eq("status 400", res.status, 400);
+  eq("ok false", body.ok, false);
+  eq("order stays 'created'", env.DB._orders.find((o) => o.rzp_order_id === order.orderId).status, "created");
+}
+
+console.log("\n-- worker: /verify rejects tampered amount (server-side item table mismatch) --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const order = await checkoutBook(env, "tamper@example.com");
+  // Simulate the order-on-Razorpay's-side amount not matching what our ITEMS
+  // table expects for this item -- exactly the scenario the privilege-
+  // escalation fix must catch, since /verify reads amount from Razorpay's
+  // own record, never from the client body.
+  const rzpOrder = rzpOrders.get(order.orderId);
+  rzpOrder.amount = 1; // nowhere near the real ₹399 price
+  const paymentId = "pay_tamper";
+  const signature = await hmacHex(env.RAZORPAY_KEY_SECRET, order.orderId + "|" + paymentId);
+  const res = await call(env, {
+    method: "POST", path: "/verify",
+    body: { razorpay_order_id: order.orderId, razorpay_payment_id: paymentId, razorpay_signature: signature },
+  });
+  const body = await res.json();
+  eq("status 400", res.status, 400);
+  eq("ok false", body.ok, false);
+  eq("order stays 'created'", env.DB._orders.find((o) => o.rzp_order_id === order.orderId).status, "created");
+}
+
+console.log("\n-- worker: /verify happy path returns a working download url and sends one email --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const order = await checkoutBook(env, "verify-happy@example.com");
+  const paymentId = "pay_happy";
+  const signature = await hmacHex(env.RAZORPAY_KEY_SECRET, order.orderId + "|" + paymentId);
+  const before = emailCalls.length;
+  const res = await call(env, {
+    method: "POST", path: "/verify",
+    body: { razorpay_order_id: order.orderId, razorpay_payment_id: paymentId, razorpay_signature: signature },
+  });
+  const body = await res.json();
+  eq("status 200", res.status, 200);
+  eq("ok true", body.ok, true);
+  check("url present", typeof body.url === "string" && body.url.includes("/download?t="));
+  eq("exactly one email sent", emailCalls.length - before, 1);
+  eq("order now 'paid'", env.DB._orders.find((o) => o.rzp_order_id === order.orderId).status, "paid");
+}
+
+/* ==================================================================
+   Dual-write idempotency: /verify + /webhook must agree on exactly
+   one row and exactly one email, regardless of arrival order.
+================================================================== */
+function webhookBodyFor(paymentId, orderId, amount, currency) {
+  return JSON.stringify({
+    event: "payment.captured",
+    payload: { payment: { entity: { id: paymentId, order_id: orderId, amount, currency } } },
+  });
+}
+
+console.log("\n-- worker: /verify then /webhook -> one row, one email --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const order = await checkoutBook(env, "verify-then-webhook@example.com");
+  const paymentId = "pay_vw";
+  const signature = await hmacHex(env.RAZORPAY_KEY_SECRET, order.orderId + "|" + paymentId);
+
+  const before = emailCalls.length;
+  const verifyRes = await call(env, {
+    method: "POST", path: "/verify",
+    body: { razorpay_order_id: order.orderId, razorpay_payment_id: paymentId, razorpay_signature: signature },
+  });
+  eq("verify ok", (await verifyRes.json()).ok, true);
+  eq("one email after verify", emailCalls.length - before, 1);
+
+  const rawBody = webhookBodyFor(paymentId, order.orderId, order.amount, order.currency);
+  const webhookSig = await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, rawBody);
+  const webhookRes = await call(env, {
+    method: "POST", path: "/webhook", body: rawBody,
+    headers: { "X-Razorpay-Signature": webhookSig },
+  });
+  eq("webhook status 200", webhookRes.status, 200);
+  eq("webhook ok true", (await webhookRes.json()).ok, true);
+  eq("still exactly one email", emailCalls.length - before, 1);
+  eq("still exactly one order row for this rzp_order_id", env.DB._orders.filter((o) => o.rzp_order_id === order.orderId).length, 1);
+}
+
+console.log("\n-- worker: /webhook then /verify (reverse order) -> same guarantee --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const order = await checkoutBook(env, "webhook-then-verify@example.com");
+  const paymentId = "pay_wv";
+
+  const before = emailCalls.length;
+  const rawBody = webhookBodyFor(paymentId, order.orderId, order.amount, order.currency);
+  const webhookSig = await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, rawBody);
+  const webhookRes = await call(env, {
+    method: "POST", path: "/webhook", body: rawBody,
+    headers: { "X-Razorpay-Signature": webhookSig },
+  });
+  eq("webhook ok true", (await webhookRes.json()).ok, true);
+  eq("one email after webhook", emailCalls.length - before, 1);
+  eq("order already 'paid' after webhook", env.DB._orders.find((o) => o.rzp_order_id === order.orderId).status, "paid");
+
+  const signature = await hmacHex(env.RAZORPAY_KEY_SECRET, order.orderId + "|" + paymentId);
+  const verifyRes = await call(env, {
+    method: "POST", path: "/verify",
+    body: { razorpay_order_id: order.orderId, razorpay_payment_id: paymentId, razorpay_signature: signature },
+  });
+  const verifyBody = await verifyRes.json();
+  eq("verify still returns 200", verifyRes.status, 200);
+  eq("verify still returns ok true", verifyBody.ok, true);
+  check("verify still returns a working url", typeof verifyBody.url === "string" && verifyBody.url.includes("/download?t="));
+  eq("no second email", emailCalls.length - before, 1);
+  eq("still exactly one order row", env.DB._orders.filter((o) => o.rzp_order_id === order.orderId).length, 1);
+}
+
+console.log("\n-- worker: bad webhook signature rejected --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const order = await checkoutBook(env, "bad-webhook-sig@example.com");
+  const rawBody = webhookBodyFor("pay_bad", order.orderId, order.amount, order.currency);
+  const res = await call(env, {
+    method: "POST", path: "/webhook", body: rawBody,
+    headers: { "X-Razorpay-Signature": "0".repeat(64) },
+  });
+  eq("status 400", res.status, 400);
+  eq("order unaffected", env.DB._orders.find((o) => o.rzp_order_id === order.orderId).status, "created");
+}
+
+console.log("\n-- worker: EMAIL_ENABLED=false -> /verify still returns url, Brevo never called --");
+{
+  resetFakes();
+  const env = freshEnv({ EMAIL_ENABLED: "false" });
+  const order = await checkoutBook(env, "noemail-verify@example.com");
+  const paymentId = "pay_noemail";
+  const signature = await hmacHex(env.RAZORPAY_KEY_SECRET, order.orderId + "|" + paymentId);
+  const before = emailCalls.length;
+  const res = await call(env, {
+    method: "POST", path: "/verify",
+    body: { razorpay_order_id: order.orderId, razorpay_payment_id: paymentId, razorpay_signature: signature },
+  });
+  const body = await res.json();
+  eq("ok true", body.ok, true);
+  check("url still returned", typeof body.url === "string" && body.url.length > 0);
+  eq("no email sent", emailCalls.length, before);
+}
+
+/* ==================================================================
+   /download
+================================================================== */
+console.log("\n-- worker: /download streams the right R2 object --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, "deck");
+  const res = await call(env, { path: "/download?t=" + encodeURIComponent(token) });
+  eq("status 200", res.status, 200);
+  eq("content-type pdf", res.headers.get("Content-Type"), "application/pdf");
+  check("content-disposition attachment", (res.headers.get("Content-Disposition") || "").includes("attachment"));
+  eq("cache-control private no-store", res.headers.get("Cache-Control"), "private, no-store");
+  eq("body forwarded from R2", await res.text(), "PDF-BYTES-HERE");
+}
+
+console.log("\n-- worker: /download rejects invalid/expired token --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const res = await call(env, { path: "/download?t=not-a-real-token" });
+  eq("status 403", res.status, 403);
+
+  const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, "deck");
+  const savedNow = Date.now;
+  Date.now = () => savedNow() + 366 * 86400000;
+  const expiredRes = await call(env, { path: "/download?t=" + encodeURIComponent(token) });
+  eq("expired -> 403", expiredRes.status, 403);
+  Date.now = savedNow;
+}
+
+console.log("\n-- worker: /download 404s when the R2 object is missing --");
+{
+  resetFakes();
+  const env = freshEnv();
+  env.FILES._store.delete("pitch-deck.pdf");
+  const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, "deck");
+  const res = await call(env, { path: "/download?t=" + encodeURIComponent(token) });
+  eq("status 404", res.status, 404);
+}
+
+/* ==================================================================
+   /library
+================================================================== */
+console.log("\n-- worker: /library POST returns identical shape whether or not the email has orders --");
+{
+  resetFakes();
+  const env = freshEnv();
+  await call(env, { method: "POST", path: "/lead", body: { email: "has-orders@example.com", product: "deck" } });
+
+  const before = emailCalls.length;
+  const resWithOrders = await call(env, { method: "POST", path: "/library", body: { email: "has-orders@example.com" } });
+  const bodyWithOrders = await resWithOrders.json();
+
+  const resNoOrders = await call(env, { method: "POST", path: "/library", body: { email: "never-seen@example.com" } });
+  const bodyNoOrders = await resNoOrders.json();
+
+  eq("same status for existing customer", resWithOrders.status, 200);
+  eq("same status for unknown email", resNoOrders.status, 200);
+  eq(
+    "identical response shape",
+    JSON.stringify(Object.keys(bodyWithOrders).sort()),
+    JSON.stringify(Object.keys(bodyNoOrders).sort())
+  );
+  eq("identical response value", JSON.stringify(bodyWithOrders), JSON.stringify(bodyNoOrders));
+  eq("an email attempt was made for both (no enumeration signal)", emailCalls.length - before, 2);
+}
+
+console.log("\n-- worker: /library GET returns only that email's paid orders --");
+{
+  resetFakes();
+  const env = freshEnv();
+  await call(env, { method: "POST", path: "/lead", body: { email: "library-user@example.com", product: "deck" } });
+
+  const tokenWithOrders = await mintLibraryToken(env.RAZORPAY_KEY_SECRET, "library-user@example.com");
+  const resWithOrders = await call(env, { path: "/library?t=" + encodeURIComponent(tokenWithOrders) });
+  const bodyWithOrders = await resWithOrders.json();
+  eq("status 200", resWithOrders.status, 200);
+  eq("ok true", bodyWithOrders.ok, true);
+  eq("one order returned", bodyWithOrders.orders.length, 1);
+  eq("order shape has product", bodyWithOrders.orders[0].product, "deck");
+
+  const tokenNoOrders = await mintLibraryToken(env.RAZORPAY_KEY_SECRET, "no-such-customer@example.com");
+  const resNoOrders = await call(env, { path: "/library?t=" + encodeURIComponent(tokenNoOrders) });
+  const bodyNoOrders = await resNoOrders.json();
+  eq("same status for no orders", resNoOrders.status, 200);
+  eq("empty orders array", bodyNoOrders.orders.length, 0);
+  eq(
+    "identical shape regardless of orders",
+    JSON.stringify(Object.keys(bodyWithOrders).sort()),
+    JSON.stringify(Object.keys(bodyNoOrders).sort())
+  );
+}
+
+console.log("\n-- worker: /library GET rejects an invalid or expired token --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const badRes = await call(env, { path: "/library?t=garbage" });
+  eq("bad token -> 403", badRes.status, 403);
+
+  const token = await mintLibraryToken(env.RAZORPAY_KEY_SECRET, "expiring@example.com");
+  const savedNow = Date.now;
+  Date.now = () => savedNow() + 31 * 60000;
+  const expiredRes = await call(env, { path: "/library?t=" + encodeURIComponent(token) });
+  eq("expired token -> 403", expiredRes.status, 403);
+  Date.now = savedNow;
+}
+
+console.log("\n-- worker: /library POST validates email format --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const res = await call(env, { method: "POST", path: "/library", body: { email: "not-an-email" } });
+  eq("status 400", res.status, 400);
+}
+
+/* ==================================================================
+   Error messages never leak secrets
+================================================================== */
+console.log("\n-- worker: server errors never leak secrets --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const savedFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("boom near secret " + env.RAZORPAY_KEY_SECRET + " and " + env.BREVO_API_KEY);
+  };
+  const res = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "leak-test@example.com", phone: "999", product: "book" },
+  });
+  const body = await res.json();
+  eq("status 500", res.status, 500);
+  check("secret not leaked", !JSON.stringify(body).includes(env.RAZORPAY_KEY_SECRET));
+  check("brevo key not leaked", !JSON.stringify(body).includes(env.BREVO_API_KEY));
+  globalThis.fetch = savedFetch;
+}
+
+console.log("\n" + (fail === 0 ? "ALL " + pass + " CHECKS PASSED" : pass + " passed, " + fail + " FAILED") + "\n");
+process.exit(fail === 0 ? 0 : 1);
