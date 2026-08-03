@@ -1697,6 +1697,17 @@ function wireLeadCapture(opts) {
 
     function show() {
       if (shown || !ready) return;
+      // The cookie banner (built above, appended to <body> before this
+      // panel ever is) can still be open/unresolved when a trigger fires —
+      // first-time mobile visitor mid-decision, both fixed near the same
+      // bottom offset. Check live DOM state (not just a load-time flag,
+      // since the banner opens ~500ms after load and the exit-intent/
+      // scroll triggers can fire well after that) and silently skip this
+      // one trigger if so — `shown` stays false, so a later trigger (next
+      // scroll tick, another mouseleave) can still show it once the
+      // visitor resolves the cookie banner. No permanent suppression.
+      var cookieBanner = document.querySelector(".cookie-banner");
+      if (cookieBanner && cookieBanner.classList.contains("is-open")) return;
       shown = true;
       if (!panel) build();
       // A macrotask gap between appending the panel (transform:
