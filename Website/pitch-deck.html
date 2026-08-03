@@ -244,8 +244,11 @@
         <h2 style="font-size: var(--size-h2); margin-top: 0.6rem;">Enter your email, get the download.</h2>
         <p class="text-muted" style="margin-top: 0.8rem;">70 companies · 160+ pages · free. Not advice — a map for where to dig.</p>
       </div>
-      <div id="deck-lead-form" class="fade-up" style="max-width: 30rem; margin: 0 auto;">
-        <!-- Task 7: email capture form + shop-worker /lead wiring + download-delivery UI render here -->
+      <div id="deck-lead-form" class="fade-up" style="max-width: 30rem; margin: 0 auto; text-align: center;">
+        <!-- Filled in by the DECK LEAD FORM script below, same convention as
+             the carousel above: built in JS, not hardcoded here, so the
+             blank-shopWorkerUrl / success / error states can all render into
+             this one mount point. -->
       </div>
     </section>
 
@@ -348,6 +351,114 @@
     } else {
       setActive(0);
     }
+  });
+
+  /* ============================================================
+     DECK LEAD FORM — Task 7. Free email-capture form that posts to
+     the shop worker's /lead route and renders the download-delivery
+     UI on success. Kept inline here rather than growing main.js, same
+     call the carousel script above makes: this wiring only ever runs
+     on this one page (same precedent field-guide.html's own inline
+     buy() script sets for its page).
+
+     Consent model: there is no separate consent checkbox. Submitting
+     this form IS the consent action, so `consent: true` is always
+     sent with the request — whoever writes the formal DPDP consent
+     clause later should treat "submitted the form" as the consent
+     event for this flow.
+
+     "Already downloaded" flag: on a successful download this sets
+     localStorage["deckDownloaded"] = "1" for this browser. A later
+     task (the site-wide slide-in lead magnet) reads that exact key
+     so it doesn't re-pester someone who already has the deck.
+     ============================================================ */
+  document.addEventListener("DOMContentLoaded", function () {
+    var mount = document.getElementById("deck-lead-form");
+    if (!mount) return;
+
+    var API = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
+
+    mount.innerHTML =
+      '<form class="notify-form" id="deckLeadForm" novalidate style="justify-content: center;">' +
+        '<input type="email" class="notify-input" id="deckLeadEmail" placeholder="you@email.com" required aria-label="Email address">' +
+        '<button type="submit" class="btn btn--gold" id="deckLeadBtn">Get the deck <span class="arrow">→</span></button>' +
+      '</form>' +
+      '<p class="notify-note" id="deckLeadPrivacy">We\'ll email you the link too. No spam.</p>' +
+      '<p class="notify-note" id="deckLeadStatus" role="status" aria-live="polite"></p>' +
+      '<div id="deckLeadSuccess" hidden></div>';
+
+    var form = document.getElementById("deckLeadForm");
+    var emailInput = document.getElementById("deckLeadEmail");
+    var btn = document.getElementById("deckLeadBtn");
+    var status = document.getElementById("deckLeadStatus");
+    var success = document.getElementById("deckLeadSuccess");
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"]/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+      });
+    }
+
+    // Worker not deployed yet — disable rather than let a fetch to an
+    // empty URL fail ugly. Same defensive pattern as the "notify me"
+    // card wired up in main.js for products.html.
+    if (!API) {
+      emailInput.disabled = true;
+      btn.disabled = true;
+      status.textContent = "Coming very soon — check back shortly.";
+      return;
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = emailInput.value.trim();
+      if (!email) return;
+
+      var label = btn.innerHTML;
+      emailInput.disabled = true;
+      btn.disabled = true;
+      btn.textContent = "Sending…";
+      status.textContent = "";
+
+      fetch(API + "/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, product: "deck", consent: true })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.ok || !d.url) throw new Error((d && d.error) || "Something went wrong — try again.");
+
+          localStorage.setItem("deckDownloaded", "1");
+
+          form.hidden = true;
+          status.textContent = "";
+          success.hidden = false;
+          success.innerHTML =
+            '<p class="micro-label micro-label--accent">Your download is ready</p>' +
+            '<a class="btn btn--gold" href="' + escapeHtml(d.url) + '" target="_blank" rel="noopener" id="deckLeadDownloadLink" style="margin-top: 0.8rem;">Download the PDF <span class="arrow">→</span></a>' +
+            '<p class="text-muted" style="margin-top: 1rem;">Also emailed to ' + escapeHtml(email) + '. <span class="serif-italic">Keep scrolling for what comes next ↓</span></p>';
+
+          // Belt-and-suspenders delivery, matching field-guide.html's
+          // payment-success pattern: a real, visible link the visitor can
+          // always click again, PLUS an automatic attempt right now — so a
+          // popup/download blocker on the auto attempt never leaves anyone
+          // stranded with no way to get the file.
+          var auto = document.createElement("a");
+          auto.href = d.url;
+          auto.rel = "noopener";
+          auto.style.display = "none";
+          document.body.appendChild(auto);
+          auto.click();
+          auto.remove();
+        })
+        .catch(function (err) {
+          emailInput.disabled = false;
+          btn.disabled = false;
+          btn.innerHTML = label;
+          status.textContent = (err && err.message) || "Something went wrong — try again.";
+        });
+    });
   });
   </script>
 
