@@ -396,20 +396,29 @@ async function handleLibraryGet(env, cors, url) {
   if (!claim || !claim.email) return json({ ok: false, error: "This link is invalid or has expired." }, 403, cors);
 
   const rows = await ordersForEmail(env, claim.email);
-  return json(
-    {
-      ok: true,
-      orders: rows.map((o) => ({
+  const orders = await Promise.all(
+    rows.map(async (o) => {
+      const entry = {
         id: o.id,
         product: o.product,
         amount: o.amount,
         currency: o.currency,
         paid_at: o.paid_at,
-      })),
-    },
-    200,
-    cors
+      };
+      // Only mint a download link for products that actually have a real R2
+      // object behind them (see the FILES table + comment near the top of
+      // this file) -- minting one for, say, "book" would just hand back a
+      // link that 404s at /download. Products without a FILES entry omit
+      // downloadUrl entirely so the frontend's mailto fallback kicks in.
+      if (FILES[o.product]) {
+        const dlToken = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, o.product);
+        entry.downloadUrl = new URL("/download?t=" + encodeURIComponent(dlToken), url).toString();
+      }
+      return entry;
+    })
   );
+
+  return json({ ok: true, orders }, 200, cors);
 }
 
 /* ---------------------------------------------------------------------------

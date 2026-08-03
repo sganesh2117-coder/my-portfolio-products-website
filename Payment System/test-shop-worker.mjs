@@ -820,6 +820,86 @@ console.log("\n-- worker: /library GET returns only that email's paid orders --"
   );
 }
 
+console.log("\n-- worker: /library GET mints a real downloadUrl for a paid 'deck' order, and it round-trips at /download --");
+{
+  // This is the fix for the "purchase library" magic-link page: before it,
+  // handleLibraryGet returned {id, product, amount, currency, paid_at} with
+  // no download field at all, so every visitor hit library.html's mailto
+  // fallback instead of actually re-downloading anything. Mirrors the
+  // existing /lead -> /download round-trip test above, but going through
+  // /library instead of /lead.
+  resetFakes();
+  const env = freshEnv();
+  await call(env, { method: "POST", path: "/lead", body: { email: "relib@example.com", product: "deck" } });
+
+  const getCalls = [];
+  const realGet = env.FILES.get.bind(env.FILES);
+  env.FILES.get = async (key) => {
+    getCalls.push(key);
+    return realGet(key);
+  };
+
+  const libToken = await mintLibraryToken(env.RAZORPAY_KEY_SECRET, "relib@example.com");
+  const libRes = await call(env, { path: "/library?t=" + encodeURIComponent(libToken) });
+  const libBody = await libRes.json();
+  eq("library status 200", libRes.status, 200);
+  eq("one order returned", libBody.orders.length, 1);
+  check(
+    "order has a downloadUrl field",
+    typeof libBody.orders[0].downloadUrl === "string" && libBody.orders[0].downloadUrl.includes("/download?t="),
+    JSON.stringify(libBody.orders[0])
+  );
+
+  const dlToken = new URL(libBody.orders[0].downloadUrl).searchParams.get("t");
+  const downloadRes = await call(env, { path: "/download?t=" + encodeURIComponent(dlToken) });
+  eq("download via library-minted token status 200", downloadRes.status, 200);
+  eq("download body resolves from R2", await downloadRes.text(), "PDF-BYTES-HERE");
+  check(
+    "R2 .get() called with FILES.deck's real key",
+    getCalls.includes("IES_Power_Pitch_Deck.pdf"),
+    JSON.stringify(getCalls)
+  );
+}
+
+console.log("\n-- worker: /library GET omits downloadUrl for a paid order on a product with no FILES entry --");
+{
+  // "book" is in ITEMS (so /checkout can validate against it) but has no
+  // FILES entry (see the comment above the FILES table) -- there is no R2
+  // object to hand back, so handleLibraryGet must not mint a token that
+  // would just 404 at /download. Insert the paid order row directly since
+  // there's no live checkout flow that reaches 'paid' for "book" in this
+  // test file (the /verify tests use "book" but this only needs the row).
+  resetFakes();
+  const env = freshEnv();
+  const email = "nobook-download@example.com";
+  env.DB._orders.push({
+    id: "ord_book_test",
+    email,
+    product: "book",
+    kind: "product",
+    amount: 39900,
+    currency: "INR",
+    status: "paid",
+    rzp_order_id: "order_book_test",
+    rzp_payment_id: "pay_book_test",
+    created: Date.now(),
+    paid_at: Date.now(),
+    email_sent: 0,
+  });
+
+  const libToken = await mintLibraryToken(env.RAZORPAY_KEY_SECRET, email);
+  const libRes = await call(env, { path: "/library?t=" + encodeURIComponent(libToken) });
+  const libBody = await libRes.json();
+  eq("library status 200", libRes.status, 200);
+  eq("one order returned", libBody.orders.length, 1);
+  eq("order product is book", libBody.orders[0].product, "book");
+  check(
+    "no downloadUrl field for a product with no FILES entry",
+    !("downloadUrl" in libBody.orders[0]),
+    JSON.stringify(libBody.orders[0])
+  );
+}
+
 console.log("\n-- worker: /library GET rejects an invalid or expired token --");
 {
   resetFakes();
