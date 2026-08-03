@@ -971,6 +971,7 @@ body.gl-active .hero-gl { display: block; }
   .rings-spin { animation: none !important; }
   .hero-gl { display: none !important; }
   .gl-head { visibility: visible !important; }
+  .deck-carousel { scroll-behavior: auto; }
 }
 
 /* ============================================================
@@ -1336,3 +1337,90 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 .notify-input:focus { outline: none; border-color: var(--accent); }
 .notify-input:disabled, .notify-form button:disabled { opacity: 0.5; cursor: not-allowed; }
 .notify-note { color: var(--faint); font-size: var(--size-small); margin: 0; min-height: 1.2em; }
+
+/* ============================================================
+   PITCH DECK CAROUSEL — hero image carousel on pitch-deck.html.
+   Built on native CSS scroll-snap, no JS library: the 5 promo
+   slides are portrait (4:5) images, each a complete designed
+   slide with its own baked-in copy — shown full-bleed as images,
+   not as headings-behind-images. Prev/next + dots + arrow keys
+   are wired up in pitch-deck.html's own inline script; native
+   scroll-snap already gives touch swipe for free.
+
+   Deliberately NOT .card or .feature on the slides — those
+   classes wire up the site-wide mouse-tilt effect (see "Tilt
+   panels" in main.js), which fights scroll-snap's own transform
+   and scroll handling. Same call already made for .shop-card
+   (products.html) and the YouTube page's .yt-card.
+   ============================================================ */
+.deck-carousel-wrap {
+  position: relative;
+  max-width: 26rem;
+  margin: 0 auto;
+}
+
+.deck-carousel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  border-radius: 16px;
+  border: 1px solid var(--hairline);
+  background: var(--bg-raise);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.deck-carousel::-webkit-scrollbar { display: none; }
+.deck-carousel:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.deck-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  aspect-ratio: 4 / 5;
+}
+.deck-slide img { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+.deck-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+  background: rgba(11, 11, 12, 0.65);
+  color: var(--ink);
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s var(--ease-out);
+}
+.deck-nav:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.deck-nav--prev { left: -1.2rem; }
+.deck-nav--next { right: -1.2rem; }
+@media (max-width: 560px) {
+  .deck-nav--prev { left: 0.4rem; }
+  .deck-nav--next { right: 0.4rem; }
+}
+
+.deck-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-top: 1.25rem;
+}
+.deck-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+.deck-dot.is-on { background: var(--accent); border-color: var(--accent); transform: scale(1.3); }
