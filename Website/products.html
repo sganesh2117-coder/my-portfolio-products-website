@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Products — Ganesh S</title>
-  <meta name="description" content="Research products by Ganesh S — starting with The Indian Power Sector: A Value Investor's Field Guide.">
+  <meta name="description" content="Research products by Ganesh S — a free sector screen, The Indian Power Sector Field Guide, and single-company deep dives on the way.">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="css/style.css?v=8">
@@ -45,40 +45,35 @@
         <canvas class="hero-gl" aria-hidden="true"></canvas>
       </div>
       <p class="lede">
-        Deep, primary-source research products for serious investors —
-        instant download, yours forever.
+        Deep, primary-source research products for serious investors — free
+        and paid, sector-wide and single-company. Filter below.
       </p>
     </section>
 
-    <section class="section--tight container">
+    <section class="section--tight container fade-up">
       <!-- ================================================================
-           TO ADD A NEW PRODUCT LATER: copy everything between
-           "PRODUCT CARD START" and "PRODUCT CARD END", paste it below,
-           and edit. Or ask Claude Code: "add a product called X".
+           TO ADD A NEW PRODUCT LATER: add an entry to the PRODUCTS array
+           near the top of js/main.js — the grid and filters below render
+           from that list automatically. Or ask Claude Code: "add a
+           product called X".
            ================================================================ -->
 
-      <!-- ============ PRODUCT CARD START ============ -->
-      <a href="field-guide.html" style="display: block;" id="product">
-        <div class="feature fade-up">
-          <div>
-            <span class="badge">Digital book + dataset · 2026 Edition</span>
-            <h2>The Indian Power Sector — A Value Investor's Field Guide</h2>
-            <p>
-              419 pages mapping all 194 listed companies across India's power
-              value chain — from first principles, for investors with zero
-              energy background. Built from 162 primary filings, not headlines.
-            </p>
-            <div style="margin-top: 1.75rem; display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap;">
-              <span class="price-tag"><span class="strike" data-price-was>₹799</span><span data-price="book">₹399</span></span>
-              <span class="link-arrow">View details &amp; buy <span class="arrow">→</span></span>
-            </div>
-          </div>
-          <img src="assets/book_3d_transparent.png" alt="The Indian Power Sector Field Guide — book mockup" loading="lazy">
+      <div class="shop-filters">
+        <div class="shop-filter-group" role="group" aria-label="Filter by price">
+          <button type="button" class="pill shop-chip is-on" data-filter-kind="all">All</button>
+          <button type="button" class="pill shop-chip" data-filter-kind="free">Free</button>
+          <button type="button" class="pill shop-chip" data-filter-kind="paid">Paid</button>
         </div>
-      </a>
-      <!-- ============ PRODUCT CARD END ============ -->
+        <div class="shop-filter-group" role="group" aria-label="Filter by scope">
+          <button type="button" class="pill shop-chip is-on" data-filter-scope="all">All</button>
+          <button type="button" class="pill shop-chip" data-filter-scope="sector">Sector-wide</button>
+          <button type="button" class="pill shop-chip" data-filter-scope="company">Single company</button>
+        </div>
+      </div>
 
-      <div class="notice fade-up" style="margin-top: 2rem;">
+      <div id="shop-grid" class="shop-grid"></div>
+
+      <div class="notice" style="margin-top: 2rem;">
         More research products and services are on the way — sector deep-dives,
         datasets and investor tools. Follow along on
         <a data-config="substackUrl" href="#" style="color: var(--accent);">Substack</a>

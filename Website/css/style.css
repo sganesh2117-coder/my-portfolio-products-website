@@ -1249,3 +1249,90 @@ body.gl-active .hero-gl { display: block; }
   .yt-grid { grid-template-columns: 1fr; }
   .yt-shorts-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ============================================================
+   PRODUCTS CATALOG — filter chips + card grid on products.html.
+   Rendered from the PRODUCTS list in js/main.js.
+   ============================================================ */
+
+/* ---- filter chips: two independent groups, built on the existing
+       .pill so a plain tag and an active filter chip look related ---- */
+.shop-filters { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); }
+.shop-filter-group { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.shop-chip {
+  appearance: none; -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+.shop-chip.is-on {
+  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  background: var(--accent-soft);
+}
+
+/* ---- card grid ---- */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+/* ---- cards. Deliberately NOT .card or .feature — those classes wire
+       up the site-wide tilt effect (see "Tilt panels" in main.js),
+       which on a multi-card grid fights the layout rather than
+       helping it. Same call already made for .yt-card. ---- */
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-raise);
+  border: 1px solid var(--hairline-soft);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: background 0.35s ease, border-color 0.35s ease, transform 0.35s var(--ease-out);
+}
+a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline); transform: translateY(-4px); }
+
+.shop-card-media { aspect-ratio: 16 / 10; background: var(--bg-raise2); overflow: hidden; }
+.shop-card-media img { width: 100%; height: 100%; object-fit: cover; }
+
+.shop-card-body {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+}
+.shop-card-body h3 { font-size: var(--size-h3); margin: 0; }
+.shop-card-body p { color: var(--muted); font-size: var(--size-small); line-height: 1.7; flex: 1; margin: 0; }
+
+.shop-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.shop-card-foot .price-tag { font-size: 1.4rem; }
+
+/* ---- "coming soon" card: no link, a small inline email capture ---- */
+.shop-card--soon { cursor: default; }
+.notify-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.25rem; }
+.notify-form[hidden] { display: none; }
+.notify-input {
+  flex: 1;
+  min-width: 12rem;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 100px;
+  padding: 0.7rem 1.1rem;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--size-small);
+}
+.notify-input::placeholder { color: var(--faint); }
+.notify-input:focus { outline: none; border-color: var(--accent); }
+.notify-input:disabled, .notify-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+.notify-note { color: var(--faint); font-size: var(--size-small); margin: 0; min-height: 1.2em; }

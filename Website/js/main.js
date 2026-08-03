@@ -17,6 +17,7 @@ const CONFIG = {
   blogWorkerUrl:    "https://blog-feed.winxyz.workers.dev/",    // paste your blog worker URL after deploying it (see setup guide)
   paymentWorkerUrl: "https://power-guide-pay.winxyz.workers.dev",
   youtubeWorkerUrl: "https://youtube-feed.winxyz.workers.dev/",   // paste your YouTube worker URL after deploying it — blank is fine, the page falls back to a plain YouTube link
+  shopWorkerUrl:    "",   // paste your shop worker URL after deploying it (free-download emails + the "notify me" capture on the Products page) — blank is fine, the coming-soon form just disables itself instead of failing
 
   // Analytics (both optional — leave blank to skip, nothing breaks)
   gaMeasurementId:  "G-8VDMX1G1RV",   // Google Analytics 4 Measurement ID, e.g. "G-XXXXXXX" — cookie-based, only loads after a visitor accepts the cookie banner
@@ -43,6 +44,80 @@ const PAID_POSTS = [
     subtitle:  "A Value Investor's Field Guide to India's Energy Sector · Part 7 · Power Exchanges, Power Trading, Power Financing, and Upstream Fuel",
     date:      "2026-07-29",
     feedTitle: "IEX, Power Financiers and Upstream Fuel"
+  }
+];
+/* ============================================================ */
+
+/* ============================================================
+   ⭐ PRODUCTS — the catalog on the Products page. Display metadata
+   ONLY: title, blurb, price strings, tags and images. Nothing here
+   is ever used to decide what a buyer is actually charged — real
+   amounts live server-side, in the payment/shop workers. Add a new
+   product by adding an entry here; the Products page grid and its
+   filter chips render from this list automatically.
+
+   id            unique slug, used as the React-less "key" when
+                 rendering — doesn't need to match anything server-side
+   kind          "free" | "paid" — drives the Free/Paid filter chip
+   scope         "sector" | "company" — drives the Sector-wide/Single
+                 company filter chip
+   badge         small pill of text shown above the title (edition,
+                 format, etc.)
+   title/blurb   shown as-is on the card
+   priceDisplay  a plain display string ("Free", "₹399", "Coming soon")
+                 — never used for charging
+   priceWas      optional struck-through "was" price string
+   priceKey      optional — if set, wires this card's price into the
+                 same ₹/$ live pricing swap as field-guide.html
+                 (see the PRICING block below; must match a key the
+                 payment worker's /pricing response returns)
+   image         path to a card image, or omit for no image
+   url           the product's own page — omit only when comingSoon
+   cta           link text shown on the card (defaults if omitted)
+   comingSoon    true = no url yet; the card renders a small "notify
+                 me" email capture (posts to the shop worker's /lead)
+                 instead of a link
+   anchorId      optional — an id= to put on the rendered card, for
+                 old links/search-index entries that point at a
+                 specific product (e.g. "#product")
+   ============================================================ */
+const PRODUCTS = [
+  {
+    id:           "deck",
+    kind:         "free",
+    scope:        "sector",
+    badge:        "Free download",
+    title:        "The Indian Power Sector — A Value Investor's Screen",
+    blurb:        "A free, primary-source screen of India's power sector — how the value chain fits together and where a value investor should look first.",
+    priceDisplay: "Free",
+    image:        "assets/promo/1_hero.webp",
+    url:          "pitch-deck.html",
+    cta:          "Get the free deck"
+  },
+  {
+    id:           "field-guide",
+    kind:         "paid",
+    scope:        "sector",
+    badge:        "Digital book + dataset · 2026 Edition",
+    title:        "The Indian Power Sector — A Value Investor's Field Guide",
+    blurb:        "419 pages mapping all 194 listed companies across India's power value chain — from first principles, for investors with zero energy background. Built from 162 primary filings, not headlines.",
+    priceDisplay: "₹399",
+    priceWas:     "₹799",
+    priceKey:     "book",
+    image:        "assets/book_3d_transparent.png",
+    url:          "field-guide.html",
+    cta:          "View details & buy",
+    anchorId:     "product"
+  },
+  {
+    id:           "single-company",
+    kind:         "paid",
+    scope:        "company",
+    badge:        "Coming soon",
+    title:        "Single-Company Deep Dives",
+    blurb:        "One company at a time, taken to full depth — filings, unit economics and a working valuation model. First titles arrive after the Field Guide.",
+    priceDisplay: "Coming soon",
+    comingSoon:   true
   }
 ];
 /* ============================================================ */
@@ -460,6 +535,154 @@ const PAID_POSTS = [
       }
       if ((subs && !subs.hidden) || (vids && !vids.hidden)) stats.hidden = false;
     });
+  });
+
+  /* ============================================================
+     PRODUCTS CATALOG — the Products page. Renders the PRODUCTS list
+     (above) into a filterable grid, all client-side (the data is
+     static, not fetched, so there's nothing to load). Two independent
+     chip groups — price and scope — both apply at once: a product
+     must match the active chip in EACH group to show.
+
+     Deliberately does NOT use .card or .feature on the cards — those
+     classes wire up the site-wide 3D tilt effect (see "Tilt panels"
+     below), which on a multi-card grid fights the layout instead of
+     helping it. Same call the YouTube page's .yt-card already made.
+     ============================================================ */
+  document.addEventListener("DOMContentLoaded", function () {
+    var grid = document.getElementById("shop-grid");
+    if (!grid) return;                          // every other page pays nothing
+    var filterBar = document.querySelector(".shop-filters");
+
+    var kindFilter = "all";
+    var scopeFilter = "all";
+
+    function priceMarkup(p) {
+      if (p.priceKey) {
+        return '<span class="price-tag">' +
+          (p.priceWas ? '<span class="strike" data-price-was>' + p.priceWas + '</span>' : "") +
+          '<span data-price="' + p.priceKey + '">' + p.priceDisplay + '</span>' +
+          '</span>';
+      }
+      return '<span class="price-tag">' + p.priceDisplay + '</span>';
+    }
+
+    function wireNotifyForm(card, p) {
+      var form = card.querySelector(".notify-form");
+      var note = card.querySelector(".notify-note");
+      var input = form.querySelector(".notify-input");
+      var btn = form.querySelector("button");
+      var apiUrl = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
+
+      if (!apiUrl) {
+        // Shop worker not deployed yet — disable rather than let a fetch
+        // to an empty URL fail ugly.
+        input.disabled = true;
+        btn.disabled = true;
+        note.textContent = "Coming soon — check back shortly.";
+        return;
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var email = input.value.trim();
+        if (!email) return;
+        input.disabled = true;
+        btn.disabled = true;
+        btn.textContent = "Sending…";
+        note.textContent = "";
+
+        fetch(apiUrl + "/lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email, product: "notify-single-company", consent: true })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!d || !d.ok) throw new Error("lead failed");
+            form.hidden = true;
+            note.textContent = "Thanks — we'll email you the moment single-company reports are live.";
+          })
+          .catch(function () {
+            input.disabled = false;
+            btn.disabled = false;
+            btn.textContent = "Notify me";
+            note.textContent = "Something went wrong — please try again.";
+          });
+      });
+    }
+
+    function productCard(p) {
+      if (p.comingSoon) {
+        var div = document.createElement("div");
+        div.className = "shop-card shop-card--soon";
+        if (p.anchorId) div.id = p.anchorId;
+        div.innerHTML =
+          '<div class="shop-card-body">' +
+            (p.badge ? '<span class="badge">' + p.badge + '</span>' : "") +
+            '<h3>' + p.title + '</h3>' +
+            '<p>' + p.blurb + '</p>' +
+            '<form class="notify-form" novalidate>' +
+              '<input type="email" class="notify-input" placeholder="you@email.com" required aria-label="Email address">' +
+              '<button type="submit" class="btn btn--solid">Notify me</button>' +
+            '</form>' +
+            '<p class="notify-note" aria-live="polite"></p>' +
+          '</div>';
+        wireNotifyForm(div, p);
+        return div;
+      }
+
+      var a = document.createElement("a");
+      a.className = "shop-card";
+      a.href = p.url;
+      if (p.anchorId) a.id = p.anchorId;
+      a.innerHTML =
+        (p.image ? '<div class="shop-card-media"><img src="' + p.image + '" alt="" loading="lazy"></div>' : "") +
+        '<div class="shop-card-body">' +
+          (p.badge ? '<span class="badge">' + p.badge + '</span>' : "") +
+          '<h3>' + p.title + '</h3>' +
+          '<p>' + p.blurb + '</p>' +
+          '<div class="shop-card-foot">' +
+            priceMarkup(p) +
+            '<span class="link-arrow">' + (p.cta || "View details") + ' <span class="arrow">→</span></span>' +
+          '</div>' +
+        '</div>';
+      return a;
+    }
+
+    function render() {
+      grid.innerHTML = "";
+      var visible = PRODUCTS.filter(function (p) {
+        return (kindFilter === "all" || p.kind === kindFilter) &&
+               (scopeFilter === "all" || p.scope === scopeFilter);
+      });
+      if (!visible.length) {
+        grid.innerHTML = '<p class="text-muted">No products match those filters.</p>';
+        return;
+      }
+      visible.forEach(function (p) { grid.appendChild(productCard(p)); });
+    }
+
+    if (filterBar) {
+      filterBar.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-filter-kind], button[data-filter-scope]");
+        if (!b) return;
+        if (b.hasAttribute("data-filter-kind")) {
+          kindFilter = b.getAttribute("data-filter-kind");
+          filterBar.querySelectorAll("[data-filter-kind]").forEach(function (x) {
+            x.classList.toggle("is-on", x === b);
+          });
+        } else {
+          scopeFilter = b.getAttribute("data-filter-scope");
+          filterBar.querySelectorAll("[data-filter-scope]").forEach(function (x) {
+            x.classList.toggle("is-on", x === b);
+          });
+        }
+        render();
+      });
+    }
+
+    render();
   });
 
   /* ============================================================
