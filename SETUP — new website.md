@@ -91,6 +91,8 @@ Open your new live link **on your phone** and check:
 - **Buy button says "could not start the payment".** → Your payment worker may be paused or the URL changed. Open `https://power-guide-pay.winxyz.workers.dev` in a browser — it should say "…worker is running ✅".
 - **Site looks broken after an edit.** → Almost always a deleted quote/comma in `main.js` CONFIG. Compare with this guide's Step 2.1.
 - **Fonts look plain/wrong.** → You probably dragged the files instead of the whole folder. Drag the entire `Website` folder so `fonts/`, `css/`, `js/`, `assets/` all come along.
+- **Download button on the free deck doesn't work.** → Check these in order: (1) is `shopWorkerUrl` in `main.js` actually filled in, not blank? (2) does the worker's own URL, opened directly in a browser, return `{"ok":true}`? If not, redeploy it. (3) In the worker's Settings → Bindings, are the D1 and R2 bindings named **exactly** `DB` and `FILES`? A typo'd binding name is the most common cause — the worker's code looks up those exact names and fails silently otherwise.
+- **Emails aren't arriving.** → Check `EMAIL_ENABLED` is set to `true` (not the text `false` or left blank) and that `BREVO_API_KEY` is set. If both are right, check your spam folder, then confirm your domain shows as verified in Brevo — unverified domains get silently rejected by most inboxes.
 
 ---
 
@@ -117,6 +119,10 @@ Budget ~₹700–1,000/year. Nothing on the site needs to change.
 | Download files | Your Google Drive | ₹0 | Never |
 | Blog content | Substack | ₹0 | Just keep writing |
 | YouTube worker `youtube-feed` | Cloudflare Workers | ₹0 | Never (after setup below) |
+| Shop worker `shop-worker` | Cloudflare Workers | ₹0 | Never (after setup below) |
+| Shop database | Cloudflare D1 (`iamgani-shop`) | ₹0 | Never |
+| Shop files | Cloudflare R2 (`iamgani-files`) | ₹0 (free tier) | Only to add new products |
+| Shop emails | Brevo (free tier, 300/day) | ₹0 | Never (after setup below) |
 
 ---
 
@@ -174,6 +180,149 @@ save — redo step 2.3.
 - Anything **under 3 minutes** is filed as a Short, anything over as a video.
 - The API allowance is 10,000 units a day. This uses roughly 17 per refresh —
   under 0.1%. You will never hit the limit.
+
+---
+
+## The shop (free pitch deck, checkout, purchase library)
+
+This is the piece that lets visitors download the free pitch deck by leaving
+their email, buy paid products, and look up past purchases without a
+password. It's a FOURTH Cloudflare Worker — deploying it cannot touch your
+payment worker, blog worker, or YouTube worker.
+
+**Already done ✅** (from earlier work on this site, nothing to redo):
+- Domain `iamgani.com` bought and its DNS pointed at Netlify.
+- R2 bucket `iamgani-files` created, with the pitch-deck PDF already uploaded.
+- D1 database `iamgani-shop` created (it's just empty right now — no tables
+  yet, that's the next step).
+
+**1. Run the database setup (~2 min)**
+
+1. Cloudflare dashboard → **Workers & Pages** → **D1 SQL Database** → click
+   **`iamgani-shop`**.
+2. Look for a **Console** or **Query** tab (Cloudflare occasionally moves
+   this around — it's wherever the database lets you paste and run SQL).
+3. On your computer, open **`Payment System/schema.sql`** in Notepad →
+   Select All → Copy.
+4. Paste it into the console → click **Run** (or **Execute**).
+5. You should see it create two tables with no errors. ✅ (If you want to
+   double check, most D1 consoles have a **Tables** tab — you should now see
+   `customers` and `orders` listed.)
+
+**2. Deploy the worker (~5 min)**
+
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Create
+   Worker**. Name it **`shop-worker`** (or anything you like) → **Deploy**.
+   This is a FOURTH worker — it does not touch your payment, blog, or
+   YouTube workers.
+2. Click **Edit code**. Delete whatever is there and paste the whole of
+   **`Payment System/shop-worker.js`**. Click **Deploy**.
+3. Go to **Settings → Bindings** (some dashboards call this **Settings →
+   Variables and Bindings**, or put it under a separate **Bindings** tab —
+   look for wherever the worker connects to your D1 database and R2
+   bucket). Add:
+   - A **D1 database binding** — variable name **exactly `DB`** → pointing
+     at **`iamgani-shop`**.
+   - An **R2 bucket binding** — variable name **exactly `FILES`** →
+     pointing at **`iamgani-files`**.
+
+   ⚠️ These two names must be typed **exactly** as `DB` and `FILES` (capital
+   letters, no extra spaces) — the worker's code looks them up by that exact
+   name, and a typo here is the single most common reason the shop breaks.
+
+**3. Set the secrets (~5 min)**
+
+Same place as the YouTube key: **Settings → Variables and Secrets**. Add
+each of these:
+
+- `RAZORPAY_KEY_ID` — **Secret.** Your Razorpay public key (same account as
+  your existing payment worker).
+- `RAZORPAY_KEY_SECRET` — **Secret.** Your Razorpay signing key. Never share
+  this.
+- `RAZORPAY_WEBHOOK_SECRET` — **Secret.** You'll get this value in step 5
+  below (Razorpay webhook) — you can leave it blank for now and come back.
+- `BREVO_API_KEY` — **Secret.** Your email-sending API key. You'll get this
+  in step 4 (Brevo) — leave it blank until then.
+- `EMAIL_ENABLED` — **plain variable**, set to `false` for now. This is the
+  on/off switch for actually sending email; everything else (downloads,
+  payments, the library) works fully either way. Flip it to `true` only
+  once Brevo is verified (step 4).
+- `SITE_URL` — **plain variable.** Your site's address, e.g.
+  `https://iamgani.com`.
+- `ALLOWED_ORIGIN` — **plain variable.** Your site's address again (same
+  value as `SITE_URL`). This just tells the worker which website is allowed
+  to call it.
+
+⚠️ **Never paste a real key value into chat, notes, or any file in this
+repo — only into Cloudflare's Secret fields directly**, exactly like you
+did for the YouTube API key.
+
+**4. Brevo (email) setup (~10 min)**
+
+Brevo is the service that actually sends your download-link and receipt
+emails. Its free tier sends up to 300 emails a day — plenty for this stage,
+same idea as the YouTube API's daily allowance.
+
+1. Sign up free at **`brevo.com`**.
+2. In Brevo, go to **Senders, Domains & Dedicated IPs → Domains → Add a
+   domain** → type `iamgani.com` → follow its steps.
+3. Brevo will show you a few DNS records (DKIM, DMARC). Add each one at
+   Cloudflare → DNS, the same way you added your domain's records earlier —
+   set them to **DNS only** (grey cloud), not proxied.
+4. Wait for Brevo to show the domain as verified (usually minutes to a few
+   hours).
+5. Brevo → **SMTP & API** → copy your **API key**.
+6. Back in Cloudflare, paste that key into the worker's `BREVO_API_KEY`
+   secret (step 3 above), then change `EMAIL_ENABLED` to `true`, and click
+   **Deploy** again so the change takes effect.
+
+**5. Razorpay webhook (~3 min)**
+
+This is what saves a sale even if the buyer's browser closes right after
+paying.
+
+1. Razorpay dashboard → **Settings → Webhooks → Add New Webhook**.
+2. **Webhook URL:** your shop-worker's URL with `/webhook` on the end, e.g.
+   `https://shop-worker.yourname.workers.dev/webhook`.
+3. **Active events:** tick **`payment.captured`**.
+4. Save. Razorpay now shows you a **Webhook Secret** — copy it.
+5. Paste that value into the worker's `RAZORPAY_WEBHOOK_SECRET` secret
+   (step 3 above) and **Deploy** again.
+
+**6. Connect it to the site**
+
+Open `Website/js/main.js` and paste the worker's URL into the CONFIG block
+at the top:
+
+```js
+  shopWorkerUrl:    "https://shop-worker.yourname.workers.dev",
+```
+
+Then drag `Website/` to Netlify as usual.
+
+**7. Checking it worked**
+
+1. Open the worker's URL directly in a browser — you should see
+   `{"ok":true}`. That confirms it deployed and both bindings loaded.
+2. Go to `pitch-deck.html` on your live site and submit the email form for
+   real. A download should start immediately (this works even before Brevo
+   is set up — the download link doesn't depend on email).
+3. Once Brevo is verified and `EMAIL_ENABLED` is `true`, submit the form
+   again and confirm the email actually lands in your inbox (check spam the
+   first time).
+
+**8. Optional / advanced: route it through `api.iamgani.com`**
+
+Instead of the default `workers.dev` address, you can point a subdomain
+like `api.iamgani.com` at your workers (Cloudflare dashboard → Workers &
+Pages → your worker → **Settings → Domains & Routes → Add**). This is
+purely cosmetic for the shop worker, but it also fixes a small, known
+inefficiency on your existing blog and YouTube workers: Cloudflare's edge
+cache (the `caches.default` API they use to avoid refetching Substack/
+YouTube on every visit) is a documented no-op on `*.workers.dev` addresses —
+it only actually caches anything on a custom domain. Nothing breaks either
+way; it's just slightly less efficient until you do this. Treat this as
+optional cleanup, not something blocking the shop from working.
 
 ---
 
