@@ -461,7 +461,14 @@ function wireLeadCapture(opts) {
   document.addEventListener("DOMContentLoaded", function () {
     var priced = document.querySelectorAll("[data-price]");
     var toggles = document.querySelectorAll("[data-cur-toggle]");
-    if (!priced.length) return;
+    // On products.html the catalog grid (#shop-grid) starts EMPTY -- its
+    // [data-price] cards only exist after the catalog module's render()
+    // runs, which is AFTER this DOMContentLoaded handler (registered
+    // later in this file). So priced.length is 0 here even though pricing
+    // absolutely applies to that page. Don't bail in that case -- only
+    // bail when there's neither a priced element now NOR a shop grid that
+    // could add one later.
+    if (!priced.length && !document.getElementById("shop-grid")) return;
 
     var API = (CONFIG.paymentWorkerUrl || "").replace(/\/+$/, "");
     if (!API) return;
@@ -472,7 +479,14 @@ function wireLeadCapture(opts) {
 
     function paint() {
       if (!table) return;
-      priced.forEach(function (el) {
+      // Re-query fresh every call rather than reusing the `priced` NodeList
+      // captured above -- the catalog module rebuilds #shop-grid's
+      // [data-price] nodes from scratch (innerHTML = "") both on first
+      // render and on every filter-chip click, and it dispatches
+      // "shop:rendered" (listened for below) each time it does. A stale
+      // NodeList captured once at DOMContentLoaded would miss every one of
+      // those nodes.
+      document.querySelectorAll("[data-price]").forEach(function (el) {
         var row = table[el.getAttribute("data-price")];
         if (row && row[currency]) el.textContent = row[currency];
       });
@@ -500,6 +514,13 @@ function wireLeadCapture(opts) {
         paint();
       });
     });
+
+    // The catalog module (further down this file) dispatches this after
+    // every render() -- both the first one and every filter-chip click --
+    // so freshly-built [data-price] cards on products.html get painted
+    // in the visitor's currency instead of staying stuck on the ₹ default
+    // baked into the HTML/PRODUCTS data.
+    document.addEventListener("shop:rendered", paint);
 
     fetch(API + "/pricing")
       .then(function (r) { return r.json(); })
@@ -746,9 +767,14 @@ function wireLeadCapture(opts) {
       });
       if (!visible.length) {
         grid.innerHTML = '<p class="text-muted">No products match those filters.</p>';
-        return;
+      } else {
+        visible.forEach(function (p) { grid.appendChild(productCard(p)); });
       }
-      visible.forEach(function (p) { grid.appendChild(productCard(p)); });
+      // Tell the PRICING module (earlier in this file) that fresh
+      // [data-price] nodes just landed in the DOM so it can repaint them
+      // in the visitor's chosen currency -- see the listener registered
+      // there for why this is needed on every render(), not just the first.
+      document.dispatchEvent(new Event("shop:rendered"));
     }
 
     if (filterBar) {
@@ -1620,8 +1646,15 @@ function wireLeadCapture(opts) {
     var api = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
     if (!api) return;                          // no delivery mechanism live yet
 
-    var path = location.pathname.replace(/^\/+/, "").toLowerCase();
-    if (path === "pitch-deck.html" || path === "policies.html") return;
+    // Website/_redirects rewrites /deck -> pitch-deck.html with a 200 (not a
+    // 301), which KEEPS the pretty URL in the address bar -- and /deck is
+    // also this page's own canonical/og:url, so it's the URL most real
+    // traffic actually arrives on. Strip a trailing slash and ".html" so
+    // "/deck", "/deck/", and "/pitch-deck.html" all normalize the same way
+    // (policies.html has no pretty alias in _redirects, so it only needs
+    // its own name here).
+    var path = location.pathname.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\.html$/, "").toLowerCase();
+    if (path === "pitch-deck" || path === "deck" || path === "policies") return;
 
     if (localStorage.getItem("deckDownloaded") === "1") return;
 

@@ -794,6 +794,39 @@ console.log("\n-- worker: /library POST returns identical shape whether or not t
   eq("an email attempt was made for both (no enumeration signal)", emailCalls.length - before, 2);
 }
 
+console.log("\n-- worker: /library POST mails a magic link pointed at the SITE's origin and the pretty /my-library path, not this worker's own request origin/route --");
+{
+  // Regression test for the bug where the magic link was built from this
+  // worker's OWN request URL (new URL(path, url)) instead of env.SITE_URL,
+  // and pointed at "/library" (this worker's own JSON route) instead of the
+  // pretty "/my-library" path that Website/_redirects maps to library.html.
+  // Either mistake means the emailed link resolves to raw JSON instead of
+  // the purchase-library page.
+  resetFakes();
+  const env = freshEnv(); // freshEnv() sets SITE_URL: "https://iamgani.com"
+  const before = emailCalls.length;
+
+  const res = await call(env, { method: "POST", path: "/library", body: { email: "magic-link@example.com" } });
+  eq("status 200", res.status, 200);
+  eq("an email was sent", emailCalls.length - before, 1);
+
+  const sent = emailCalls[emailCalls.length - 1];
+  const hrefMatch = /href="([^"]*\?t=[^"]*)"/.exec(sent.htmlContent || "");
+  check("magic link href found in email html", !!hrefMatch, JSON.stringify(sent));
+  const libraryUrl = hrefMatch && hrefMatch[1];
+  const parsed = libraryUrl ? new URL(libraryUrl) : null;
+  check(
+    "magic link points at env.SITE_URL, not the worker's own request origin",
+    !!parsed && libraryUrl.startsWith(env.SITE_URL),
+    libraryUrl
+  );
+  check(
+    "magic link uses the pretty /my-library path, not this worker's own /library route",
+    !!parsed && parsed.pathname === "/my-library",
+    libraryUrl
+  );
+}
+
 console.log("\n-- worker: /library GET returns only that email's paid orders --");
 {
   resetFakes();

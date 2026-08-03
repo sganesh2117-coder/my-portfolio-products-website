@@ -285,10 +285,15 @@ async function handleVerify(request, env, ctx, cors, url) {
   // Whichever of /verify or /webhook gets here FIRST sends the receipt; the
   // second call is a no-op that still returns the same 200 + url.
   if (result.firstTime) {
+    // Same SITE_URL-not-worker-origin, /my-library-not-/library fix as the
+    // magic-link email above (see handleLibraryPost) -- the receipt is the
+    // one email every paying buyer definitely gets, so it's also the best
+    // place to point them at recovery if they ever lose this link.
+    const libraryUrl = new URL("/my-library", env.SITE_URL || url).toString();
     await maybeSendEmail(env, ctx, {
       to: result.order.email,
       subject: "Your purchase: " + item.name,
-      html: receiptEmailHtml(item.name, downloadUrl),
+      html: receiptEmailHtml(item.name, downloadUrl, libraryUrl),
     });
   }
 
@@ -333,10 +338,11 @@ async function handleWebhook(request, env, ctx, cors) {
     const item = ITEMS[result.order.product];
     const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, result.order.product);
     const downloadUrl = new URL("/download?t=" + encodeURIComponent(token), request.url).toString();
+    const libraryUrl = new URL("/my-library", env.SITE_URL || request.url).toString();
     await maybeSendEmail(env, ctx, {
       to: result.order.email,
       subject: "Your purchase: " + (item ? item.name : result.order.product),
-      html: receiptEmailHtml(item ? item.name : result.order.product, downloadUrl),
+      html: receiptEmailHtml(item ? item.name : result.order.product, downloadUrl, libraryUrl),
     });
   }
 
@@ -379,7 +385,13 @@ async function handleLibraryPost(request, env, ctx, cors, url) {
   }
 
   const token = await mintLibraryToken(env.RAZORPAY_KEY_SECRET, email);
-  const libraryUrl = new URL("/library?t=" + encodeURIComponent(token), url).toString();
+  // Must resolve on the SITE's origin (env.SITE_URL), not this worker's own
+  // request origin -- otherwise the emailed link hits this worker's own
+  // GET /library JSON route directly instead of the Website/library.html
+  // page, and the visitor sees raw JSON. Must also use the pretty path
+  // "/my-library" (see Website/_redirects), not "/library" -- that path IS
+  // this worker's own route and would recreate the same bug one level down.
+  const libraryUrl = new URL("/my-library?t=" + encodeURIComponent(token), env.SITE_URL || url).toString();
 
   await maybeSendEmail(env, ctx, {
     to: email,
@@ -611,7 +623,7 @@ export function notifyEmailHtml() {
   );
 }
 
-export function receiptEmailHtml(itemName, downloadUrl) {
+export function receiptEmailHtml(itemName, downloadUrl, libraryUrl) {
   // itemName is developer-controlled today (it comes from the ITEMS table
   // above, keyed by a product slug the server itself chose at /checkout
   // time) -- but it's escaped anyway on the assumption that a future task
@@ -622,7 +634,7 @@ export function receiptEmailHtml(itemName, downloadUrl) {
     '<h1 style="margin: 0 0 12px 0; font-family: ' + EMAIL_FONT + '; font-size: 22px; color: ' + EMAIL_INK + ';">Thanks for your order</h1>' +
     '<p style="margin: 0;">This confirms your purchase of <strong>' + safeName + "</strong>. Your download is ready below.</p>" +
     emailButton("Download your file", downloadUrl) +
-    '<p style="margin: 0; font-size: 13px; color: ' + EMAIL_MUTED + ';">This is your order confirmation — keep it for your records.</p>'
+    '<p style="margin: 0; font-size: 13px; color: ' + EMAIL_MUTED + ';">This is your order confirmation — keep it for your records. Lost this link later? Recover it any time at <a href="' + libraryUrl + '" style="color: ' + EMAIL_INK + ';">your purchase library</a>.</p>'
   );
 }
 
