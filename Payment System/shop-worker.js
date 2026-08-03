@@ -134,11 +134,13 @@ async function handleLead(request, env, ctx, cors) {
   const consent = !!body.consent;
 
   if (!isValidEmail(email)) return json({ ok: false, error: "Valid email required" }, 400, cors);
-  if (!FILES[product]) return json({ ok: false, error: "Unknown product" }, 400, cors);
+  if (!product) return json({ ok: false, error: "Product required" }, 400, cors);
 
   // A D1 hiccup must not cost a visitor their free download (design rule:
   // "mail failure must never cost a download" extends to storage failure
-  // for free items too) — so the write is best-effort here.
+  // for free items too) — so the write is best-effort here. This part is
+  // identical for BOTH branches below: a lead is a lead, whether or not
+  // there happens to be a file behind it yet.
   try {
     await upsertCustomer(env, { email, phone: null, consent, source: "lead" });
     await insertOrder(env, {
@@ -155,7 +157,25 @@ async function handleLead(request, env, ctx, cors) {
       paid_at: Date.now(),
     });
   } catch (e) {
-    // swallow — the signed download URL below is what actually matters
+    // swallow — the signed download URL (or notify confirmation) below is
+    // what actually matters
+  }
+
+  // Not every product key here has a file behind it. "notify-single-company"
+  // (and any future notify-only key) exists purely to capture interest in a
+  // product that doesn't exist yet — there's nothing in FILES to hand out,
+  // so there's no download token or URL to mint. The two outcomes have
+  // deliberately different response shapes so the frontend can't mistake one
+  // for the other:
+  //   FILES[product] exists      -> { ok: true, url }         (download ready)
+  //   FILES[product] is missing  -> { ok: true, notify: true } (no url field)
+  if (!FILES[product]) {
+    await maybeSendEmail(env, ctx, {
+      to: email,
+      subject: "You're on the list",
+      html: notifyEmailHtml(),
+    });
+    return json({ ok: true, notify: true }, 200, cors);
   }
 
   const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, product);
@@ -502,6 +522,12 @@ export function leadEmailHtml(downloadUrl) {
     "<p>Thanks for your interest — here is your download:</p>" +
     '<p><a href="' + downloadUrl + '">Download the pitch deck (PDF)</a></p>'
   );
+}
+
+/* For notify-only leads (no FILES entry yet -- see handleLead): there is
+   nothing to download, just an interest signal to acknowledge. */
+export function notifyEmailHtml() {
+  return "<p>Thanks — you're on the list. We'll email you the moment this is ready.</p>";
 }
 
 export function receiptEmailHtml(itemName, downloadUrl) {

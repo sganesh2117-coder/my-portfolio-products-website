@@ -343,13 +343,59 @@ console.log("\n-- worker: /lead happy path --");
   eq("customer stored lowercased", env.DB._customers.has("lead@example.com"), true);
 }
 
-console.log("\n-- worker: /lead unknown product --");
+console.log("\n-- worker: /lead with empty product is rejected --");
 {
   resetFakes();
   const env = freshEnv();
-  const res = await call(env, { method: "POST", path: "/lead", body: { email: "x@example.com", product: "nope" } });
+  const res = await call(env, { method: "POST", path: "/lead", body: { email: "x@example.com", product: "" } });
   eq("status 400", res.status, 400);
   eq("ok false", (await res.json()).ok, false);
+  eq("no order row written", env.DB._orders.length, 0);
+}
+
+console.log("\n-- worker: /lead notify-only product (no FILES entry) captures the lead but mints no download --");
+{
+  // "notify-single-company" is the products.html "Coming soon" card's
+  // notify-me product key -- there is no R2 object for it yet (it has no
+  // FILES entry, unlike "deck"), so this must NOT be treated as an error.
+  // The lead should still be captured (customer + order rows), just with a
+  // different response shape and a different email than the download-ready
+  // path below.
+  resetFakes();
+  const env = freshEnv();
+  const res = await call(env, {
+    method: "POST", path: "/lead",
+    body: { email: "notify@example.com", product: "notify-single-company", consent: true },
+  });
+  const body = await res.json();
+  eq("status 200", res.status, 200);
+  eq("ok true", body.ok, true);
+  eq("notify true", body.notify, true);
+  check("no url field on the notify-only response", body.url === undefined, JSON.stringify(body));
+  eq("one email sent", emailCalls.length, 1);
+  eq("one order row created", env.DB._orders.length, 1);
+  eq("order product recorded", env.DB._orders[0].product, "notify-single-company");
+  eq("order kind free", env.DB._orders[0].kind, "free");
+  eq("order status paid", env.DB._orders[0].status, "paid");
+  eq("order amount 0", env.DB._orders[0].amount, 0);
+  eq("customer stored", env.DB._customers.has("notify@example.com"), true);
+}
+
+console.log("\n-- worker: /lead notify-only product, EMAIL_ENABLED=false -> still succeeds, Brevo never called --");
+{
+  resetFakes();
+  const env = freshEnv({ EMAIL_ENABLED: "false" });
+  const before = emailCalls.length;
+  const res = await call(env, {
+    method: "POST", path: "/lead",
+    body: { email: "notify-noemail@example.com", product: "notify-single-company" },
+  });
+  const body = await res.json();
+  eq("status 200", res.status, 200);
+  eq("ok true", body.ok, true);
+  eq("notify true", body.notify, true);
+  eq("no email sent", emailCalls.length, before);
+  eq("order row still written", env.DB._orders.length, 1);
 }
 
 console.log("\n-- worker: /lead same email twice succeeds (no unique-constraint error) --");
