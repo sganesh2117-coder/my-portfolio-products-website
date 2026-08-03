@@ -526,32 +526,114 @@ async function sendEmail(env, { to, subject, html }) {
   });
 }
 
-export function leadEmailHtml(downloadUrl) {
+/* ---------------------------------------------------------------------------
+   Email templates. Inline CSS only -- no <style> block, no external
+   stylesheet, no CSS custom properties (var(...)): email clients strip
+   <style> tags unpredictably and don't resolve CSS variables, so every color
+   below is a literal hex value copied from Website/css/style.css's :root
+   block (--bg, --accent, --faint) rather than referenced by name. Bodies are
+   rendered on a LIGHT background regardless of the site's dark theme --
+   dark-mode email clients handle `prefers-color-scheme` inconsistently, and
+   the 2026-08-03 shop-foundation design doc calls for light backgrounds
+   here for that reason. The font stack is a plain web-safe fallback
+   (Helvetica, Arial, sans-serif) since email clients won't load the site's
+   custom webfonts (Fraunces/Inter).
+--------------------------------------------------------------------------- */
+
+const EMAIL_FONT = "Helvetica, Arial, sans-serif";
+const EMAIL_INK = "#0B0B0C";      // site's --bg, reused here as ink-on-light (near-black)
+const EMAIL_MUTED = "#6B675E";    // site's --faint
+const EMAIL_ACCENT = "#BFF54A";   // site's --accent (signal green)
+const EMAIL_BORDER = "#E7E4DA";   // light hairline for a white-on-white card edge
+
+/* Minimal escaping for dynamic values that don't already carry a safety
+   guarantee. Not used on downloadUrl/libraryUrl -- those are absolute URLs
+   this worker itself builds (new URL(...).toString()) from a signed token,
+   never from raw user input, so they're safe to place directly in an href. */
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function emailButton(label, url) {
   return (
-    "<p>Thanks for your interest — here is your download:</p>" +
-    '<p><a href="' + downloadUrl + '">Download the pitch deck (PDF)</a></p>'
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 28px 0;"><tr><td style="border-radius: 100px; background: ' +
+    EMAIL_ACCENT +
+    ';">' +
+    '<a href="' + url + '" style="display: inline-block; padding: 14px 30px; font-family: ' + EMAIL_FONT + '; font-size: 15px; font-weight: 700; color: ' + EMAIL_INK + '; text-decoration: none; border-radius: 100px;">' +
+    label +
+    "</a></td></tr></table>"
+  );
+}
+
+/* Shared shell: centered card, small wordmark header, body slot, muted
+   footer. `bodyHtml` is trusted markup assembled by the functions below --
+   callers are responsible for escaping any dynamic value that isn't
+   already known-safe before it goes in. */
+function emailShell(bodyHtml) {
+  return (
+    '<div style="background: #F5F4EE; padding: 32px 16px; font-family: ' + EMAIL_FONT + ';">' +
+      '<div style="max-width: 520px; margin: 0 auto; background: #FFFFFF; border: 1px solid ' + EMAIL_BORDER + '; border-radius: 16px; overflow: hidden;">' +
+        '<div style="padding: 30px 32px 0 32px;">' +
+          '<span style="font-family: ' + EMAIL_FONT + '; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: ' + EMAIL_MUTED + ';">Ganesh S <span style="color: ' + EMAIL_ACCENT + ';">&middot;</span></span>' +
+        "</div>" +
+        '<div style="padding: 20px 32px 32px 32px; font-family: ' + EMAIL_FONT + '; font-size: 16px; line-height: 1.6; color: ' + EMAIL_INK + ';">' +
+          bodyHtml +
+        "</div>" +
+        '<div style="padding: 18px 32px; border-top: 1px solid ' + EMAIL_BORDER + '; font-family: ' + EMAIL_FONT + '; font-size: 12px; color: ' + EMAIL_MUTED + ';">' +
+          "Ganesh S &middot; Educational content, not investment advice." +
+        "</div>" +
+      "</div>" +
+    "</div>"
+  );
+}
+
+export function leadEmailHtml(downloadUrl) {
+  return emailShell(
+    '<h1 style="margin: 0 0 12px 0; font-family: ' + EMAIL_FONT + '; font-size: 22px; color: ' + EMAIL_INK + ';">Your pitch deck is ready</h1>' +
+    "<p style=\"margin: 0;\">Thanks for your interest in the Indian Power Sector pitch deck — 70 listed companies, one Munger&ndash;Buffett filter, applied twice. Your download link is below.</p>" +
+    emailButton("Download the pitch deck (PDF)", downloadUrl) +
+    '<p style="margin: 0; font-size: 13px; color: ' + EMAIL_MUTED + ';">This link is yours to keep, so save it if you want to come back to the deck later.</p>'
   );
 }
 
 /* For notify-only leads (no FILES entry yet -- see handleLead): there is
-   nothing to download, just an interest signal to acknowledge. */
+   nothing to download, just an interest signal to acknowledge. No params
+   are passed in because there's no order-specific URL to reference yet. */
 export function notifyEmailHtml() {
-  return "<p>Thanks — you're on the list. We'll email you the moment this is ready.</p>";
+  return emailShell(
+    '<h1 style="margin: 0 0 12px 0; font-family: ' + EMAIL_FONT + '; font-size: 22px; color: ' + EMAIL_INK + ';">You\'re on the list</h1>' +
+    '<p style="margin: 0;">Thanks for your interest in a single-company report. There\'s nothing to download yet — this one\'s still being built — but you\'re on the list, and we\'ll email you the moment it\'s ready. It may take a while, so thanks in advance for your patience.</p>'
+  );
 }
 
 export function receiptEmailHtml(itemName, downloadUrl) {
-  return (
-    "<p>Thanks for your purchase of <strong>" + itemName + "</strong>.</p>" +
-    '<p><a href="' + downloadUrl + '">Download your file</a></p>'
+  // itemName is developer-controlled today (it comes from the ITEMS table
+  // above, keyed by a product slug the server itself chose at /checkout
+  // time) -- but it's escaped anyway on the assumption that a future task
+  // could source item names from somewhere less trusted (e.g. an admin form
+  // or a dynamic catalog), and escaping now costs nothing.
+  const safeName = escapeHtml(itemName);
+  return emailShell(
+    '<h1 style="margin: 0 0 12px 0; font-family: ' + EMAIL_FONT + '; font-size: 22px; color: ' + EMAIL_INK + ';">Thanks for your order</h1>' +
+    '<p style="margin: 0;">This confirms your purchase of <strong>' + safeName + "</strong>. Your download is ready below.</p>" +
+    emailButton("Download your file", downloadUrl) +
+    '<p style="margin: 0; font-size: 13px; color: ' + EMAIL_MUTED + ';">This is your order confirmation — keep it for your records.</p>'
   );
 }
 
 export function magicLinkEmailHtml(libraryUrl) {
-  return (
-    "<p>Here is your passwordless link to your purchase library. It expires in " +
+  return emailShell(
+    '<h1 style="margin: 0 0 12px 0; font-family: ' + EMAIL_FONT + '; font-size: 22px; color: ' + EMAIL_INK + ';">Your purchase library link</h1>' +
+    '<p style="margin: 0;">Click below to view everything you\'ve bought. This link expires in ' +
     LIBRARY_TOKEN_MINUTES +
     " minutes.</p>" +
-    '<p><a href="' + libraryUrl + '">View my purchases</a></p>'
+    emailButton("View my purchases", libraryUrl) +
+    '<p style="margin: 0; font-size: 13px; color: ' + EMAIL_MUTED + ';">If you didn\'t request this, you can safely ignore this email.</p>'
   );
 }
 
