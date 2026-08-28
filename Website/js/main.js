@@ -949,7 +949,14 @@ document.addEventListener("DOMContentLoaded", function () {
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+      /* threshold must stay 0. A percentage threshold asks for N% of the
+         element to be on screen AT ONCE, which an element taller than the
+         viewport can never satisfy: the products section is ~6000px on a
+         phone, so the old 0.12 needed 720px visible inside a 600px window
+         and the section stayed at opacity 0 forever -- cards present and
+         clickable, but invisible. A 0 threshold with a percentage bottom
+         margin reveals on first contact and cannot fail at any height. */
+    }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
     els.forEach(function (el) { io.observe(el); });
   });
 
