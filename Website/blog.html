@@ -8,8 +8,8 @@
   <link rel="canonical" href="https://iamgani.com/blog.html">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=10">
-  <script src="js/main.js?v=10" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=11">
+  <script src="js/main.js?v=11" defer></script>
 </head>
 <body>
 
@@ -51,7 +51,10 @@
         the full essays live on Substack.
       </p>
       <p style="margin-top: 1.5rem;">
-        <a class="btn" data-config="substackUrl" href="#">Subscribe on Substack <span class="arrow">→</span></a>
+        <!-- data-pub-subscribe: main.js repoints this at whichever publication
+             the toggle below is showing, so "Subscribe" always means the one
+             being read. data-config sets the default before that runs. -->
+        <a class="btn" data-config="substackUrl" data-pub-subscribe href="#">Subscribe on Substack <span class="arrow">→</span></a>
       </p>
     </section>
 
@@ -67,11 +70,21 @@
 
       <!-- FREE POSTS. Loaded automatically from your Substack feed via the
            blog worker. Paid posts are filtered out so they aren't listed
-           twice. Nothing to edit. -->
+           twice. Nothing to edit.
+
+           The three buttons switch which Substack the list below is pulled
+           from. They map to the PUBLICATIONS table in blog-worker.js by the
+           data-pub value — to add a fourth publication, add it there and add
+           a button here with the matching key. -->
       <div class="blog-group">
         <h2>Writing<span style="color: var(--accent);">.</span></h2>
         <p class="group-note">Free to read, always. Published on Substack.</p>
-        <div id="blog-list" class="fade-up">
+        <div class="shop-filter-group pub-toggle" role="group" aria-label="Choose a publication" style="margin-bottom: var(--space-3);">
+          <button type="button" class="pill shop-chip is-on" data-pub="main">Ganesh S</button>
+          <button type="button" class="pill shop-chip" data-pub="listings">Listings Tracker</button>
+          <button type="button" class="pill shop-chip" data-pub="notes">Notes</button>
+        </div>
+        <div id="blog-list" class="fade-up" aria-live="polite">
           <p class="text-muted">Loading posts…</p>
         </div>
       </div>

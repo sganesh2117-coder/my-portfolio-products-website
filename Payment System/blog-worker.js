@@ -32,6 +32,22 @@ const DEFAULT_SUBSTACK = "https://sganesh17.substack.com";
 const CACHE_SECONDS = 1800; // 30 minutes
 const MAX_POSTS = 30;
 
+/* The publications this worker can serve, chosen by ?pub= on the request.
+   The Blog page's three toggle buttons carry these keys in data-pub.
+
+   "notes" is not a publication at all — Substack Notes live on the READER
+   feed, keyed by the author's numeric user id, and appear in neither
+   /api/v1/archive nor /feed. It is handled by its own fetcher below.
+
+   To add a fourth tab: add an entry here and a button with the matching
+   data-pub in Website/blog.html. Nothing else needs to change. */
+const PUBLICATIONS = {
+  main:     { kind: "publication", base: DEFAULT_SUBSTACK },
+  listings: { kind: "publication", base: "https://listingstracker.substack.com" },
+  notes:    { kind: "notes", userId: "42111611", handle: "sganesh17" },
+};
+const DEFAULT_PUB = "main";
+
 // A real browser fingerprint. Substack is far less likely to throttle this
 // than a generic "bot" user-agent.
 const BROWSER_HEADERS = {
@@ -53,9 +69,18 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (request.method !== "GET") return json({ error: "Use GET" }, 405, cors);
 
-    const base = (env.SUBSTACK || DEFAULT_SUBSTACK).replace(/\/+$/, "");
+    const url = new URL(request.url);
+    const pubKey = PUBLICATIONS[url.searchParams.get("pub")] ? url.searchParams.get("pub") : DEFAULT_PUB;
+    const pub = PUBLICATIONS[pubKey];
+    // env.SUBSTACK still overrides the main publication, as documented above.
+    const base = ((pubKey === "main" && env.SUBSTACK) || pub.base || "").replace(/\/+$/, "");
+
     const cache = caches.default;
-    const cacheKey = new Request(new URL(request.url).origin + "/feed-cache");
+    /* The publication key MUST be part of the cache key. The original version
+       cached on origin + "/feed-cache" — a key that ignores path AND query —
+       so the moment a second publication existed, whichever one was fetched
+       first would be served to everyone for the next 30 minutes. */
+    const cacheKey = new Request(new URL(request.url).origin + "/feed-cache/" + pubKey);
 
     // 1) Serve a fresh cached copy if we have one.
     const cached = await cache.match(cacheKey);
@@ -71,25 +96,36 @@ export default {
     //    (b) the RSS feed         (fallback if the API is throttled)
     let posts = [];
     let source = "";
-    try {
-      posts = await fromJsonApi(base);
-      source = "api";
-    } catch (e1) {
+    if (pub.kind === "notes") {
+      // Notes have no RSS equivalent, so there is no second source to fall
+      // back to here — one endpoint, or nothing.
       try {
-        posts = await fromRss(base);
-        source = "rss";
-      } catch (e2) {
-        // 3) Everything upstream failed. Tell the site so it can show the
-        //    plain "Read on Substack" link instead of an error.
-        return json(
-          { error: "Feed unavailable", detail: String(e1) + " | " + String(e2) },
-          502,
-          cors
-        );
+        posts = await fromNotes(pub.userId, pub.handle);
+        source = "notes";
+      } catch (e) {
+        return json({ error: "Feed unavailable", detail: String(e) }, 502, cors);
+      }
+    } else {
+      try {
+        posts = await fromJsonApi(base);
+        source = "api";
+      } catch (e1) {
+        try {
+          posts = await fromRss(base);
+          source = "rss";
+        } catch (e2) {
+          // 3) Everything upstream failed. Tell the site so it can show the
+          //    plain "Read on Substack" link instead of an error.
+          return json(
+            { error: "Feed unavailable", detail: String(e1) + " | " + String(e2) },
+            502,
+            cors
+          );
+        }
       }
     }
 
-    const payload = JSON.stringify({ ok: true, source, posts });
+    const payload = JSON.stringify({ ok: true, pub: pubKey, source, posts });
     const response = new Response(payload, {
       headers: {
         "Content-Type": "application/json",
@@ -142,6 +178,56 @@ async function fromRss(base) {
       image: attr(item, "enclosure", "url"),
     });
   }
+  return posts;
+}
+
+/* ---------------------------------------------------------------------------
+   Source C — Substack Notes (the reader feed, not a publication)
+   GET https://substack.com/api/v1/reader/feed/profile/{userId}?types[]=note
+
+   Notes are comments on the author's profile, not posts: they have a body and
+   no title. The list on the site wants a title and a subtitle, so the first
+   sentence-ish becomes the heading and the remainder the body — split on a
+   word boundary rather than mid-word.
+--------------------------------------------------------------------------- */
+const NOTE_TITLE_CHARS = 90;
+
+async function fromNotes(userId, handle) {
+  const url =
+    "https://substack.com/api/v1/reader/feed/profile/" +
+    encodeURIComponent(userId) +
+    "?types%5B%5D=note&limit=" +
+    MAX_POSTS;
+  const r = await fetchResilient(url, "application/json");
+  const data = await r.json();
+  const items = Array.isArray(data && data.items) ? data.items : [];
+
+  const posts = [];
+  for (const item of items) {
+    const note = item && item.comment;
+    if (!note || !note.body) continue;
+    const text = String(note.body).replace(/\s+/g, " ").trim();
+    if (!text) continue;
+
+    let title = text;
+    let subtitle = "";
+    if (text.length > NOTE_TITLE_CHARS) {
+      const cut = text.slice(0, NOTE_TITLE_CHARS).replace(/\s+\S*$/, "");
+      title = cut + "…";
+      subtitle = text.slice(cut.length).trim();
+    }
+
+    posts.push({
+      title,
+      subtitle,
+      link: "https://substack.com/@" + handle + "/note/c-" + note.id,
+      date: note.date || (item.context && item.context.timestamp) || "",
+      image: "",
+    });
+    if (posts.length >= MAX_POSTS) break;
+  }
+
+  if (!posts.length) throw new Error("notes: empty");
   return posts;
 }
 

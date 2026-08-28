@@ -54,7 +54,12 @@
         stays deployed as a rollback path but has no caller. ---- */
 const ITEMS = {
   book:           { name: "The Field Guide (Book)",                  INR: 39900, USD:  999 }, // ₹399 / $9.99
-  bundle:         { name: "Complete Investor Bundle",                INR: 49900, USD: 1299 }, // ₹499 / $12.99
+  bundle:         { name: "Field Guide — Complete Edition",           INR: 49900, USD: 1299 }, // ₹499 / $12.99
+  /* ^ NOT one of the BUNDLES defined below: this is the Field Guide plus its
+     own source dataset -- a deluxe edition of ONE product, delivered from
+     Drive (see EXTERNAL). Renamed from "Complete Investor Bundle" so it stops
+     colliding with the real multi-product bundles. The id stays "bundle"
+     because live orders and Razorpay notes already reference it. */
   ttl:            { name: "Triveni Turbine — Full Report Kit",       INR: 39900, USD: 1499 }, // ₹399 / $14.99
   checklist:      { name: "The Master Investment Checklist",         INR: 19900, USD:  799 }, // ₹199 / $7.99
   "checklist-ai": { name: "Master Investment Checklist + AI Skill",  INR: 39900, USD: 1499 }, // ₹399 / $14.99
@@ -91,10 +96,69 @@ const EXTERNAL = {
   bundle: "DOWNLOAD_URL_BUNDLE",
 };
 
+/* ---- BUNDLES -------------------------------------------------------------
+   Fixed SKUs, deliberately not a cart. A bundle is just a product id whose
+   DELIVERY fans out to several component ids — and each component is an
+   ordinary product that already has its own FILES entry. So a bundle needs no
+   new download machinery: the buyer gets one signed token per component, and
+   /download is handed a component id exactly like any other. A bundle token
+   therefore cannot be replayed to fetch something outside the bundle, because
+   no such token is ever minted.
+
+   Prices are DERIVED, never typed by hand: 10% off the sum of the parts,
+   floored to a round number. Flooring (not rounding) is what guarantees the
+   discount is always at least the 10% the upsell popup advertises — rounding
+   up would occasionally have made the site's own claim false. */
+const BUNDLES = {
+  "bundle-ttl-checklist":  { name: "Deep Dive + Checklist",           parts: ["ttl", "checklist"] },
+  "bundle-book-ttl":       { name: "Field Guide + Deep Dive",         parts: ["book", "ttl"] },
+  "bundle-book-checklist": { name: "Field Guide + Checklist",         parts: ["book", "checklist"] },
+  "bundle-complete":       { name: "The Complete Research Library",   parts: ["book", "ttl", "checklist"] },
+};
+
+for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
+  const sum = (cur) => bundle.parts.reduce((total, part) => total + ITEMS[part][cur], 0);
+  ITEMS[bundleId] = {
+    name: bundle.name,
+    // Down to a whole ten rupees, then a rupee off, so it reads like the rest
+    // of the price list (₹399, ₹199) rather than ₹718.
+    INR: Math.floor((sum("INR") * 0.9) / 1000) * 1000 - 100,
+    // Down to a whole dollar, then a cent off — the .99 ending used elsewhere.
+    USD: Math.floor((sum("USD") * 0.9) / 100) * 100 - 1,
+  };
+}
+
+/* The product ids a purchase actually delivers. Every non-bundle product
+   delivers exactly itself, which is why the rest of the worker can treat both
+   cases identically. */
+function componentsFor(id) {
+  return BUNDLES[id] ? BUNDLES[id].parts.slice() : [id];
+}
+
 /* True when we can hand this product to a buyer at all — used by /library to
-   decide whether minting a download link would just produce a 404. */
+   decide whether minting a download link would just produce a 404. A bundle
+   is deliverable only when every one of its parts is: half a bundle is a
+   support email, not a delivery. */
 function isDeliverable(env, id) {
-  return !!FILES[id] || !!(EXTERNAL[id] && env[EXTERNAL[id]]);
+  return componentsFor(id).every(
+    (part) => !!FILES[part] || !!(EXTERNAL[part] && env[EXTERNAL[part]])
+  );
+}
+
+/* One signed link per component, named so a receipt listing four of them is
+   still readable. Single-item products come back as a one-entry array, so
+   callers never branch on whether they are handling a bundle. */
+async function downloadsFor(env, id, baseUrl) {
+  const links = [];
+  for (const part of componentsFor(id)) {
+    const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, part);
+    links.push({
+      id: part,
+      name: (ITEMS[part] && ITEMS[part].name) || part,
+      url: new URL("/download?t=" + encodeURIComponent(token), baseUrl).toString(),
+    });
+  }
+  return links;
 }
 
 /* Content types for /download, keyed by the R2 object's extension. Serving a
@@ -341,8 +405,7 @@ async function handleVerify(request, env, ctx, cors, url) {
   });
   if (!result.order) return json({ ok: false, error: "Order not found" }, 404, cors);
 
-  const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, id);
-  const downloadUrl = new URL("/download?t=" + encodeURIComponent(token), url).toString();
+  const downloads = await downloadsFor(env, id, url);
 
   // Whichever of /verify or /webhook gets here FIRST sends the receipt; the
   // second call is a no-op that still returns the same 200 + url.
@@ -355,11 +418,13 @@ async function handleVerify(request, env, ctx, cors, url) {
     await maybeSendEmail(env, ctx, {
       to: result.order.email,
       subject: "Your purchase: " + item.name,
-      html: receiptEmailHtml(item.name, downloadUrl, libraryUrl),
+      html: receiptEmailHtml(item.name, downloads, libraryUrl),
     });
   }
 
-  return json({ ok: true, url: downloadUrl }, 200, cors);
+  // `url` stays the first link so nothing that predates bundles has to change;
+  // `downloads` is what a bundle-aware caller renders.
+  return json({ ok: true, url: downloads[0].url, downloads }, 200, cors);
 }
 
 /* Razorpay calls this one server-to-server, independent of the buyer's
@@ -413,13 +478,12 @@ async function handleWebhook(request, env, ctx, cors) {
 
   if (result.order && result.firstTime) {
     const item = ITEMS[result.order.product];
-    const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, result.order.product);
-    const downloadUrl = new URL("/download?t=" + encodeURIComponent(token), request.url).toString();
+    const downloads = await downloadsFor(env, result.order.product, request.url);
     const libraryUrl = new URL("/my-library", env.SITE_URL || request.url).toString();
     await maybeSendEmail(env, ctx, {
       to: result.order.email,
       subject: "Your purchase: " + (item ? item.name : result.order.product),
-      html: receiptEmailHtml(item ? item.name : result.order.product, downloadUrl, libraryUrl),
+      html: receiptEmailHtml(item ? item.name : result.order.product, downloads, libraryUrl),
     });
   }
 
@@ -506,8 +570,12 @@ async function handleLibraryGet(env, cors, url) {
       // entirely rather than hand back a link that 404s at /download; the
       // frontend's mailto fallback then kicks in.
       if (isDeliverable(env, o.product)) {
-        const dlToken = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, o.product);
-        entry.downloadUrl = new URL("/download?t=" + encodeURIComponent(dlToken), url).toString();
+        const links = await downloadsFor(env, o.product, url);
+        // downloadUrl remains the single primary link every existing caller
+        // (library.html, the tests) already reads; downloads carries the rest
+        // of a bundle's files alongside it.
+        entry.downloadUrl = links[0].url;
+        entry.downloads = links;
       }
       return entry;
     })
@@ -739,18 +807,36 @@ export function notifyEmailHtml() {
   );
 }
 
-export function receiptEmailHtml(itemName, downloadUrl, libraryUrl) {
+/* `downloads` is the array from downloadsFor(): one entry per file the order
+   delivers. A single-item purchase gets the same one-button email it always
+   got; a bundle gets one clearly labelled button per component, because a
+   bundle receipt with a single link is exactly the "I paid and never got the
+   rest" support thread this worker exists to prevent. A bare URL string is
+   still accepted so any older caller keeps working. */
+export function receiptEmailHtml(itemName, downloads, libraryUrl) {
   // itemName is developer-controlled today (it comes from the ITEMS table
   // above, keyed by a product slug the server itself chose at /checkout
   // time) -- but it's escaped anyway on the assumption that a future task
   // could source item names from somewhere less trusted (e.g. an admin form
   // or a dynamic catalog), and escaping now costs nothing.
   const safeName = escapeHtml(itemName);
+  const links = typeof downloads === "string" ? [{ name: itemName, url: downloads }] : downloads || [];
+
+  const body =
+    links.length > 1
+      ? '<p style="margin: 0;">This confirms your purchase of <strong>' + safeName +
+        "</strong> — " + links.length + " files, each with its own link below.</p>" +
+        links.map((l) => emailButton("Download " + escapeHtml(l.name), l.url)).join("")
+      : '<p style="margin: 0;">This confirms your purchase of <strong>' + safeName +
+        "</strong>. Your download is ready below.</p>" +
+        emailButton("Download your file", links.length ? links[0].url : libraryUrl);
+
   return emailShell(
     '<h1 style="margin: 0 0 12px 0; font-family: ' + EMAIL_FONT + '; font-size: 22px; color: ' + EMAIL_INK + ';">Thanks for your order</h1>' +
-    '<p style="margin: 0;">This confirms your purchase of <strong>' + safeName + "</strong>. Your download is ready below.</p>" +
-    emailButton("Download your file", downloadUrl) +
-    '<p style="margin: 0; font-size: 13px; color: ' + EMAIL_MUTED + ';">This is your order confirmation — keep it for your records. Lost this link later? Recover it any time at <a href="' + libraryUrl + '" style="color: ' + EMAIL_INK + ';">your purchase library</a>.</p>'
+    body +
+    '<p style="margin: 0; font-size: 13px; color: ' + EMAIL_MUTED + ';">This is your order confirmation — keep it for your records. Lost ' +
+    (links.length > 1 ? "these links" : "this link") +
+    ' later? Recover ' + (links.length > 1 ? "them" : "it") + ' any time at <a href="' + libraryUrl + '" style="color: ' + EMAIL_INK + ';">your purchase library</a>.</p>'
   );
 }
 

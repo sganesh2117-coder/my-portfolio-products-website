@@ -459,7 +459,20 @@ h1, h2, h3, .display {
   padding: var(--space-4);
   overflow: hidden;
 }
-.feature img { filter: drop-shadow(0 30px 60px rgba(0,0,0,0.55)); transition: transform 0.5s var(--ease-out); }
+/* The covers here are the same generated 4:5 WebPs the Products grid uses, so
+   they arrive with real intrinsic dimensions (1000x1250) and must be told to
+   fit their column. The radius and hairline keep the cover's own near-black
+   ground from reading as a hole in the panel's gradient. */
+.feature img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--hairline-soft);
+  filter: drop-shadow(0 30px 60px rgba(0,0,0,0.55));
+  transition: transform 0.5s var(--ease-out);
+}
 .feature:hover img { transform: translateY(-8px) rotate(-1deg); }
 .feature h2 { font-size: var(--size-h2); margin: 0.75rem 0 1rem; }
 .feature p { color: var(--muted); max-width: 30rem; }
@@ -972,7 +985,12 @@ body.gl-active .hero-gl { display: block; }
   .hero-gl { display: none !important; }
   .gl-head { visibility: visible !important; }
   .deck-carousel { scroll-behavior: auto; }
+  /* The dimmed/scaled inactive slides are decoration, not information — with
+     the transition suppressed above they would still snap between states on
+     every advance, so flatten them out entirely instead. */
+  .deck-slide { opacity: 1; transform: none; }
   .deck-slidein { transition: none; }
+  .co-upsell-card { transition: none; }
 }
 
 /* ---------- Corner slide-in lead magnet (site-wide, JS-injected) ----------
@@ -1386,6 +1404,13 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 }
 .shop-card-foot .price-tag { font-size: 1.4rem; }
 
+/* ---- bundle card: no cover image (a bundle has several), and the button
+       inside it is the buy trigger, so the card itself is not a link ---- */
+.shop-card--bundle { border-color: rgba(var(--accent-rgb), 0.28); }
+.shop-card--bundle:hover { border-color: rgba(var(--accent-rgb), 0.55); }
+.shop-card--bundle .badge { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.5); background: var(--accent-soft); }
+.shop-card--bundle .shop-card-foot .btn { flex: 0 0 auto; }
+
 /* ---- "coming soon" card: no link, a small inline email capture ---- */
 .shop-card--soon { cursor: default; }
 .notify-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.25rem; }
@@ -1421,32 +1446,51 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
    and scroll handling. Same call already made for .shop-card
    (products.html) and the YouTube page's .yt-card.
    ============================================================ */
+/* Sized in vw, never %, because .deck-carousel's own padding-inline below is
+   derived FROM this width — a percentage basis would resolve against the
+   content box the padding just shrank, and the two would chase each other. */
 .deck-carousel-wrap {
   position: relative;
-  max-width: 26rem;
+  max-width: 58rem;
   margin: 0 auto;
+  --slide-w: min(21rem, 74vw);
 }
 
+/* No border, no panel background, no rounded box around the strip: the frame
+   is what made this read as a widget dropped onto the page rather than part
+   of it. Each slide carries its own framing instead, and the neighbours stay
+   visible either side of the active one so the strip looks draggable. */
 .deck-carousel {
+  position: relative;
   display: flex;
+  gap: 1rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
-  border-radius: 16px;
-  border: 1px solid var(--hairline);
-  background: var(--bg-raise);
+  padding: 0.5rem max(0.5rem, calc((100% - var(--slide-w)) / 2)) 0.75rem;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
 .deck-carousel::-webkit-scrollbar { display: none; }
 .deck-carousel:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .deck-slide {
-  flex: 0 0 100%;
-  scroll-snap-align: start;
+  flex: 0 0 var(--slide-w);
+  scroll-snap-align: center;
   scroll-snap-stop: always;
   aspect-ratio: 4 / 5;
+  border-radius: 16px;
+  border: 1px solid var(--hairline);
+  background: var(--bg-raise);
+  overflow: hidden;
+  /* Scaling does not move a slide's centre, so centre-snapping is unaffected
+     by this — the snap position stays exactly where the layout put it. */
+  opacity: 0.34;
+  transform: scale(0.93);
+  transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out);
 }
+.deck-slide.is-active { opacity: 1; transform: scale(1); }
 .deck-slide img { width: 100%; height: 100%; display: block; object-fit: cover; }
 
 .deck-nav {
@@ -1553,12 +1597,51 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 .co-fine { margin-top: 0.5rem; font-size: 0.78rem; line-height: 1.5; color: var(--muted); }
 .co-fine a { color: var(--muted); text-decoration: underline; }
 
+/* ---- Bundle upsell step (shown before the email form) ---- */
+.co-upsells { display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 1.1rem; }
+.co-upsell-card {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s var(--ease-out);
+}
+.co-upsell-card:hover,
+.co-upsell-card:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-2px);
+  outline: none;
+}
+.co-upsell-name { font-weight: 600; font-size: 0.98rem; }
+.co-upsell-adds { font-size: 0.8rem; color: var(--muted); }
+.co-upsell-price { display: flex; align-items: baseline; gap: 0.5rem; margin-top: 0.15rem; }
+.co-upsell-price s { color: var(--faint); font-size: 0.85rem; }
+.co-upsell-price b { font-size: 1.05rem; }
+.co-upsell-price em {
+  font-style: normal;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.co-skip { width: 100%; justify-content: center; }
+
 .co-tick {
   width: 2.5rem; height: 2.5rem; display: grid; place-items: center;
   margin-bottom: 0.75rem; border-radius: 50%;
   background: var(--accent-soft); color: var(--accent); font-size: 1.3rem;
 }
 .co-download { width: 100%; justify-content: center; }
+/* A bundle renders one button per file, stacked. */
+.co-download + .co-download { margin-top: 0.6rem; }
 .co-sent { margin-top: 1rem; font-size: 0.88rem; line-height: 1.6; color: var(--muted); }
 .co-sent b { color: var(--ink); }
 .co-sent a { color: var(--accent); }

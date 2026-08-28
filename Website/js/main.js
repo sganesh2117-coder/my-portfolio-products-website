@@ -8,6 +8,11 @@ const CONFIG = {
 
   // Social links (paste full URLs, starting with https://)
   substackUrl:      "https://sganesh17.substack.com",
+  // The Blog page's three toggle buttons link here when each tab is active.
+  // Their post lists come from the blog worker (?pub=main|listings|notes) —
+  // these URLs are only for the "Subscribe" / "Read on Substack" buttons.
+  substackListingsUrl: "https://listingstracker.substack.com",
+  substackNotesUrl:    "https://substack.com/@sganesh17/notes",
   linkedinUrl:      "https://www.linkedin.com/in/ganesh-s-79b0262a4",
   youtubeUrl:       "https://www.youtube.com/@ganesh_s",
   patreonUrl:       "https://www.patreon.com/c/ganesh_s/shop",
@@ -105,7 +110,7 @@ const PRODUCTS = [
     title:        "Triveni Turbine — Dossier Preview",
     blurb:        "Three of the fourteen lead findings from the full dossier, given away in full. It reaches no verdict — it shows you how the work is done.",
     priceDisplay: "Free",
-    image:        "assets/promo-ttl/1.webp",
+    image:        "assets/covers/ttl-preview-3d.webp",
     url:          "ttl.html#preview",
     cta:          "Read the preview"
   },
@@ -262,6 +267,80 @@ function wireLeadCapture(opts) {
 }
 
 /* ============================================================
+   ⭐ BUNDLES — must mirror the BUNDLES table in
+   Payment System/shop-worker.js. The worker is the authority on
+   what is actually charged; these numbers exist only to show the
+   offer before the buyer commits, so if you change a price there,
+   change it here too or the popup will advertise a figure Razorpay
+   then contradicts.
+
+   `price`/`list` are in the smallest unit (paise, cents) for the
+   same reason the worker uses them: no floating-point rupees.
+   ============================================================ */
+const BUNDLES = [
+  {
+    id:    "bundle-ttl-checklist",
+    name:  "Deep Dive + Checklist",
+    parts: ["ttl", "checklist"],
+    price: { INR: 52900, USD: 1999 },
+    list:  { INR: 59800, USD: 2298 }
+  },
+  {
+    id:    "bundle-book-ttl",
+    name:  "Field Guide + Deep Dive",
+    parts: ["book", "ttl"],
+    price: { INR: 70900, USD: 2199 },
+    list:  { INR: 79800, USD: 2498 }
+  },
+  {
+    id:    "bundle-book-checklist",
+    name:  "Field Guide + Checklist",
+    parts: ["book", "checklist"],
+    price: { INR: 52900, USD: 1599 },
+    list:  { INR: 59800, USD: 1798 }
+  },
+  {
+    id:    "bundle-complete",
+    name:  "The Complete Research Library",
+    parts: ["book", "ttl", "checklist"],
+    price: { INR: 88900, USD: 2899 },
+    list:  { INR: 99700, USD: 3297 }
+  }
+];
+
+/* Display names for the bundle parts. Kept separate from PRODUCTS above
+   because "book" is the worker's id for the Field Guide while the catalog
+   card calls it "field-guide" — the popup has to speak the worker's ids. */
+const BUNDLE_PART_NAMES = {
+  book:            "The Power Sector Field Guide",
+  ttl:             "Triveni Turbine — Full Report Kit",
+  checklist:       "The Master Investment Checklist",
+  "checklist-ai":  "The Master Investment Checklist + AI Skill"
+};
+
+function currentCurrency() {
+  return document.body.getAttribute("data-currency") ||
+         localStorage.getItem("preferredCurrency") ||
+         "INR";
+}
+
+function formatMoney(currency, minor) {
+  if (currency === "USD") return "$" + (minor / 100).toFixed(2);
+  return "₹" + Math.round(minor / 100).toLocaleString("en-IN");
+}
+
+/* Bundles that contain `productId`, cheapest first, so the popup leads with
+   the smallest step up from what the visitor already chose rather than the
+   biggest number. */
+function bundlesContaining(productId) {
+  return BUNDLES.filter(function (b) {
+    return b.parts.indexOf(productId) > -1;
+  }).sort(function (a, b) {
+    return a.parts.length - b.parts.length;
+  });
+}
+
+/* ============================================================
    PAID CHECKOUT — one delegated modal for every paid product on
    the site. Any element with data-buy="<product-id>" opens it;
    pages need no script of their own.
@@ -282,8 +361,14 @@ function wireLeadCapture(opts) {
    longer costs the buyer their purchase.
    ============================================================ */
 function initPaidCheckout() {
-  var triggers = document.querySelectorAll("[data-buy]");
-  if (!triggers.length) return;
+  /* Deliberately NOT gated on document.querySelectorAll("[data-buy]").length
+     here. This runs at DOMContentLoaded, and on products.html the bundle
+     cards -- the only [data-buy] triggers on that page -- are rendered by the
+     catalog module, whose own DOMContentLoaded handler is registered further
+     down this file and therefore runs LATER. Bailing early on an empty NodeList
+     meant every "Buy the bundle" button on the Products page was dead. Both
+     listeners below are delegated on document, so attaching them unconditionally
+     costs nothing on a page with no paid products. */
 
   var api = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
   var GENERIC_ERROR = "Something went wrong — please try again in a moment.";
@@ -320,29 +405,13 @@ function initPaidCheckout() {
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
 
-  function build(product, name) {
+  function build() {
     overlay = document.createElement("div");
     overlay.className = "co-overlay";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     overlay.setAttribute("aria-label", "Checkout");
-    overlay.innerHTML =
-      '<div class="co-card">' +
-        '<button type="button" class="co-close" aria-label="Close">&times;</button>' +
-        '<p class="micro-label micro-label--accent">You\'re buying</p>' +
-        '<h3 class="co-title">' + name + '</h3>' +
-        '<form class="co-form" novalidate>' +
-          '<label class="co-label" for="coEmail">Email — your download link is sent here</label>' +
-          '<input class="co-input" id="coEmail" type="email" autocomplete="email" required placeholder="you@email.com">' +
-          '<label class="co-label" for="coPhone">Phone</label>' +
-          '<input class="co-input" id="coPhone" type="tel" autocomplete="tel" required placeholder="10-digit mobile">' +
-          '<button class="btn btn--solid co-submit" type="submit">Continue to payment →</button>' +
-          '<p class="co-status" aria-live="polite"></p>' +
-          '<p class="co-fine">We email the download link so you never lose it. ' +
-            'No marketing without your say-so — see the ' +
-            '<a href="policies.html">privacy policy</a>.</p>' +
-        '</form>' +
-      '</div>';
+    overlay.innerHTML = '<div class="co-card"></div>';
 
     document.body.appendChild(overlay);
     document.body.style.overflow = "hidden";
@@ -355,15 +424,103 @@ function initPaidCheckout() {
     void overlay.offsetHeight;
     overlay.classList.add("is-open");
 
-    overlay.querySelector(".co-close").addEventListener("click", close);
     overlay.addEventListener("mousedown", function (e) {
       if (e.target === overlay) close();
     });
-    overlay.querySelector("#coEmail").focus();
     return overlay;
   }
 
-  function succeed(card, url, email) {
+  /* Every step of the modal re-renders .co-card wholesale, so the close
+     button has to be re-bound each time rather than once at build. */
+  function wireClose(card) {
+    var btn = card.querySelector(".co-close");
+    if (btn) btn.addEventListener("click", close);
+  }
+
+  function escape(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+  }
+
+  /* ---- Step 1 (paid singles only): the bundle offer ---------------------
+     Shown BEFORE the email form, not after payment, because the point is to
+     change what gets bought — one order, one receipt, one set of files. The
+     visitor can always decline and continue with what they clicked. */
+  function renderUpsell(card, product, name, offers) {
+    var cur = currentCurrency();
+    var cards = offers.map(function (b) {
+      var adds = b.parts.filter(function (p) { return p !== product; })
+                        .map(function (p) { return BUNDLE_PART_NAMES[p] || p; });
+      var saving = b.list[cur] - b.price[cur];
+      return '<button type="button" class="co-upsell-card" data-bundle="' + b.id + '">' +
+        '<span class="co-upsell-name">' + escape(b.name) + '</span>' +
+        '<span class="co-upsell-adds">Adds ' + escape(adds.join(" + ")) + '</span>' +
+        '<span class="co-upsell-price">' +
+          '<s>' + formatMoney(cur, b.list[cur]) + '</s> ' +
+          '<b>' + formatMoney(cur, b.price[cur]) + '</b>' +
+          '<em>save ' + formatMoney(cur, saving) + '</em>' +
+        '</span>' +
+      '</button>';
+    }).join("");
+
+    card.innerHTML =
+      '<button type="button" class="co-close" aria-label="Close">&times;</button>' +
+      '<p class="micro-label micro-label--accent">Before you pay</p>' +
+      '<h3 class="co-title">Take more of it, for at least 10% less</h3>' +
+      '<p class="co-fine" style="margin: -0.6rem 0 1.1rem;">You picked <b>' + escape(name) +
+        '</b>. These include it — one payment, one receipt, every file.</p>' +
+      '<div class="co-upsells">' + cards + '</div>' +
+      '<button type="button" class="btn co-skip">No thanks — just ' + escape(name) + ' <span class="arrow">→</span></button>';
+
+    wireClose(card);
+    card.querySelectorAll(".co-upsell-card").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var picked = offers.filter(function (b) { return b.id === el.getAttribute("data-bundle"); })[0];
+        renderForm(card, picked.id, picked.name);
+      });
+    });
+    card.querySelector(".co-skip").addEventListener("click", function () {
+      renderForm(card, product, name);
+    });
+    card.querySelector(".co-upsell-card, .co-skip").focus();
+  }
+
+  function renderForm(card, product, name) {
+    card.innerHTML =
+      '<button type="button" class="co-close" aria-label="Close">&times;</button>' +
+      '<p class="micro-label micro-label--accent">You\'re buying</p>' +
+      '<h3 class="co-title">' + escape(name) + '</h3>' +
+      '<form class="co-form" novalidate>' +
+        '<label class="co-label" for="coEmail">Email — your download link is sent here</label>' +
+        '<input class="co-input" id="coEmail" type="email" autocomplete="email" required placeholder="you@email.com">' +
+        '<label class="co-label" for="coPhone">Phone</label>' +
+        '<input class="co-input" id="coPhone" type="tel" autocomplete="tel" required placeholder="10-digit mobile">' +
+        '<button class="btn btn--solid co-submit" type="submit">Continue to payment →</button>' +
+        '<p class="co-status" aria-live="polite"></p>' +
+        '<p class="co-fine">We email the download link so you never lose it. ' +
+          'No marketing without your say-so — see the ' +
+          '<a href="policies.html">privacy policy</a>.</p>' +
+      '</form>';
+    wireClose(card);
+    card.querySelector("#coEmail").focus();
+    wireSubmit(card, product, name);
+  }
+
+  /* `out` is the /verify response. A bundle comes back with a `downloads`
+     array — every file gets its own visible button, because a bundle buyer
+     who is shown one link will assume that is all they bought. */
+  function succeed(card, out, email) {
+    var links = (out && out.downloads && out.downloads.length)
+      ? out.downloads
+      : [{ name: "your file", url: out.url }];
+
+    var buttons = links.length > 1
+      ? links.map(function (l) {
+          return '<a class="btn btn--solid co-download" href="' + l.url + '">Download ' +
+                 escape(l.name) + ' →</a>';
+        }).join("")
+      : '<a class="btn btn--solid co-download" href="' + links[0].url + '">Download now →</a>';
+
     card.innerHTML =
       '<button type="button" class="co-close" aria-label="Close">&times;</button>' +
       '<div class="co-tick">✓</div>' +
@@ -371,15 +528,26 @@ function initPaidCheckout() {
       // A visible link, never an automatic redirect on its own: if the
       // download is blocked or the tab is slow, the buyer still has
       // something to click. Same rule as the old #okDownload modal.
-      '<a class="btn btn--solid co-download" href="' + url + '">Download now →</a>' +
-      '<p class="co-sent">We\'ve also emailed this link to <b>' + email + '</b> — ' +
+      buttons +
+      '<p class="co-sent">We\'ve also emailed ' + (links.length > 1 ? "these links" : "this link") +
+        ' to <b>' + escape(email) + '</b> — ' +
         'and you can re-download any time from <a href="my-library">your library</a>.</p>';
-    card.querySelector(".co-close").addEventListener("click", close);
+    wireClose(card);
     card.querySelector(".co-download").focus();
   }
 
   function start(product, name) {
-    var card = build(product, name).querySelector(".co-card");
+    var card = build().querySelector(".co-card");
+    /* Offer bundles only for a product that is actually IN one. Clicking a
+       bundle CTA directly, or buying something with no bundle (the AI tier,
+       the legacy Drive bundle), goes straight to the form — an upsell that
+       offers you what you already chose is just an extra click. */
+    var offers = bundlesContaining(product);
+    if (offers.length) renderUpsell(card, product, name, offers);
+    else renderForm(card, product, name);
+  }
+
+  function wireSubmit(card, product, name) {
     var form = card.querySelector(".co-form");
     var emailEl = card.querySelector("#coEmail");
     var phoneEl = card.querySelector("#coPhone");
@@ -453,7 +621,7 @@ function initPaidCheckout() {
               })
                 .then(function (r) { return r.json(); })
                 .then(function (out) {
-                  if (out && out.ok && out.url) return succeed(card, out.url, email);
+                  if (out && out.ok && out.url) return succeed(card, out, email);
                   /* The money is taken at this point, so never show a bare
                      failure. The webhook will still deliver by email; give
                      them the payment id so support can trace it instantly. */
@@ -508,27 +676,166 @@ function initPaidCheckout() {
 function wireDeckCarousel(wrap) {
   var carousel = wrap.querySelector(".deck-carousel");
   if (!carousel) return;
-  var slides = Array.prototype.slice.call(carousel.querySelectorAll(".deck-slide"));
+  var real = Array.prototype.slice.call(carousel.querySelectorAll(".deck-slide"));
+  if (!real.length) return;
+
   var dots = Array.prototype.slice.call(wrap.querySelectorAll(".deck-dot"));
   var prevBtn = wrap.querySelector(".deck-nav--prev");
   var nextBtn = wrap.querySelector(".deck-nav--next");
-  var current = 0;
-  if (!slides.length) return;
+  var N = real.length;
+  var loop = N > 1;          // one slide has nothing to loop through
+  var cells = real;          // every slide in DOM order, clones included
+  var current = 0;           // index into `real`, never into `cells`
 
-  function setActive(index) {
-    current = index;
+  /* Clone the last slide before the first and the first after the last. A
+     wrap-around then IS an ordinary one-slide scroll — we let it animate onto
+     the clone and silently teleport to the identical real slide once it
+     settles. Without the clones, going past the end means cutting backwards
+     across the entire strip, which reads as a glitch rather than a loop. */
+  if (loop) {
+    var head = real[N - 1].cloneNode(true);
+    var tail = real[0].cloneNode(true);
+    [head, tail].forEach(function (clone) {
+      clone.classList.add("is-clone");
+      clone.setAttribute("aria-hidden", "true");
+      clone.removeAttribute("id");
+      // A clone must never become a second tab stop or a duplicate
+      // announcement; the dots are the accessible control for this strip.
+      Array.prototype.forEach.call(
+        clone.querySelectorAll("a, button, input, [tabindex]"),
+        function (el) { el.setAttribute("tabindex", "-1"); }
+      );
+    });
+    carousel.insertBefore(head, real[0]);
+    carousel.appendChild(tail);
+    cells = [head].concat(real, [tail]);
+  }
+
+  /* real index -> index in `cells` */
+  function cellOf(i) { return loop ? i + 1 : i; }
+
+  var motionQuery = window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+  function smoothOk() { return !(motionQuery && motionQuery.matches); }
+
+  /* Measured from live rects rather than offsetLeft: offsetLeft depends on
+     which ancestor happens to be the offsetParent and on how the browser
+     accounts for the container's own padding in its scrollable area, and this
+     strip has a large computed padding-inline. Rects have neither problem,
+     and they stay correct when read mid-animation. */
+  function scrollToCell(index, smooth) {
+    var el = cells[index];
+    if (!el) return;
+    var box = carousel.getBoundingClientRect();
+    var slide = el.getBoundingClientRect();
+    var delta = (slide.left + slide.width / 2) - (box.left + box.width / 2);
+    var left = carousel.scrollLeft + delta;
+
+    if (smooth && smoothOk()) {
+      if (Math.abs(delta) < 1) return;
+      carousel.scrollTo({ left: left, behavior: "smooth" });
+      return;
+    }
+    /* Deliberately NOT scrollTo({behavior:"auto"}): "auto" means "use whatever
+       CSS scroll-behavior says", and CSS here says smooth — which would
+       animate the one movement that has to be invisible, the teleport off a
+       clone. Suppressing the declared behaviour for the duration of the jump
+       is the only way to get a genuinely instant one. */
+    var previous = carousel.style.scrollBehavior;
+    carousel.style.scrollBehavior = "auto";
+    carousel.scrollLeft = left;
+    carousel.style.scrollBehavior = previous;
+  }
+
+  function paint(cellIndex, realIndex) {
+    current = realIndex;
+    cells.forEach(function (el, i) { el.classList.toggle("is-active", i === cellIndex); });
     dots.forEach(function (dot, i) {
-      dot.classList.toggle("is-on", i === index);
-      dot.setAttribute("aria-selected", i === index ? "true" : "false");
+      dot.classList.toggle("is-on", i === realIndex);
+      dot.setAttribute("aria-selected", i === realIndex ? "true" : "false");
     });
   }
 
-  function goTo(index) {
-    if (index < 0) index = 0;
-    if (index > slides.length - 1) index = slides.length - 1;
-    setActive(index);
-    slides[index].scrollIntoView({ behavior: "auto", inline: "start", block: "nearest" });
+  function goTo(i) {
+    if (!loop) {
+      i = Math.max(0, Math.min(N - 1, i));
+      paint(i, i);
+      scrollToCell(i, true);
+      return;
+    }
+    // Past either end: animate onto the neighbouring clone, but light up the
+    // real slide it stands in for straight away, so the dots never lag.
+    if (i > N - 1) { wrapOnto(cells.length - 1, 0);     return; }
+    if (i < 0)     { wrapOnto(0, N - 1);                return; }
+    paint(cellOf(i), i);
+    scrollToCell(cellOf(i), true);
   }
+
+  /* Slide onto `cloneCell`, then swap to the identical real slide once the
+     movement stops. onSettle below normally does that swap; the timer is a
+     fallback for the case where scroll events are throttled or coalesced
+     away, because a missed swap here is the one failure that strands the
+     strip on a dead-end clone. It re-checks position first, so if the settle
+     already ran — or the visitor has scrolled somewhere else since — it does
+     nothing. */
+  function wrapOnto(cloneCell, landReal) {
+    paint(cloneCell, landReal);
+    scrollToCell(cloneCell, true);
+    clearTimeout(wrapFallback);
+    wrapFallback = setTimeout(function () {
+      if (nearestCell() !== cloneCell) return;
+      paint(cellOf(landReal), landReal);
+      scrollToCell(cellOf(landReal), false);
+    }, 700);
+  }
+
+  /* Whichever slide is closest to the middle of the viewport right now. */
+  function nearestCell() {
+    var box = carousel.getBoundingClientRect();
+    var mid = box.left + box.width / 2;
+    var best = 0;
+    var bestDist = Infinity;
+    cells.forEach(function (el, i) {
+      var r = el.getBoundingClientRect();
+      var d = Math.abs(r.left + r.width / 2 - mid);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    return best;
+  }
+
+  /* Runs once scrolling has stopped, however it was started — button, dot,
+     arrow key, trackpad or thumb. This is also where the teleport off a clone
+     happens, which is why a hand-swipe past the last slide loops just as
+     cleanly as a button press does. */
+  var settleTimer = null;
+  var wrapFallback = null;
+
+  /* Deliberately idempotent, and safe to run at any resting position: the
+     teleport it performs lands on a real slide, so the scroll event that
+     teleport itself provokes re-enters here, finds a real slide, and simply
+     repaints the same state. No re-entrancy guard needed, and therefore no
+     guard flag that could get stuck set and silence every later settle. */
+  function onSettle() {
+    clearTimeout(wrapFallback);
+    var cell = nearestCell();
+    if (loop && cell === 0) {
+      paint(cellOf(N - 1), N - 1);
+      scrollToCell(cellOf(N - 1), false);
+      return;
+    }
+    if (loop && cell === cells.length - 1) {
+      paint(cellOf(0), 0);
+      scrollToCell(cellOf(0), false);
+      return;
+    }
+    paint(cell, loop ? cell - 1 : cell);
+  }
+
+  carousel.addEventListener("scroll", function () {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(onSettle, 130);
+  }, { passive: true });
 
   if (prevBtn) prevBtn.addEventListener("click", function () { goTo(current - 1); });
   if (nextBtn) nextBtn.addEventListener("click", function () { goTo(current + 1); });
@@ -540,20 +847,23 @@ function wireDeckCarousel(wrap) {
     if (e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1); }
   });
 
-  // Keep the dots honest when the visitor swipes or scrolls by hand.
-  if ("IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          var i = slides.indexOf(entry.target);
-          if (i > -1) setActive(i);
-        }
-      });
-    }, { root: carousel, threshold: 0.6 });
-    slides.forEach(function (s) { io.observe(s); });
-  }
+  // Re-centre after a resize, otherwise the strip is left mid-slide.
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      scrollToCell(cellOf(current), false);
+    }, 150);
+  });
 
-  setActive(0);
+  function home() {
+    paint(cellOf(0), 0);
+    scrollToCell(cellOf(0), false);
+  }
+  home();
+  // Fonts and images can still shift layout after DOMContentLoaded; landing
+  // half a slide off on first paint is the most visible way this can fail.
+  window.addEventListener("load", home);
 }
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -761,25 +1071,72 @@ document.addEventListener("DOMContentLoaded", function () {
       return; // home page keeps its built-in Substack link
     }
 
-    fetch(workerUrl)
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        if (!data || !data.ok || !data.posts || !data.posts.length) throw new Error("empty");
-        var free = data.posts.filter(function (post) { return !isPaid(post); });
-        if (blogList) {
-          blogList.innerHTML = "";
-          if (!free.length) { substackFallback(blogList); return; }
-          free.forEach(function (post) { blogList.appendChild(postCard(post)); });
-        }
-        if (homePosts) {
-          homePosts.innerHTML = "";
-          free.slice(0, 3).forEach(function (post) { homePosts.appendChild(postCard(post)); });
-        }
-      })
-      .catch(function () {
-        if (blogList) substackFallback(blogList);
-        // home page keeps its built-in Substack link on failure
+    /* Which Substack each toggle button reads from, and where its own
+       "Subscribe" button should point. Keys match data-pub in blog.html and
+       the PUBLICATIONS table in Payment System/blog-worker.js. */
+    var PUB_LINKS = {
+      main:     CONFIG.substackUrl,
+      listings: CONFIG.substackListingsUrl,
+      notes:    CONFIG.substackNotesUrl
+    };
+    var toggle = document.querySelector(".pub-toggle");
+    var subscribeBtn = document.querySelector("[data-pub-subscribe]");
+    var cache = {};          // pub -> posts, so re-toggling costs no request
+    var activePub = "main";
+    var requestId = 0;       // guards against a slow tab landing after a fast one
+
+    function render(pub, posts) {
+      // The paid-post filter only makes sense for the publication those
+      // previews are actually published on.
+      var list = pub === "main" ? posts.filter(function (p) { return !isPaid(p); }) : posts;
+      if (blogList) {
+        blogList.innerHTML = "";
+        if (!list.length) { substackFallback(blogList); return; }
+        list.forEach(function (post) { blogList.appendChild(postCard(post)); });
+      }
+      if (homePosts) {
+        homePosts.innerHTML = "";
+        list.slice(0, 3).forEach(function (post) { homePosts.appendChild(postCard(post)); });
+      }
+    }
+
+    function load(pub) {
+      activePub = pub;
+      if (subscribeBtn && PUB_LINKS[pub]) subscribeBtn.href = PUB_LINKS[pub];
+      if (cache[pub]) { render(pub, cache[pub]); return; }
+
+      if (blogList) blogList.innerHTML = '<p class="text-muted">Loading posts…</p>';
+      var ticket = ++requestId;
+
+      fetch(workerUrl + (pub === "main" ? "" : "?pub=" + encodeURIComponent(pub)))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (ticket !== requestId) return;   // a newer toggle already won
+          if (!data || !data.ok || !data.posts || !data.posts.length) throw new Error("empty");
+          cache[pub] = data.posts;
+          render(pub, data.posts);
+        })
+        .catch(function () {
+          if (ticket !== requestId) return;
+          if (blogList) substackFallback(blogList);
+          // home page keeps its built-in Substack link on failure
+        });
+    }
+
+    if (toggle) {
+      toggle.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-pub]");
+        if (!btn) return;
+        var pub = btn.getAttribute("data-pub");
+        if (pub === activePub) return;
+        toggle.querySelectorAll("[data-pub]").forEach(function (b) {
+          b.classList.toggle("is-on", b === btn);
+        });
+        load(pub);
       });
+    }
+
+    load("main");
   });
 
   /* ============================================================
@@ -835,6 +1192,10 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       // Let the checkout know which currency the buyer is looking at.
       document.body.setAttribute("data-currency", currency);
+      // Bundle prices are local constants (see BUNDLES near the top), not
+      // [data-price] nodes the loop above can reach, so they are repainted by
+      // their own listener on this event.
+      document.dispatchEvent(new Event("shop:currency"));
     }
 
     toggles.forEach(function (t) {
@@ -1091,6 +1452,41 @@ document.addEventListener("DOMContentLoaded", function () {
       return a;
     }
 
+    /* The bundle strip below the catalog. Rendered once — the price/scope
+       filter chips deliberately do not touch it, because a bundle spans
+       several scopes and hiding it under "Sector-wide" would just make it
+       disappear for no reason the visitor can see.
+
+       Unlike a product card this is NOT a link: the whole card is the buy
+       trigger, so it carries data-buy and goes straight into the checkout
+       modal (which skips its own upsell step for a product already in a
+       bundle — see start() in initPaidCheckout). */
+    function renderBundles() {
+      var host = document.getElementById("bundle-grid");
+      if (!host) return;
+      var cur = currentCurrency();
+      host.innerHTML = "";
+      BUNDLES.forEach(function (b) {
+        var card = document.createElement("div");
+        card.className = "shop-card shop-card--bundle";
+        card.innerHTML =
+          '<div class="shop-card-body">' +
+            '<span class="badge">Save ' + formatMoney(cur, b.list[cur] - b.price[cur]) + '</span>' +
+            '<h3>' + b.name + '</h3>' +
+            '<p>' + b.parts.map(function (p) { return BUNDLE_PART_NAMES[p] || p; }).join(" · ") + '</p>' +
+            '<div class="shop-card-foot">' +
+              '<span class="price-tag">' +
+                '<span class="strike">' + formatMoney(cur, b.list[cur]) + '</span>' +
+                formatMoney(cur, b.price[cur]) +
+              '</span>' +
+              '<button type="button" class="btn btn--solid" data-buy="' + b.id + '" ' +
+                'data-buy-name="' + b.name + '">Buy the bundle <span class="arrow">→</span></button>' +
+            '</div>' +
+          '</div>';
+        host.appendChild(card);
+      });
+    }
+
     function render() {
       grid.innerHTML = "";
       var visible = PRODUCTS.filter(function (p) {
@@ -1129,6 +1525,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     render();
+    renderBundles();
+    // The currency toggle repaints [data-price] nodes, but bundle prices are
+    // local constants rather than worker-priced [data-price] elements, so
+    // they need their own repaint on the same signal.
+    document.addEventListener("shop:currency", renderBundles);
   });
 
   /* ============================================================
@@ -1200,7 +1601,7 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "22 chapters that map the entire power value chain." },
     { title: "Pricing — Field Guide & Bundle", type: "section", url: "field-guide.html#pricing",
       keywords: "pricing price book bundle 399 499 tiers",
-      snippet: "Choose your edition — the Field Guide or the Complete Investor Bundle." },
+      snippet: "Choose your edition — the Field Guide or its Complete Edition." },
     { title: "Terms & Conditions", type: "section", url: "policies.html#terms",
       keywords: "terms conditions license",
       snippet: "Terms and conditions for products sold on this site." },
@@ -1224,9 +1625,13 @@ document.addEventListener("DOMContentLoaded", function () {
     { title: "The Field Guide", type: "product", url: "field-guide.html#pricing",
       keywords: "field guide book 399 419 pages",
       snippet: "The complete 419-page master book — ₹399." },
-    { title: "Complete Investor Bundle", type: "product", url: "field-guide.html#pricing",
+    { title: "Field Guide — Complete Edition", type: "product", url: "field-guide.html#pricing",
       keywords: "bundle 499 dataset filings excel",
       snippet: "The Field Guide plus the 194-company dataset and 162 filings — ₹499." },
+
+    { title: "Bundle & save", type: "product", url: "products.html#bundles",
+      keywords: "bundle bundles save discount 10% deal combo multi buy together complete research library deep dive checklist field guide",
+      snippet: "Buy more than one product together and save at least 10% — four fixed bundles." },
 
     // ---- Paid posts ----
     { title: "IEX, Power Financiers and Upstream Fuel — Part 7", type: "post", url: "unlock/india-energy-final",

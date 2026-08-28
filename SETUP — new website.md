@@ -388,12 +388,35 @@ Buy one product yourself and check three things:
    doesn't, the Razorpay webhook is not reaching the worker, so check
    Razorpay → Webhooks and confirm the URL still points at `<worker>/webhook`.
 
+### Step 6 — Redeploy the BLOG worker (new — needed for the three Blog tabs)
+
+Cloudflare → Workers → your blog worker (`blog-feed`) → Quick edit → paste the
+new `Payment System/blog-worker.js` → Save and deploy.
+
+No new variables. Until you do this, the three buttons on the Blog page all
+show the same publication, because the old worker ignores the `?pub=`
+parameter the page now sends.
+
+Then open the Blog page and click all three tabs: **Ganesh S**, **Listings
+Tracker** and **Notes**. Each must show different posts.
+
 ### Notes
 
-- **The Complete Investor Bundle** stays on its Google Drive link (it is ~2 GB;
-  no reason to move that into R2). It still gets an order record and a receipt
-  email like everything else. It needs `DOWNLOAD_URL_BUNDLE` set on
-  `shop-worker` — copy the value from the old `worker.js`.
+- **Bundles.** Four fixed bundles now exist, priced in `shop-worker.js` and
+  *derived* (10% off the sum of the parts, rounded down) — never typed by hand.
+  If you change a single product's price, the bundle prices follow
+  automatically, **but** you must then update the matching `BUNDLES` list near
+  the top of `Website/js/main.js`, which is what the popup and the Products page
+  display. The worker is what actually charges; the site only advertises.
+  Nothing new to upload — a bundle just delivers files that are already in R2.
+- **"Field Guide — Complete Edition"** is the old ₹499 "Complete Investor
+  Bundle", renamed only in the wording. It is the Field Guide plus its source
+  dataset, not one of the new multi-product bundles, and having two things
+  called "Bundle" on one page was confusing. Its product id is still `bundle`,
+  so live orders and Razorpay records are unaffected. It stays on its Google
+  Drive link (it is ~2 GB; no reason to move that into R2) and still needs
+  `DOWNLOAD_URL_BUNDLE` set on `shop-worker` — copy the value from the old
+  `worker.js`.
 - **The paid blog post** still runs on the old `worker.js`. Its unlock page has
   its own paywall design that the shared checkout doesn't reproduce yet.
 - **Leave `worker.js` deployed** for a couple of weeks as a rollback path. It

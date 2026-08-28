@@ -8,8 +8,8 @@
   <link rel="canonical" href="https://iamgani.com/my-library">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=10">
-  <script src="js/main.js?v=10" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=11">
+  <script src="js/main.js?v=11" defer></script>
 </head>
 <body>
 
@@ -172,7 +172,15 @@
        anything else, so a future product never renders as blank. */
     var PRODUCT_NAMES = {
       deck: "The Indian Power Sector — A Value Investor's Screen",
-      book: "The Indian Power Sector — A Value Investor's Field Guide"
+      book: "The Indian Power Sector — A Value Investor's Field Guide",
+      "ttl-preview": "Triveni Turbine — Dossier Preview",
+      ttl: "Triveni Turbine — Full Report Kit",
+      checklist: "The Master Investment Checklist",
+      "checklist-ai": "The Master Investment Checklist + AI Skill",
+      "bundle-ttl-checklist": "Deep Dive + Checklist",
+      "bundle-book-ttl": "Field Guide + Deep Dive",
+      "bundle-book-checklist": "Field Guide + Checklist",
+      "bundle-complete": "The Complete Research Library"
     };
     function productName(key) {
       if (PRODUCT_NAMES[key]) return PRODUCT_NAMES[key];
@@ -189,6 +197,16 @@
        URL from) and otherwise falls back to a mailto link so nobody
        lands on a dead button. */
     function downloadMarkup(o) {
+      /* A bundle order delivers several files, and the worker returns them as
+         `downloads` (one signed link each) alongside the single downloadUrl.
+         One button per file, or the buyer assumes the first link is all they
+         bought. */
+      if (o.downloads && o.downloads.length > 1) {
+        return o.downloads.map(function (d) {
+          return '<a class="btn btn--solid" style="margin: 0.35rem 0 0;" href="' + escapeHtml(d.url) +
+                 '" target="_blank" rel="noopener">' + escapeHtml(d.name) + ' <span class="arrow">→</span></a>';
+        }).join("");
+      }
       var url = o.downloadUrl || o.download_url || o.url || null;
       if (!url && o.token) url = api + "/download?t=" + encodeURIComponent(o.token);
       if (url) {

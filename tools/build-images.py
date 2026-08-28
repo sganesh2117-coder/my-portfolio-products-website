@@ -233,6 +233,9 @@ COVERS = [
     ("ttl",          "face_ttl.png",
      "172 PAGES · <i>1,200+ SOURCES</i> · 4 FILES",
      "Triveni Turbine · deep dive · iamgani.com"),
+    ("ttl-preview",  "face_ttl-preview.png",
+     "10 PAGES · <i>3 LEAD FINDINGS</i> · FREE",
+     "Triveni Turbine · free preview · iamgani.com"),
     ("checklist",    "face_checklist.png",
      "78 PAGES · <i>594 ITEMS</i> · 18-SHEET TRACKER",
      "2026 edition · iamgani.com"),
@@ -249,6 +252,14 @@ def prepare_faces() -> None:
     # TTL — page 1 of the full dossier, rendered at print resolution.
     doc = fitz.open(TTL_SRC / "TTL-Complete-Dossier.pdf")
     doc[0].get_pixmap(dpi=200).save(WORK / "face_ttl.png")
+    doc.close()
+
+    # TTL free preview — its own cover page. The preview is a real product with
+    # its own card in the grid, so it gets a real cover rather than borrowing a
+    # promo panel; a flat 16:9 panel beside four 3D books was the one card that
+    # broke the shelf.
+    doc = fitz.open(SECRETS / "3. TTL" / "TTL-Dossier-Preview - Free.pdf")
+    doc[0].get_pixmap(dpi=200).save(WORK / "face_ttl-preview.png")
     doc.close()
 
     # Checklist — the flat A4 cover (NOT cover-3d.png; we re-render the 3D scene

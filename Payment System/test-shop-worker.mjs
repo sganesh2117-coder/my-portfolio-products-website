@@ -1031,6 +1031,143 @@ for (const [product, amount, label] of [
   }
 }
 
+/* ==================================================================
+   Bundles — the whole point is that ONE payment delivers SEVERAL
+   files. A bundle that emails a single link is the "I paid and never
+   got the rest" support thread this worker exists to prevent, so the
+   fan-out is asserted file by file rather than just "a url came back".
+================================================================== */
+for (const [bundle, parts, inr, usd] of [
+  ["bundle-ttl-checklist",  ["TTL-Full-Report-Kit.zip", "Master-Investment-Checklist.zip"], 52900, 1999],
+  ["bundle-book-ttl",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip"],       70900, 2199],
+  ["bundle-book-checklist", ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip"], 52900, 1599],
+  ["bundle-complete",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip", "Master-Investment-Checklist.zip"], 88900, 2899],
+]) {
+  console.log("\n-- worker: " + bundle + " delivers every one of its " + parts.length + " files on one payment --");
+  {
+    resetFakes();
+    const env = envWithProducts();
+    const { created, verified } = await buyItem(env, bundle, bundle + "@example.com", "pay_" + bundle);
+
+    eq("₹ price is the derived bundle price, not a part price", created.amount, inr);
+    eq("verify ok", verified.ok, true);
+    eq("one download link per component", (verified.downloads || []).length, parts.length);
+    check("legacy `url` still points at the first component", verified.url === verified.downloads[0].url);
+    eq("exactly one receipt email for the whole bundle", emailCalls.length, 1);
+
+    // Every link must resolve to its own distinct file.
+    const fetched = [];
+    for (const link of verified.downloads) {
+      const dl = await call(env, {
+        path: "/download?t=" + encodeURIComponent(new URL(link.url).searchParams.get("t")),
+      });
+      eq("component downloads: " + link.id, dl.status, 200);
+      fetched.push(await dl.text());
+    }
+    eq("every component returned different bytes", new Set(fetched).size, parts.length);
+
+    // And the one receipt must carry all of them, not just the first.
+    const receipt = emailCalls[0].htmlContent || emailCalls[0].html || JSON.stringify(emailCalls[0]);
+    check(
+      "receipt email links all " + parts.length + " files",
+      verified.downloads.every((l) => receipt.includes(l.url)),
+      receipt.slice(0, 200)
+    );
+
+    // USD is derived by the same rule and must also beat the sum of the parts.
+    const usdOrder = await call(env, {
+      method: "POST", path: "/checkout",
+      body: { email: "usd-" + bundle + "@example.com", phone: "9999999999", product: bundle, currency: "USD" },
+    }).then((r) => r.json());
+    eq("$ price is the derived bundle price", usdOrder.amount, usd);
+  }
+}
+
+console.log("\n-- worker: a bundle token cannot be replayed for anything outside the bundle --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const { verified } = await buyItem(env, "bundle-ttl-checklist", "scope@example.com", "pay_scope");
+  const ids = verified.downloads.map((l) => l.id).sort();
+  eq("tokens are minted per component, never for the bundle id itself", ids.join(","), "checklist,ttl");
+  check("no token carries the bundle id", ids.indexOf("bundle-ttl-checklist") === -1);
+
+  // The Field Guide is NOT in this bundle; its file must stay unreachable.
+  const bookToken = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, "book");
+  check("a token for a different product is a different token", verified.downloads.every((l) => !l.url.includes(bookToken)));
+}
+
+console.log("\n-- worker: every bundle is at least 10% cheaper than buying the parts separately --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const parts = { book: {}, ttl: {}, checklist: {} };
+  for (const id of Object.keys(parts)) {
+    for (const currency of ["INR", "USD"]) {
+      parts[id][currency] = (await call(env, {
+        method: "POST", path: "/checkout",
+        body: { email: "price@example.com", phone: "9999999999", product: id, currency },
+      }).then((r) => r.json())).amount;
+    }
+  }
+  for (const [bundle, members] of [
+    ["bundle-ttl-checklist",  ["ttl", "checklist"]],
+    ["bundle-book-ttl",       ["book", "ttl"]],
+    ["bundle-book-checklist", ["book", "checklist"]],
+    ["bundle-complete",       ["book", "ttl", "checklist"]],
+  ]) {
+    for (const currency of ["INR", "USD"]) {
+      const sum = members.reduce((total, id) => total + parts[id][currency], 0);
+      const price = (await call(env, {
+        method: "POST", path: "/checkout",
+        body: { email: "price@example.com", phone: "9999999999", product: bundle, currency },
+      }).then((r) => r.json())).amount;
+      // Flooring, not rounding, is what makes this hold for every combination
+      // -- rounding up would occasionally undercut the advertised 10%.
+      check(
+        bundle + " (" + currency + ") saves >= 10%: " + price + " vs " + sum,
+        price <= sum * 0.9
+      );
+    }
+  }
+}
+
+console.log("\n-- worker: a bundle bought with a dead tab is still delivered in full by the webhook --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const created = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "deadtab@example.com", phone: "9999999999", product: "bundle-complete" },
+  }).then((r) => r.json());
+
+  // /verify never runs: the buyer closed the tab the instant payment landed.
+  const raw = webhookBodyFor("pay_deadtab", created.orderId, created.amount, created.currency);
+  const res = await call(env, {
+    method: "POST", path: "/webhook", body: raw,
+    headers: { "X-Razorpay-Signature": await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, raw) },
+  });
+  eq("webhook 200", res.status, 200);
+  eq("exactly one receipt", emailCalls.length, 1);
+  const receipt = emailCalls[0].htmlContent || emailCalls[0].html || JSON.stringify(emailCalls[0]);
+  eq("receipt carries three download links", (receipt.match(/\/download\?t=/g) || []).length, 3);
+}
+
+console.log("\n-- worker: /library lists all of a bundle's files, not just the first --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await buyItem(env, "bundle-complete", "lib-bundle@example.com", "pay_lib_bundle");
+  const token = await mintLibraryToken(env.RAZORPAY_KEY_SECRET, "lib-bundle@example.com");
+  const body = await call(env, { path: "/library?t=" + encodeURIComponent(token) }).then((r) => r.json());
+  eq("one order", body.orders.length, 1);
+  eq("three download links on the order", body.orders[0].downloads.length, 3);
+  check(
+    "downloadUrl still present for callers that predate bundles",
+    body.orders[0].downloadUrl === body.orders[0].downloads[0].url
+  );
+}
+
 console.log("\n-- worker: /download serves the right content type per file extension --");
 {
   resetFakes();
