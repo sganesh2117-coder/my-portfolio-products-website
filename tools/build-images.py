@@ -51,6 +51,7 @@ ACCENT = "#BFF54A"
 
 COVER_W, COVER_H = 1000, 1250   # 4:5, matches .shop-card-media
 PANEL_W, PANEL_H = 1280, 1600   # 4:5, matches the existing assets/promo WebPs
+FACE_W, FACE_H = 1000, 1414     # A4 proportions, for covers we compose ourselves
 
 
 # --------------------------------------------------------------------------
@@ -155,6 +156,75 @@ body{{width:{COVER_W}px;height:{COVER_H}px;overflow:hidden;position:relative}}
   text-transform:uppercase;color:{MUTED};margin-top:18px}}
 """
 
+# The Field Guide's own PDF cover is cream-and-gold, left over from the previous
+# site design, and sits wrong beside the three dark covers. We compose a
+# replacement here in the current design language — same Anton headline, lime
+# accent, stat strip and author block the TTL dossier cover uses — so all four
+# products read as one shelf.
+FACE_CSS = f"""
+body{{width:{FACE_W}px;height:{FACE_H}px;overflow:hidden;padding:64px 62px 54px;
+  display:flex;flex-direction:column;
+  background:
+    radial-gradient(78% 46% at 82% 4%, rgba(191,245,74,.11) 0%, transparent 60%),
+    radial-gradient(60% 40% at 6% 96%, rgba(191,245,74,.05) 0%, transparent 62%),
+    {BG}}}
+.f-top{{display:flex;justify-content:space-between;align-items:baseline}}
+.f-eyebrow{{font-family:Inter,sans-serif;font-size:11px;font-weight:600;
+  letter-spacing:.2em;text-transform:uppercase;color:{ACCENT}}}
+.f-mark{{font-family:Inter,sans-serif;font-size:10px;font-weight:700;
+  letter-spacing:.2em;text-transform:uppercase;color:{MUTED}}}
+.f-mid{{flex:1;display:flex;flex-direction:column;justify-content:center}}
+.f-kicker{{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:22px;
+  line-height:1.35;color:{MUTED};margin-bottom:26px;max-width:520px}}
+.f-title{{font-family:Anton,Impact,sans-serif;font-size:86px;line-height:.9;
+  text-transform:uppercase;letter-spacing:.005em}}
+.f-title em{{font-style:normal;color:{ACCENT}}}
+.f-rule{{width:88px;height:6px;background:{ACCENT};border-radius:2px;margin:34px 0 30px}}
+.f-body{{font-family:Fraunces,Georgia,serif;font-size:21px;line-height:1.5;
+  max-width:560px}}
+.f-body b{{color:{ACCENT};font-weight:700}}
+.f-stats{{display:flex;gap:26px;margin-top:74px}}
+.f-stats .s{{flex:1;border-top:2px solid {ACCENT};padding-top:12px}}
+.f-stats .n{{font-family:Anton,Impact,sans-serif;font-size:34px;line-height:1}}
+.f-stats .l{{font-family:Inter,sans-serif;font-size:9px;font-weight:600;
+  letter-spacing:.15em;text-transform:uppercase;color:{MUTED};margin-top:9px;
+  line-height:1.5}}
+.f-author{{font-family:Fraunces,Georgia,serif;font-size:26px;margin-top:90px}}
+.f-cred{{font-family:Inter,sans-serif;font-size:9px;font-weight:600;
+  letter-spacing:.18em;text-transform:uppercase;color:{MUTED};margin-top:8px}}
+.f-foot{{display:flex;justify-content:space-between;font-family:Inter,sans-serif;
+  font-size:9px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+  color:{MUTED};border-top:1px solid rgba(242,239,232,.14);padding-top:20px}}
+"""
+
+FIELD_GUIDE_FACE = (
+    f"<meta charset='utf-8'><style>{BASE_CSS}{FACE_CSS}</style>"
+    "<div class='f-top'>"
+    "<div class='f-eyebrow'>Sector research · 194 listed companies · 2026 edition</div>"
+    "<div class='f-mark'>Ganesh S / Power</div></div>"
+    "<div class='f-mid'>"
+    "<div class='f-kicker'>From the coal pit to the power exchange — the whole value "
+    "chain, decoded for the investor.</div>"
+    "<div class='f-title'>THE INDIAN<br>POWER SECTOR<br><em>A FIELD GUIDE</em></div>"
+    "<div class='f-rule'></div>"
+    "<div class='f-body'>India is rewiring its grid, and the sector is a thicket of "
+    "194 tickers and 800-page filings. Every link is explained here <b>from the "
+    "physics up</b> — then translated into the line items it produces, and the "
+    "playbook for valuing it.</div>"
+    "<div class='f-stats'>"
+    "<div class='s'><div class='n'>419</div><div class='l'>Pages</div></div>"
+    "<div class='s'><div class='n'>194</div><div class='l'>Listed companies mapped</div></div>"
+    "<div class='s'><div class='n'>22</div><div class='l'>Chapters</div></div>"
+    "<div class='s'><div class='n'>162</div><div class='l'>Primary filings read</div></div>"
+    "</div>"
+    "<div class='f-author'>Ganesh S</div>"
+    "<div class='f-cred'>CA Finalist · Passed Level II, CFA Program · iamgani.com</div>"
+    "</div>"
+    "<div class='f-foot'><span>The Indian Power Sector · 2026 edition</span>"
+    "<span>Educational content — not investment advice</span></div>"
+)
+
+
 COVERS = [
     # slug,        face image,                                       caption,                                   sub
     ("deck",         "face_deck.png",
@@ -186,9 +256,12 @@ def prepare_faces() -> None:
     shutil.copy(SECRETS / "4. The master investment checklist" / "cover.png",
                 WORK / "face_checklist.png")
 
-    # Field Guide — the real product cover. It is cream/gold rather than dark;
-    # that is the actual book, so we keep it and let the scene unify the set.
-    Image.open(WEB / "assets" / "cover.jpg").save(WORK / "face_field-guide.png")
+    # Field Guide — composed here rather than taken from the PDF, so it matches
+    # the rest of the shelf. See FACE_CSS above. The flat face is also shipped
+    # on its own: field-guide.html's hero shows a flat cover, not the 3D scene.
+    shoot(FIELD_GUIDE_FACE, WORK / "face_field-guide.png", FACE_W, FACE_H)
+    to_webp(WORK / "face_field-guide.png", WEB / "assets" / "cover-field-guide.webp",
+            800, 1131, budget_kb=110)
 
     # Pitch deck — the source PDF is landscape and would break the grid, so we
     # use its hero promo panel, which is the deck's de-facto cover art. Cropped
@@ -359,8 +432,9 @@ def build_panels() -> None:
              title="THE WHOLE<br>VALUE CHAIN,<br><em>DECODED.</em>",
              body="A first-principles field guide to the entire Indian electricity value "
                   "chain, written for a fundamental investor with no prior energy background.",
+             # 46 deep-dive names is the figure on the book's own cover page.
              stats=[("419", "Pages"), ("194", "Listed companies mapped"),
-                    ("22", "Chapters"), ("40", "Deep-dive names")]),
+                    ("22", "Chapters"), ("46", "Deep-dive names")]),
         dict(eyebrow="WHAT'S INSIDE", foot="22 chapters",
              title="THE <em>WHOLE</em> CHAIN", size=104,
              items=[("01", "<b>Generation, transmission, distribution</b>"
