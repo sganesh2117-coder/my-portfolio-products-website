@@ -59,8 +59,8 @@ const PAID_POSTS = [
    id            unique slug, used as the React-less "key" when
                  rendering — doesn't need to match anything server-side
    kind          "free" | "paid" — drives the Free/Paid filter chip
-   scope         "sector" | "company" — drives the Sector-wide/Single
-                 company filter chip
+   scope         "sector" | "company" | "tool" — drives the Sector-wide/
+                 Single company/Frameworks filter chip
    badge         small pill of text shown above the title (edition,
                  format, etc.)
    title/blurb   shown as-is on the card
@@ -81,6 +81,9 @@ const PAID_POSTS = [
                  old links/search-index entries that point at a
                  specific product (e.g. "#product")
    ============================================================ */
+/* Order is the funnel, not the price list: the two free entry points come
+   first, then the two Triveni cards sit adjacent so the preview and the full
+   kit read as one offer, then the two sector-wide books. */
 const PRODUCTS = [
   {
     id:           "deck",
@@ -90,9 +93,45 @@ const PRODUCTS = [
     title:        "The Indian Power Sector — A Value Investor's Screen",
     blurb:        "A free, primary-source screen of India's power sector — how the value chain fits together and where a value investor should look first.",
     priceDisplay: "Free",
-    image:        "assets/promo/1_hero.webp",
+    image:        "assets/covers/deck-3d.webp",
     url:          "pitch-deck.html",
     cta:          "Get the free deck"
+  },
+  {
+    id:           "ttl-preview",
+    kind:         "free",
+    scope:        "company",
+    badge:        "Free preview · 10 pages",
+    title:        "Triveni Turbine — Dossier Preview",
+    blurb:        "Three of the fourteen lead findings from the full dossier, given away in full. It reaches no verdict — it shows you how the work is done.",
+    priceDisplay: "Free",
+    image:        "assets/promo-ttl/1.webp",
+    url:          "ttl.html#preview",
+    cta:          "Read the preview"
+  },
+  {
+    id:           "ttl",
+    kind:         "paid",
+    scope:        "company",
+    badge:        "Deep dive · 4 files",
+    title:        "Triveni Turbine — Full Report Kit",
+    blurb:        "1,200+ primary sources synthesised into a 172-page dossier, a management report card, a working financial model and an answered checklist. Everything needed to form your own view.",
+    priceDisplay: "₹399",
+    image:        "assets/covers/ttl-3d.webp",
+    url:          "ttl.html",
+    cta:          "View details & buy"
+  },
+  {
+    id:           "checklist",
+    kind:         "paid",
+    scope:        "tool",
+    badge:        "Framework · 2026 Edition",
+    title:        "The Master Investment Checklist",
+    blurb:        "594 questions across 13 parts, in the order they actually have to be asked — the working discipline of Munger, Buffett and Li Lu, with a genuine India layer. Ships with an 18-sheet tracker.",
+    priceDisplay: "₹199",
+    image:        "assets/covers/checklist-3d.webp",
+    url:          "checklist.html",
+    cta:          "View details & buy"
   },
   {
     id:           "field-guide",
@@ -104,20 +143,10 @@ const PRODUCTS = [
     priceDisplay: "₹399",
     priceWas:     "₹799",
     priceKey:     "book",
-    image:        "assets/book_3d_transparent.png",
+    image:        "assets/covers/field-guide-3d.webp",
     url:          "field-guide.html",
     cta:          "View details & buy",
     anchorId:     "product"
-  },
-  {
-    id:           "single-company",
-    kind:         "paid",
-    scope:        "company",
-    badge:        "Coming soon",
-    title:        "Single-Company Deep Dives",
-    blurb:        "One company at a time, taken to full depth — filings, unit economics and a working valuation model. First titles arrive after the Field Guide.",
-    priceDisplay: "Coming soon",
-    comingSoon:   true
   }
 ];
 /* ============================================================ */
@@ -231,6 +260,309 @@ function wireLeadCapture(opts) {
       });
   });
 }
+
+/* ============================================================
+   PAID CHECKOUT — one delegated modal for every paid product on
+   the site. Any element with data-buy="<product-id>" opens it;
+   pages need no script of their own.
+
+   Why a modal and not per-page forms: the shop worker REQUIRES an
+   email and a phone before it will create an order, because the
+   receipt email carrying the download link is the whole point —
+   buyers were losing their download when the tab closed after
+   payment and had to be resent the file by hand. Collecting those
+   two fields up front, in one place, is what closes that loop.
+   Razorpay's own modal collects contact details too, but it does
+   not hand them back to us reliably, so we ask first and pass
+   them in as prefill.
+
+   Flow: POST /checkout -> Razorpay -> POST /verify -> show the
+   download link. The link is ALSO emailed, and /webhook marks the
+   order paid independently, so a tab that dies mid-payment no
+   longer costs the buyer their purchase.
+   ============================================================ */
+function initPaidCheckout() {
+  var triggers = document.querySelectorAll("[data-buy]");
+  if (!triggers.length) return;
+
+  var api = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
+  var GENERIC_ERROR = "Something went wrong — please try again in a moment.";
+  var SDK = "https://checkout.razorpay.com/v1/checkout.js";
+  var overlay = null;
+  var lastFocus = null;
+
+  /* The Razorpay SDK is ~100 KB and most visitors never buy anything, so it
+     is fetched on the first click rather than on every page load. */
+  function loadSdk() {
+    return new Promise(function (resolve, reject) {
+      if (window.Razorpay) return resolve();
+      var existing = document.querySelector('script[src="' + SDK + '"]');
+      if (existing) {
+        existing.addEventListener("load", function () { resolve(); });
+        existing.addEventListener("error", reject);
+        return;
+      }
+      var s = document.createElement("script");
+      s.src = SDK;
+      s.onload = function () { resolve(); };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  function close() {
+    if (!overlay) return;
+    overlay.classList.remove("is-open");
+    document.body.style.overflow = "";
+    var dead = overlay;
+    overlay = null;
+    setTimeout(function () { if (dead.parentNode) dead.parentNode.removeChild(dead); }, 220);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function build(product, name) {
+    overlay = document.createElement("div");
+    overlay.className = "co-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Checkout");
+    overlay.innerHTML =
+      '<div class="co-card">' +
+        '<button type="button" class="co-close" aria-label="Close">&times;</button>' +
+        '<p class="micro-label micro-label--accent">You\'re buying</p>' +
+        '<h3 class="co-title">' + name + '</h3>' +
+        '<form class="co-form" novalidate>' +
+          '<label class="co-label" for="coEmail">Email — your download link is sent here</label>' +
+          '<input class="co-input" id="coEmail" type="email" autocomplete="email" required placeholder="you@email.com">' +
+          '<label class="co-label" for="coPhone">Phone</label>' +
+          '<input class="co-input" id="coPhone" type="tel" autocomplete="tel" required placeholder="10-digit mobile">' +
+          '<button class="btn btn--solid co-submit" type="submit">Continue to payment →</button>' +
+          '<p class="co-status" aria-live="polite"></p>' +
+          '<p class="co-fine">We email the download link so you never lose it. ' +
+            'No marketing without your say-so — see the ' +
+            '<a href="policies.html">privacy policy</a>.</p>' +
+        '</form>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+    document.body.style.overflow = "hidden";
+    /* Force a reflow, then add the class, so the CSS transition has a start
+       frame to animate from. Deliberately NOT requestAnimationFrame: rAF is
+       throttled in background and non-compositing tabs, and if it never fires
+       the overlay stays at opacity:0 / pointer-events:none — an invisible
+       modal that has already locked body scroll. Reading offsetHeight is
+       synchronous and always works. */
+    void overlay.offsetHeight;
+    overlay.classList.add("is-open");
+
+    overlay.querySelector(".co-close").addEventListener("click", close);
+    overlay.addEventListener("mousedown", function (e) {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#coEmail").focus();
+    return overlay;
+  }
+
+  function succeed(card, url, email) {
+    card.innerHTML =
+      '<button type="button" class="co-close" aria-label="Close">&times;</button>' +
+      '<div class="co-tick">✓</div>' +
+      '<h3 class="co-title">Payment received — thank you.</h3>' +
+      // A visible link, never an automatic redirect on its own: if the
+      // download is blocked or the tab is slow, the buyer still has
+      // something to click. Same rule as the old #okDownload modal.
+      '<a class="btn btn--solid co-download" href="' + url + '">Download now →</a>' +
+      '<p class="co-sent">We\'ve also emailed this link to <b>' + email + '</b> — ' +
+        'and you can re-download any time from <a href="my-library">your library</a>.</p>';
+    card.querySelector(".co-close").addEventListener("click", close);
+    card.querySelector(".co-download").focus();
+  }
+
+  function start(product, name) {
+    var card = build(product, name).querySelector(".co-card");
+    var form = card.querySelector(".co-form");
+    var emailEl = card.querySelector("#coEmail");
+    var phoneEl = card.querySelector("#coPhone");
+    var btn = card.querySelector(".co-submit");
+    var statusEl = card.querySelector(".co-status");
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = emailEl.value.trim();
+      var phone = phoneEl.value.trim();
+      if (!email || !phone) {
+        statusEl.textContent = "Both fields are needed before we can send your download.";
+        return;
+      }
+
+      var label = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = "Opening payment…";
+      statusEl.textContent = "";
+
+      function fail(message) {
+        btn.disabled = false;
+        btn.innerHTML = label;
+        statusEl.textContent = message;
+      }
+
+      loadSdk()
+        .then(function () {
+          return fetch(api + "/checkout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: email,
+              phone: phone,
+              product: product,
+              currency: document.body.getAttribute("data-currency") ||
+                        localStorage.getItem("preferredCurrency") || ""
+            })
+          });
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (order) {
+          if (!order || !order.ok) return fail((order && order.error) || GENERIC_ERROR);
+
+          var rzp = new window.Razorpay({
+            key: order.keyId,
+            order_id: order.orderId,
+            amount: order.amount,
+            currency: order.currency,
+            name: "Ganesh S",
+            description: name,
+            prefill: { email: email, contact: phone },
+            theme: { color: "#BFF54A" },
+            modal: {
+              ondismiss: function () {
+                btn.disabled = false;
+                btn.innerHTML = label;
+                statusEl.textContent = "Payment cancelled — nothing was charged.";
+              }
+            },
+            handler: function (resp) {
+              btn.textContent = "Confirming…";
+              fetch(api + "/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  razorpay_order_id: resp.razorpay_order_id,
+                  razorpay_payment_id: resp.razorpay_payment_id,
+                  razorpay_signature: resp.razorpay_signature
+                })
+              })
+                .then(function (r) { return r.json(); })
+                .then(function (out) {
+                  if (out && out.ok && out.url) return succeed(card, out.url, email);
+                  /* The money is taken at this point, so never show a bare
+                     failure. The webhook will still deliver by email; give
+                     them the payment id so support can trace it instantly. */
+                  fail(
+                    "Payment went through, but confirming it here failed. Your download " +
+                    "link is on its way by email. If it doesn't arrive, send this ID to " +
+                    CONFIG.email + " — " + resp.razorpay_payment_id
+                  );
+                })
+                .catch(function () {
+                  fail(
+                    "Payment went through. Your link is on its way by email — if it " +
+                    "doesn't arrive, send this ID to " + CONFIG.email + " — " +
+                    resp.razorpay_payment_id
+                  );
+                });
+            }
+          });
+          rzp.open();
+        })
+        .catch(function () { fail(GENERIC_ERROR); });
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var trigger = e.target.closest("[data-buy]");
+    if (!trigger) return;
+    e.preventDefault();
+
+    if (!api) {
+      alert("Checkout isn't available right now — please try again shortly.");
+      return;
+    }
+    lastFocus = trigger;
+    start(trigger.getAttribute("data-buy"), trigger.getAttribute("data-buy-name") || "Your order");
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && overlay) close();
+  });
+}
+
+/* ============================================================
+   PROMO CAROUSEL — shared by pitch-deck.html, ttl.html and
+   checklist.html. Motion is CSS scroll-snap (which gives native
+   touch swipe and momentum for free); this only syncs the dots
+   and wires the buttons and arrow keys. Lifted verbatim out of
+   pitch-deck.html's inline script when a second and third page
+   needed it — keeping three copies in sync was not going to work.
+   Auto-initialises every .deck-carousel-wrap on the page.
+   ============================================================ */
+function wireDeckCarousel(wrap) {
+  var carousel = wrap.querySelector(".deck-carousel");
+  if (!carousel) return;
+  var slides = Array.prototype.slice.call(carousel.querySelectorAll(".deck-slide"));
+  var dots = Array.prototype.slice.call(wrap.querySelectorAll(".deck-dot"));
+  var prevBtn = wrap.querySelector(".deck-nav--prev");
+  var nextBtn = wrap.querySelector(".deck-nav--next");
+  var current = 0;
+  if (!slides.length) return;
+
+  function setActive(index) {
+    current = index;
+    dots.forEach(function (dot, i) {
+      dot.classList.toggle("is-on", i === index);
+      dot.setAttribute("aria-selected", i === index ? "true" : "false");
+    });
+  }
+
+  function goTo(index) {
+    if (index < 0) index = 0;
+    if (index > slides.length - 1) index = slides.length - 1;
+    setActive(index);
+    slides[index].scrollIntoView({ behavior: "auto", inline: "start", block: "nearest" });
+  }
+
+  if (prevBtn) prevBtn.addEventListener("click", function () { goTo(current - 1); });
+  if (nextBtn) nextBtn.addEventListener("click", function () { goTo(current + 1); });
+  dots.forEach(function (dot, i) {
+    dot.addEventListener("click", function () { goTo(i); });
+  });
+  carousel.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { e.preventDefault(); goTo(current + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1); }
+  });
+
+  // Keep the dots honest when the visitor swipes or scrolls by hand.
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          var i = slides.indexOf(entry.target);
+          if (i > -1) setActive(i);
+        }
+      });
+    }, { root: carousel, threshold: 0.6 });
+    slides.forEach(function (s) { io.observe(s); });
+  }
+
+  setActive(0);
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  initPaidCheckout();
+  Array.prototype.forEach.call(
+    document.querySelectorAll(".deck-carousel-wrap"),
+    wireDeckCarousel
+  );
+});
 
 (function () {
   "use strict";
@@ -880,6 +1212,15 @@ function wireLeadCapture(opts) {
       snippet: "Digital products are delivered instantly — all sales are final." },
 
     // ---- Products ----
+    { title: "Triveni Turbine — Full Report Kit", type: "product", url: "ttl.html#offers",
+      keywords: "triveni turbine triturbine deep dive dossier company report model checklist 399",
+      snippet: "172-page dossier, management report card, financial model and answered checklist — ₹399." },
+    { title: "Triveni Turbine — Free Preview", type: "product", url: "ttl.html#preview",
+      keywords: "triveni turbine preview free sample dossier 10 pages",
+      snippet: "Three of the fourteen lead findings, in full. Free." },
+    { title: "The Master Investment Checklist", type: "product", url: "checklist.html#offers",
+      keywords: "checklist 594 questions munger buffett li lu framework tracker india 199 399 ai skill",
+      snippet: "594 questions across 13 parts, plus an 18-sheet tracker — from ₹199." },
     { title: "The Field Guide", type: "product", url: "field-guide.html#pricing",
       keywords: "field guide book 399 419 pages",
       snippet: "The complete 419-page master book — ₹399." },

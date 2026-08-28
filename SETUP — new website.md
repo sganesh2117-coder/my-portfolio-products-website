@@ -327,3 +327,86 @@ optional cleanup, not something blocking the shop from working.
 ---
 
 *Educational product; not investment advice. Verify all data independently.*
+
+---
+
+## Adding the TTL dossier and the Master Investment Checklist (Aug 2026)
+
+Two new products went live, and every paid product moved off the old
+`worker.js` onto `shop-worker.js`. That migration is the important part: until
+now a paid buyer was never asked for an email, so if their tab closed between
+paying and the download appearing, **the sale left no record and they had to be
+sent the file by hand.** That is fixed — checkout now asks for an email up
+front, records the order, and emails the download link.
+
+### Step 1 — Build the product files
+
+```bash
+python tools/build-products.py
+```
+
+This rebuilds the products as `.zip` instead of `.rar` (Mac and phones cannot
+open `.rar` without extra software) and prints where it put them. It also
+writes the buyer's how-to guide into the AI-skill bundle.
+
+### Step 2 — Upload to R2
+
+In the Cloudflare dashboard → R2 → bucket **`iamgani-files`**, upload these
+five objects. **The names must match exactly** — the worker looks them up by
+name, and a typo means a dead download link in someone's receipt email:
+
+| File | Where it comes from |
+|---|---|
+| `TTL-Dossier-Preview.pdf` | built by the script |
+| `TTL-Full-Report-Kit.zip` | built by the script |
+| `Master-Investment-Checklist.zip` | built by the script |
+| `Master-Investment-Checklist-AI.zip` | built by the script |
+| `IES-Power-Field-Guide.pdf` | the Field Guide PDF — upload your own copy |
+
+`IES_Power_Pitch_Deck.pdf` is already there from the last round.
+
+### Step 3 — Redeploy the shop worker
+
+Cloudflare → Workers → `shop-worker` → Quick edit → paste the new
+`Payment System/shop-worker.js` → Save and deploy.
+
+**No new bindings, secrets or variables are needed.** `DB`, `FILES`, the
+Razorpay keys, Brevo and `EMAIL_ENABLED` are all already set.
+
+### Step 4 — Redeploy the site
+
+Drag the `Website` folder onto Netlify as usual.
+
+### Step 5 — Test it with real money
+
+Buy one product yourself and check three things:
+
+1. The download link appears on screen **and** arrives by email.
+2. The `.zip` opens cleanly.
+3. Then buy again and **close the tab the instant payment completes.** The
+   email must still arrive. That is the whole point of this change — if it
+   doesn't, the Razorpay webhook is not reaching the worker, so check
+   Razorpay → Webhooks and confirm the URL still points at `<worker>/webhook`.
+
+### Notes
+
+- **The Complete Investor Bundle** stays on its Google Drive link (it is ~2 GB;
+  no reason to move that into R2). It still gets an order record and a receipt
+  email like everything else. It needs `DOWNLOAD_URL_BUNDLE` set on
+  `shop-worker` — copy the value from the old `worker.js`.
+- **The paid blog post** still runs on the old `worker.js`. Its unlock page has
+  its own paywall design that the shared checkout doesn't reproduce yet.
+- **Leave `worker.js` deployed** for a couple of weeks as a rollback path. It
+  still serves `/pricing` (which the ₹/$ price swap reads) and the paid post.
+
+### Regenerating the product images
+
+The 3D covers and the promo panels are generated, not hand-drawn:
+
+```bash
+python tools/build-images.py
+```
+
+It renders them in headless Edge against the site's own stylesheet and fonts,
+so they always match the live design. Edit the copy inside
+`tools/build-images.py` and re-run to change a panel.

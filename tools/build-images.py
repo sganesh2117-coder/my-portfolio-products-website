@@ -1,0 +1,425 @@
+#!/usr/bin/env python3
+"""
+Build the product 3D covers and promo panels for the website.
+
+Everything is rendered in headless Edge against the site's own stylesheet and
+self-hosted fonts, then downscaled to WebP with Pillow. Rendering in a browser
+rather than compositing text in Pillow is deliberate: the site ships Anton,
+Fraunces and Inter as WOFF2, which Pillow cannot read, and the browser gives us
+the real kerning, the real accent colour and real CSS 3D perspective for free.
+
+Source art lives outside the repo (the "- secrets" folder and the Substack
+working directory). Only the derived WebPs under Website/assets/ are tracked.
+
+Usage:  python tools/build-images.py [covers|panels|all]
+"""
+
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import fitz  # PyMuPDF
+from PIL import Image
+
+# --------------------------------------------------------------------------
+# Paths
+# --------------------------------------------------------------------------
+
+REPO = Path(__file__).resolve().parent.parent
+WEB = REPO / "Website"
+FONTS = WEB / "fonts"
+SECRETS = REPO.parent / "My portfolio & Products website - secrets"
+TTL_SRC = Path(r"F:\Substack\15. Triveni Turbine\Synthesized Study material\TTL Final")
+
+COVERS_OUT = WEB / "assets" / "covers"
+PROMO_TTL_OUT = WEB / "assets" / "promo-ttl"
+PROMO_FG_OUT = WEB / "assets" / "promo-field-guide"
+
+EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+
+WORK = Path(tempfile.gettempdir()) / "iamgani-images"
+WORK.mkdir(parents=True, exist_ok=True)
+
+# Brand tokens, mirrored from Website/css/style.css:10-25. Kept literal here so
+# this script never has to parse the stylesheet.
+BG = "#0B0B0C"
+INK = "#F2EFE8"
+MUTED = "#8A8A85"
+ACCENT = "#BFF54A"
+
+COVER_W, COVER_H = 1000, 1250   # 4:5, matches .shop-card-media
+PANEL_W, PANEL_H = 1280, 1600   # 4:5, matches the existing assets/promo WebPs
+
+
+# --------------------------------------------------------------------------
+# Rendering plumbing
+# --------------------------------------------------------------------------
+
+def shoot(html: str, out_png: Path, w: int, h: int, scale: int = 2) -> None:
+    """Render an HTML string to a PNG at exactly w*scale by h*scale."""
+    page = WORK / (out_png.stem + ".html")
+    page.write_text(html, encoding="utf-8")
+    subprocess.run(
+        [
+            str(EDGE),
+            "--headless=new",
+            "--disable-gpu",
+            "--hide-scrollbars",
+            f"--force-device-scale-factor={scale}",
+            f"--user-data-dir={WORK / 'edge-profile'}",
+            f"--screenshot={out_png}",
+            f"--window-size={w},{h}",
+            page.as_uri(),
+        ],
+        capture_output=True,
+        check=False,
+    )
+    if not out_png.exists():
+        raise RuntimeError(f"headless render produced nothing for {out_png.name}")
+
+
+def to_webp(png: Path, dest: Path, w: int, h: int, budget_kb: int) -> None:
+    """Downscale to the target box and write WebP under the size budget."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    im = Image.open(png).convert("RGB").resize((w, h), Image.LANCZOS)
+    for quality in (88, 82, 76, 70, 64):
+        im.save(dest, "WEBP", quality=quality, method=6)
+        if dest.stat().st_size <= budget_kb * 1024:
+            break
+    print(f"  {dest.relative_to(WEB)}  {dest.stat().st_size / 1024:6.1f} KB  q={quality}")
+
+
+def font_face(family: str, filename: str, weight: str = "400", style: str = "normal") -> str:
+    src = (FONTS / filename).as_uri()
+    return (
+        f"@font-face{{font-family:'{family}';src:url('{src}') format('woff2');"
+        f"font-weight:{weight};font-style:{style};font-display:block}}"
+    )
+
+
+BASE_CSS = f"""
+{font_face('Anton', 'anton-latin.woff2')}
+{font_face('Inter', 'inter-normal-latin.woff2')}
+{font_face('Fraunces', 'fraunces-normal-latin.woff2')}
+{font_face('Fraunces', 'fraunces-italic-latin.woff2', style='italic')}
+*{{margin:0;padding:0;box-sizing:border-box}}
+html,body{{background:{BG};color:{INK};-webkit-font-smoothing:antialiased}}
+.eyebrow{{font-family:Inter,sans-serif;font-size:15px;font-weight:600;
+  letter-spacing:.18em;text-transform:uppercase;color:{MUTED}}}
+.eyebrow b{{color:{ACCENT};font-weight:600}}
+.kicker{{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:30px;
+  color:{MUTED};line-height:1.35}}
+h1{{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;
+  line-height:.92;letter-spacing:.005em;font-size:104px}}
+h1 em{{font-style:normal;color:{ACCENT}}}
+.rule{{width:104px;height:7px;background:{ACCENT};border-radius:2px}}
+.body{{font-family:Fraunces,Georgia,serif;font-size:27px;line-height:1.5;color:{INK}}}
+.body b{{color:{ACCENT};font-weight:700}}
+.stats{{display:flex;gap:46px}}
+.stat .n{{font-family:Anton,Impact,sans-serif;font-size:56px;color:{ACCENT};line-height:1}}
+.stat .l{{font-family:Inter,sans-serif;font-size:13px;letter-spacing:.14em;
+  text-transform:uppercase;color:{MUTED};margin-top:10px;max-width:190px;line-height:1.45}}
+.stat{{border-top:2px solid rgba(242,239,232,.16);padding-top:16px}}
+"""
+
+
+# --------------------------------------------------------------------------
+# 3D covers
+# --------------------------------------------------------------------------
+
+COVER_CSS = f"""
+body{{width:{COVER_W}px;height:{COVER_H}px;overflow:hidden;position:relative}}
+.glow{{position:absolute;inset:0;
+  background:radial-gradient(58% 44% at 44% 30%, rgba(191,245,74,.15) 0%, rgba(191,245,74,.04) 42%, transparent 72%)}}
+.stage{{position:absolute;left:0;right:0;top:86px;height:830px;
+  display:grid;place-items:center;perspective:2300px}}
+.book{{position:relative;transform-style:preserve-3d;
+  transform:rotateY(-14deg) rotateX(1.5deg)}}
+.book img{{display:block;height:790px;width:auto;
+  box-shadow:-38px 44px 90px rgba(0,0,0,.72), -8px 10px 26px rgba(0,0,0,.55)}}
+/* page block along the leading (right) edge — the cover is rotated so we see it */
+.book::after{{content:"";position:absolute;top:5px;bottom:5px;right:-13px;width:13px;
+  background:linear-gradient(90deg,#cfcabd 0%,#f4f1e9 38%,#b9b4a8 100%);
+  transform:rotateY(72deg);transform-origin:left center}}
+.floor{{position:absolute;left:50%;top:900px;width:660px;height:70px;
+  transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse at center, rgba(0,0,0,.85) 0%, transparent 70%);
+  filter:blur(14px)}}
+.caption{{position:absolute;left:0;right:0;bottom:82px;text-align:center}}
+.caption .big{{font-family:Anton,Impact,sans-serif;font-size:38px;
+  text-transform:uppercase;letter-spacing:.055em}}
+.caption .big i{{font-style:normal;color:{ACCENT}}}
+.caption .sub{{font-family:Inter,sans-serif;font-size:15px;letter-spacing:.24em;
+  text-transform:uppercase;color:{MUTED};margin-top:18px}}
+"""
+
+COVERS = [
+    # slug,        face image,                                       caption,                                   sub
+    ("deck",         "face_deck.png",
+     "160+ PAGES · <i>70 COMPANIES</i> · FREE",
+     "A value investor's screen · iamgani.com"),
+    ("ttl",          "face_ttl.png",
+     "172 PAGES · <i>1,200+ SOURCES</i> · 4 FILES",
+     "Triveni Turbine · deep dive · iamgani.com"),
+    ("checklist",    "face_checklist.png",
+     "78 PAGES · <i>594 ITEMS</i> · 18-SHEET TRACKER",
+     "2026 edition · iamgani.com"),
+    ("field-guide",  "face_field-guide.png",
+     "419 PAGES · <i>194 COMPANIES</i> · 22 CHAPTERS",
+     "2026 edition · iamgani.com"),
+]
+
+
+def prepare_faces() -> None:
+    """Extract a flat cover image for each product into the work directory."""
+    print("Preparing cover faces…")
+
+    # TTL — page 1 of the full dossier, rendered at print resolution.
+    doc = fitz.open(TTL_SRC / "TTL-Complete-Dossier.pdf")
+    doc[0].get_pixmap(dpi=200).save(WORK / "face_ttl.png")
+    doc.close()
+
+    # Checklist — the flat A4 cover (NOT cover-3d.png; we re-render the 3D scene
+    # ourselves so all four covers share one perspective and one background).
+    shutil.copy(SECRETS / "4. The master investment checklist" / "cover.png",
+                WORK / "face_checklist.png")
+
+    # Field Guide — the real product cover. It is cream/gold rather than dark;
+    # that is the actual book, so we keep it and let the scene unify the set.
+    Image.open(WEB / "assets" / "cover.jpg").save(WORK / "face_field-guide.png")
+
+    # Pitch deck — the source PDF is landscape and would break the grid, so we
+    # use its hero promo panel, which is the deck's de-facto cover art. Cropped
+    # from 4:5 to A4 proportions so it sits as the same shaped object.
+    hero = Image.open(WEB / "assets" / "promo" / "1_hero.webp").convert("RGB")
+    target_ratio = 1 / 1.414
+    new_w = int(hero.height * target_ratio)
+    left = (hero.width - new_w) // 2
+    hero.crop((left, 0, left + new_w, hero.height)).save(WORK / "face_deck.png")
+
+    for slug, face, _, _ in COVERS:
+        print(f"  {face}  {Image.open(WORK / face).size}")
+
+
+def build_covers() -> None:
+    prepare_faces()
+    print("Rendering 3D covers…")
+    for slug, face, caption, sub in COVERS:
+        html = (
+            f"<meta charset='utf-8'><style>{BASE_CSS}{COVER_CSS}</style>"
+            f"<div class='glow'></div><div class='floor'></div>"
+            f"<div class='stage'><div class='book'>"
+            f"<img src='{(WORK / face).as_uri()}'></div></div>"
+            f"<div class='caption'><div class='big'>{caption}</div>"
+            f"<div class='sub'>{sub}</div></div>"
+        )
+        png = WORK / f"cover_{slug}.png"
+        shoot(html, png, COVER_W, COVER_H)
+        to_webp(png, COVERS_OUT / f"{slug}-3d.webp", COVER_W, COVER_H, budget_kb=120)
+
+
+# --------------------------------------------------------------------------
+# Promo panels
+# --------------------------------------------------------------------------
+
+PANEL_CSS = f"""
+body{{width:{PANEL_W}px;height:{PANEL_H}px;overflow:hidden;position:relative;
+  padding:82px 86px;display:flex;flex-direction:column;
+  background:
+    radial-gradient(70% 50% at 78% 8%, rgba(191,245,74,.10) 0%, transparent 62%),
+    {BG}}}
+.top{{display:flex;justify-content:space-between;align-items:baseline}}
+.mark{{font-family:Anton,Impact,sans-serif;font-size:19px;letter-spacing:.06em;
+  text-transform:uppercase}}
+.mark span{{color:{MUTED}}}
+.mid{{flex:1;display:flex;flex-direction:column;justify-content:center;gap:34px}}
+.foot{{display:flex;justify-content:space-between;font-family:Inter,sans-serif;
+  font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:{MUTED};
+  border-top:1px solid rgba(242,239,232,.12);padding-top:26px}}
+ul{{list-style:none;display:flex;flex-direction:column;gap:24px}}
+li{{display:flex;gap:24px;align-items:flex-start}}
+li .num{{font-family:Anton,Impact,sans-serif;font-size:30px;color:{ACCENT};
+  min-width:52px;line-height:1.15}}
+li .txt{{font-family:Fraunces,Georgia,serif;font-size:26px;line-height:1.42}}
+li .txt b{{font-family:Inter,sans-serif;font-weight:700;font-size:23px;
+  letter-spacing:.02em;display:block;margin-bottom:7px;color:{INK}}}
+li .txt i{{font-style:normal;color:{MUTED}}}
+.shot{{flex:1;min-height:0;display:grid;place-items:center}}
+.shot img{{max-width:100%;max-height:100%;border-radius:4px;
+  box-shadow:0 30px 70px rgba(0,0,0,.7)}}
+.quote{{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:33px;
+  line-height:1.42;border-left:5px solid {ACCENT};padding-left:32px;color:{INK}}}
+"""
+
+
+def panel_html(p: dict, mark: str) -> str:
+    """Render one promo panel. Blocks are optional and stack in a fixed order."""
+    mid = []
+    if p.get("kicker"):
+        mid.append(f"<div class='kicker'>{p['kicker']}</div>")
+    if p.get("title"):
+        mid.append(f"<h1 style=\"font-size:{p.get('size', 104)}px\">{p['title']}</h1>")
+    if p.get("rule", True) and p.get("title"):
+        mid.append("<div class='rule'></div>")
+    if p.get("body"):
+        mid.append(f"<div class='body'>{p['body']}</div>")
+    if p.get("quote"):
+        mid.append(f"<div class='quote'>{p['quote']}</div>")
+    if p.get("items"):
+        rows = "".join(
+            f"<li><div class='num'>{n}</div><div class='txt'>{t}</div></li>"
+            for n, t in p["items"]
+        )
+        mid.append(f"<ul>{rows}</ul>")
+    if p.get("shot"):
+        mid.append(f"<div class='shot'><img src='{Path(p['shot']).as_uri()}'></div>")
+    if p.get("stats"):
+        cells = "".join(
+            f"<div class='stat'><div class='n'>{n}</div><div class='l'>{l}</div></div>"
+            for n, l in p["stats"]
+        )
+        mid.append(f"<div class='stats'>{cells}</div>")
+
+    return (
+        f"<meta charset='utf-8'><style>{BASE_CSS}{PANEL_CSS}</style>"
+        f"<div class='top'><div class='eyebrow'>{p['eyebrow']}</div>"
+        f"<div class='mark'>GANESH S <span>/ {mark}</span></div></div>"
+        f"<div class='mid'>{''.join(mid)}</div>"
+        f"<div class='foot'><span>iamgani.com</span><span>{p['foot']}</span></div>"
+    )
+
+
+def page_shot(pdf: Path, page: int, out: Path, dpi: int = 150) -> Path:
+    doc = fitz.open(pdf)
+    doc[page].get_pixmap(dpi=dpi).save(out)
+    doc.close()
+    return out
+
+
+def build_panels() -> None:
+    print("Rendering promo panels…")
+
+    ttl_pdf = TTL_SRC / "TTL-Complete-Dossier.pdf"
+    rc_pdf = TTL_SRC / "TTL-Management-Report-Card.pdf"
+
+    ttl_panels = [
+        dict(eyebrow="TRIVENI TURBINE · <b>NSE: TRITURBINE</b>", foot="Deep dive · 2026",
+             kicker="Everything Buffett and Munger would want to know before buying this business —",
+             title="ONE COMPANY.<br>FOURTEEN<br><em>LEAD FINDINGS.</em>",
+             body="Months of primary research, synthesised into one dossier you can "
+                  "actually finish — and then act on.",
+             stats=[("1,200+", "Primary sources read"), ("172", "Pages in the dossier"),
+                    ("30", "Verified source defects"), ("4", "Files in the kit")]),
+        dict(eyebrow="WHAT YOU GET", foot="Four files · one company",
+             title="THE <em>FULL KIT</em>", size=110,
+             items=[("01", "<b>The Complete Dossier — 172 pages</b>"
+                           "<i>The business, the value chain, the unit economics, the moat, "
+                           "the forensics and the valuation, in the order the questions have "
+                           "to be asked.</i>"),
+                    ("02", "<b>Management Report Card — 21 pages</b>"
+                           "<i>Capital allocation and governance graded against what they "
+                           "actually said they would do, year by year.</i>"),
+                    ("03", "<b>Financial Model — .xlsx + interactive .xlsm</b>"
+                           "<i>Every assumption exposed and switchable. Not a black box.</i>"),
+                    ("04", "<b>Answered Checklist — 24 pages</b>"
+                           "<i>The company-specific checklist, answered with the evidence "
+                           "and the page it came from.</i>")]),
+        dict(eyebrow="A REAL PAGE", foot="Not a sample — the actual dossier",
+             title="NO HAND-<br>WAVING.", size=100,
+             body="Every claim carries the document it came from. Where the primary source "
+                  "was wrong, <b>the defect is named and logged</b> rather than quietly dropped.",
+             shot=page_shot(ttl_pdf, 25, WORK / "ttl_page.png")),
+        dict(eyebrow="MANAGEMENT REPORT CARD", foot="21 pages · graded",
+             title="GRADED ON<br>WHAT THEY<br><em>ACTUALLY DID.</em>", size=94,
+             body="Promises made to shareholders, tracked against outcomes. Capital "
+                  "allocation, incentives, related-party behaviour and disclosure quality.",
+             shot=page_shot(rc_pdf, 3, WORK / "ttl_rc.png")),
+        dict(eyebrow="THE NUMBERS", foot="FY2010–FY2026",
+             title="A BUSINESS THAT<br>STOPPED<br><em>CONVERTING.</em>", size=92,
+             body="The turbine business was demerged into a listed shell in FY2011 and "
+                  "reported a loss. Fifteen years later it earns <b>34.7% on capital and "
+                  "carries no borrowings at all</b> — and in the last two years its cash "
+                  "stopped following its profit.",
+             stats=[("34.7%", "RoCE, FY2026 consolidated"), ("52.5×", "Trailing P/E"),
+                    ("0.32", "Cash per rupee of FY2026 profit"), ("43.4%", "Export unit-value gradient")]),
+        dict(eyebrow="WHO IT'S FOR", foot="₹399 · instant download",
+             title="SKIP THE<br><em>SIX WEEKS.</em>", size=112,
+             quote="You could read 1,200 primary documents yourself. This is what they say, "
+                   "in the order that matters, with the thirty places the record contradicts "
+                   "itself marked in the margin.",
+             body="Start free: the 10-page preview gives away three of the fourteen lead "
+                  "findings in full, and reaches no verdict."),
+    ]
+
+    fg_panels = [
+        dict(eyebrow="THE INDIAN POWER SECTOR · <b>FIELD GUIDE</b>", foot="2026 edition",
+             kicker="From the coal pit to the power exchange —",
+             title="THE WHOLE<br>VALUE CHAIN,<br><em>DECODED.</em>",
+             body="A first-principles field guide to the entire Indian electricity value "
+                  "chain, written for a fundamental investor with no prior energy background.",
+             stats=[("419", "Pages"), ("194", "Listed companies mapped"),
+                    ("22", "Chapters"), ("40", "Deep-dive names")]),
+        dict(eyebrow="WHAT'S INSIDE", foot="22 chapters",
+             title="THE <em>WHOLE</em> CHAIN", size=104,
+             items=[("01", "<b>Generation, transmission, distribution</b>"
+                           "<i>How electricity actually gets made, moved and sold in India — "
+                           "and where the money stops along the way.</i>"),
+                    ("02", "<b>Storage, trading and the exchanges</b>"
+                           "<i>IEX, merchant power, and why the marginal unit sets the price.</i>"),
+                    ("03", "<b>Equipment makers and financiers</b>"
+                           "<i>The businesses that sell into the build-out, and the ones "
+                           "that fund it.</i>"),
+                    ("04", "<b>Every term defined from the physics up</b>"
+                           "<i>No prior energy background assumed. Each business model "
+                           "explained from what is physically happening.</i>")]),
+        dict(eyebrow="THE DATASET", foot="Classified & mapped",
+             title="194 COMPANIES,<br><em>PLACED.</em>", size=100,
+             body="Every listed name in the sector, classified by where it sits in the "
+                  "chain — so you can see <b>who competes with whom</b> before you value "
+                  "any of them.",
+             shot=str(WEB / "assets" / "sample_table.jpg")),
+        dict(eyebrow="A REAL PAGE", foot="Not a mock-up",
+             title="BUILT FROM<br>THE <em>PHYSICS</em><br>UP.", size=98,
+             body="Every business model is explained from what is physically happening, "
+                  "then translated into the line items it produces.",
+             shot=str(WEB / "assets" / "sample_physics.jpg")),
+        dict(eyebrow="WHO IT'S FOR", foot="₹399 · instant download",
+             title="THE MAP<br>BEFORE THE<br><em>TERRITORY.</em>", size=104,
+             quote="Every listed way to invest in it is mapped, and a clear playbook for "
+                   "how to value each.",
+             body="For the investor who has decided Indian power matters and does not want "
+                  "to spend a year working out why."),
+    ]
+
+    for i, p in enumerate(ttl_panels, 1):
+        png = WORK / f"ttl_panel_{i}.png"
+        shoot(panel_html(p, "TRIVENI"), png, PANEL_W, PANEL_H)
+        to_webp(png, PROMO_TTL_OUT / f"{i}.webp", PANEL_W, PANEL_H, budget_kb=180)
+
+    for i, p in enumerate(fg_panels, 1):
+        png = WORK / f"fg_panel_{i}.png"
+        shoot(panel_html(p, "POWER"), png, PANEL_W, PANEL_H)
+        to_webp(png, PROMO_FG_OUT / f"{i}.webp", PANEL_W, PANEL_H, budget_kb=180)
+
+
+def build_checklist_promo() -> None:
+    """The checklist's eight promo panels were designed by hand; these only need
+    optimising, not regenerating. Same treatment the pitch deck's five got."""
+    print("Optimising checklist promo panels…")
+    src = SECRETS / "4. The master investment checklist" / "promo"
+    for i, png in enumerate(sorted(src.glob("*.png")), 1):
+        to_webp(png, WEB / "assets" / "promo-checklist" / f"{i}.webp",
+                PANEL_W, PANEL_H, budget_kb=180)
+
+
+if __name__ == "__main__":
+    what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if what in ("checklist", "all"):
+        build_checklist_promo()
+    if what in ("covers", "all"):
+        build_covers()
+    if what in ("panels", "all"):
+        build_panels()
+    print("Done.")

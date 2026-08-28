@@ -896,19 +896,18 @@ console.log("\n-- worker: /library GET mints a real downloadUrl for a paid 'deck
 
 console.log("\n-- worker: /library GET omits downloadUrl for a paid order on a product with no FILES entry --");
 {
-  // "book" is in ITEMS (so /checkout can validate against it) but has no
-  // FILES entry (see the comment above the FILES table) -- there is no R2
-  // object to hand back, so handleLibraryGet must not mint a token that
-  // would just 404 at /download. Insert the paid order row directly since
-  // there's no live checkout flow that reaches 'paid' for "book" in this
-  // test file (the /verify tests use "book" but this only needs the row).
+  // Every product currently on sale has a FILES entry, so this uses a
+  // retired one: an order placed against a product whose R2 object has since
+  // been removed. handleLibraryGet must not mint a token for it -- that link
+  // would just 404 at /download, which is worse than showing no link at all.
+  // Insert the paid row directly; no live checkout flow produces this state.
   resetFakes();
   const env = freshEnv();
   const email = "nobook-download@example.com";
   env.DB._orders.push({
     id: "ord_book_test",
     email,
-    product: "book",
+    product: "retired-product",
     kind: "product",
     amount: 39900,
     currency: "INR",
@@ -925,7 +924,7 @@ console.log("\n-- worker: /library GET omits downloadUrl for a paid order on a p
   const libBody = await libRes.json();
   eq("library status 200", libRes.status, 200);
   eq("one order returned", libBody.orders.length, 1);
-  eq("order product is book", libBody.orders[0].product, "book");
+  eq("order product is the retired one", libBody.orders[0].product, "retired-product");
   check(
     "no downloadUrl field for a product with no FILES entry",
     !("downloadUrl" in libBody.orders[0]),
@@ -976,6 +975,201 @@ console.log("\n-- worker: server errors never leak secrets --");
   check("secret not leaked", !JSON.stringify(body).includes(env.RAZORPAY_KEY_SECRET));
   check("brevo key not leaked", !JSON.stringify(body).includes(env.BREVO_API_KEY));
   globalThis.fetch = savedFetch;
+}
+
+/* ==================================================================
+   The products added when every paid item moved onto this worker
+================================================================== */
+function envWithProducts(overrides) {
+  return freshEnv({
+    FILES: makeFakeR2({
+      "IES_Power_Pitch_Deck.pdf": { body: "PDF-BYTES-HERE" },
+      "TTL-Dossier-Preview.pdf": { body: "TTL-PREVIEW-BYTES" },
+      "TTL-Full-Report-Kit.zip": { body: "TTL-KIT-ZIP-BYTES" },
+      "Master-Investment-Checklist.zip": { body: "CHECKLIST-ZIP-BYTES" },
+      "Master-Investment-Checklist-AI.zip": { body: "CHECKLIST-AI-ZIP-BYTES" },
+      "IES-Power-Field-Guide.pdf": { body: "FIELD-GUIDE-BYTES" },
+    }),
+    ...(overrides || {}),
+  });
+}
+
+async function buyItem(env, product, email, paymentId) {
+  const created = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email, phone: "9999999999", product },
+  }).then((r) => r.json());
+  const signature = await hmacHex(env.RAZORPAY_KEY_SECRET, created.orderId + "|" + paymentId);
+  const verified = await call(env, {
+    method: "POST", path: "/verify",
+    body: { razorpay_order_id: created.orderId, razorpay_payment_id: paymentId, razorpay_signature: signature },
+  }).then((r) => r.json());
+  return { created, verified };
+}
+
+for (const [product, amount, label] of [
+  ["ttl", 39900, "Triveni Turbine kit"],
+  ["checklist", 19900, "Master Investment Checklist"],
+  ["checklist-ai", 39900, "Checklist + AI skill"],
+]) {
+  console.log("\n-- worker: buying " + label + " delivers a working download and one receipt --");
+  {
+    resetFakes();
+    const env = envWithProducts();
+    const { created, verified } = await buyItem(env, product, "buyer-" + product + "@example.com", "pay_" + product);
+
+    eq("amount comes from the server-side ITEMS table", created.amount, amount);
+    eq("verify ok", verified.ok, true);
+    check("download url returned", typeof verified.url === "string" && verified.url.includes("/download?t="));
+    eq("exactly one receipt email", emailCalls.length, 1);
+    eq("order marked paid", env.DB._orders[0].status, "paid");
+
+    const token = new URL(verified.url).searchParams.get("t");
+    const dl = await call(env, { path: "/download?t=" + encodeURIComponent(token) });
+    eq("download status 200", dl.status, 200);
+    check("download body non-empty", (await dl.text()).length > 0);
+  }
+}
+
+console.log("\n-- worker: /download serves the right content type per file extension --");
+{
+  resetFakes();
+  const env = envWithProducts();
+
+  const zipRes = await buyItem(env, "checklist", "mime-zip@example.com", "pay_mime_zip");
+  const zipDl = await call(env, {
+    path: "/download?t=" + encodeURIComponent(new URL(zipRes.verified.url).searchParams.get("t")),
+  });
+  // A .zip served as application/pdf is a corrupt file on some clients, which
+  // is exactly the sort of thing a buyer reports as "your download is broken".
+  eq("zip served as application/zip", zipDl.headers.get("Content-Type"), "application/zip");
+
+  const pdfRes = await buyItem(env, "book", "mime-pdf@example.com", "pay_mime_pdf");
+  const pdfDl = await call(env, {
+    path: "/download?t=" + encodeURIComponent(new URL(pdfRes.verified.url).searchParams.get("t")),
+  });
+  eq("pdf still served as application/pdf", pdfDl.headers.get("Content-Type"), "application/pdf");
+}
+
+console.log("\n-- worker: /lead on the TTL preview mints a real download, not the notify-only branch --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const res = await call(env, {
+    method: "POST", path: "/lead",
+    body: { email: "preview@example.com", product: "ttl-preview", consent: true },
+  });
+  const body = await res.json();
+  eq("status 200", res.status, 200);
+  check("download url returned", typeof body.url === "string" && body.url.includes("/download?t="));
+  check("not the notify-only response", body.notify !== true, JSON.stringify(body));
+
+  const dl = await call(env, {
+    path: "/download?t=" + encodeURIComponent(new URL(body.url).searchParams.get("t")),
+  });
+  eq("preview downloads", await dl.text(), "TTL-PREVIEW-BYTES");
+}
+
+console.log("\n-- worker: a tampered amount on a NEW item is still rejected --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const created = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "tamper@example.com", phone: "9999999999", product: "checklist" },
+  }).then((r) => r.json());
+
+  // Rewrite the order at Razorpay to claim the cheap item was actually the
+  // expensive one. /verify must catch the mismatch against ITEMS.
+  const stored = rzpOrders.get(created.orderId);
+  stored.notes = { ...stored.notes, id: "ttl" };
+  const signature = await hmacHex(env.RAZORPAY_KEY_SECRET, created.orderId + "|pay_tamper");
+  const res = await call(env, {
+    method: "POST", path: "/verify",
+    body: { razorpay_order_id: created.orderId, razorpay_payment_id: "pay_tamper", razorpay_signature: signature },
+  });
+  eq("status 400", res.status, 400);
+  eq("no receipt sent", emailCalls.length, 0);
+}
+
+console.log("\n-- worker: an order lost by a D1 failure at /checkout is healed by the webhook --");
+{
+  /* The failure this whole migration exists to prevent: /checkout creates the
+     Razorpay order, the D1 write fails, the buyer pays anyway. Before, the
+     webhook found no row, sent nothing, and the sale vanished silently. Now
+     the row is rebuilt from the order notes and the receipt still goes out. */
+  resetFakes();
+  const env = envWithProducts();
+
+  const realPrepare = env.DB.prepare.bind(env.DB);
+  env.DB.prepare = (sql) =>
+    sql.startsWith("INSERT INTO orders")
+      ? { bind: () => ({ run: async () => { throw new Error("D1 down"); } }) }
+      : realPrepare(sql);
+
+  const created = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "healed@example.com", phone: "9999999999", product: "ttl" },
+  }).then((r) => r.json());
+  eq("checkout still succeeds despite the D1 failure", created.ok, true);
+  eq("no order row was written", env.DB._orders.length, 0);
+
+  env.DB.prepare = realPrepare; // D1 recovers before the webhook lands
+
+  const payload = JSON.stringify({
+    event: "payment.captured",
+    payload: { payment: { entity: {
+      id: "pay_healed", order_id: created.orderId, amount: 39900, currency: "INR",
+      email: "healed@example.com", notes: { kind: "product", id: "ttl", email: "healed@example.com" },
+    } } },
+  });
+  const res = await call(env, {
+    method: "POST", path: "/webhook", body: payload,
+    headers: { "X-Razorpay-Signature": await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, payload) },
+  });
+
+  eq("webhook 200", res.status, 200);
+  eq("the lost order row was rebuilt", env.DB._orders.length, 1);
+  eq("rebuilt row is paid", env.DB._orders[0].status, "paid");
+  eq("rebuilt row keeps the buyer's email", env.DB._orders[0].email, "healed@example.com");
+  eq("rebuilt row keeps the product", env.DB._orders[0].product, "ttl");
+  eq("the buyer still got exactly one receipt", emailCalls.length, 1);
+}
+
+console.log("\n-- worker: healing runs at most once even if /verify and /webhook race --");
+{
+  resetFakes();
+  const env = envWithProducts();
+
+  const realPrepare = env.DB.prepare.bind(env.DB);
+  env.DB.prepare = (sql) =>
+    sql.startsWith("INSERT INTO orders")
+      ? { bind: () => ({ run: async () => { throw new Error("D1 down"); } }) }
+      : realPrepare(sql);
+  const created = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "race@example.com", phone: "9999999999", product: "checklist" },
+  }).then((r) => r.json());
+  env.DB.prepare = realPrepare;
+
+  const payload = JSON.stringify({
+    event: "payment.captured",
+    payload: { payment: { entity: {
+      id: "pay_race", order_id: created.orderId, amount: 19900, currency: "INR",
+      email: "race@example.com", notes: { kind: "product", id: "checklist", email: "race@example.com" },
+    } } },
+  });
+  const sig = await hmacHex(env.RAZORPAY_KEY_SECRET, created.orderId + "|pay_race");
+
+  await Promise.all([
+    call(env, { method: "POST", path: "/webhook", body: payload,
+      headers: { "X-Razorpay-Signature": await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, payload) } }),
+    call(env, { method: "POST", path: "/verify",
+      body: { razorpay_order_id: created.orderId, razorpay_payment_id: "pay_race", razorpay_signature: sig } }),
+  ]);
+
+  eq("exactly one order row exists", env.DB._orders.length, 1);
+  eq("exactly one receipt was sent", emailCalls.length, 1);
 }
 
 console.log("\n" + (fail === 0 ? "ALL " + pass + " CHECKS PASSED" : pass + " passed, " + fail + " FAILED") + "\n");

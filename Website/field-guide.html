@@ -13,8 +13,8 @@
   <link rel="canonical" href="https://iamgani.com/field-guide.html">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=9">
-  <script src="js/main.js?v=9" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=10">
+  <script src="js/main.js?v=10" defer></script>
   <style>
     /* ---- page-specific styles (product) ---- */
     .product-hero {
@@ -334,7 +334,7 @@
             <li>Hand-built infographics &amp; valuation playbook</li>
             <li>Read on any device · yours forever</li>
           </ul>
-          <button type="button" class="btn btn--solid js-buy" data-product="book">Get the Guide · <span data-price="book">₹399</span></button>
+          <button type="button" class="btn btn--solid" data-buy="book" data-buy-name="The Indian Power Sector — Field Guide">Get the Guide · <span data-price="book">₹399</span></button>
           <div class="fineprint">Instant download · secure payment via Razorpay</div>
         </div>
         <div class="tier best">
@@ -348,7 +348,7 @@
             <li><b>Downloaded filings for 46 companies</b> — 2 annual reports + prospectus + latest quarterly (162 PDFs)</li>
             <li>The representative-companies study set</li>
           </ul>
-          <button type="button" class="btn btn--gold js-buy" data-product="bundle">Get the Bundle · <span data-price="bundle">₹499</span></button>
+          <button type="button" class="btn btn--gold" data-buy="bundle" data-buy-name="Complete Investor Bundle">Get the Bundle · <span data-price="bundle">₹499</span></button>
           <div class="fineprint">~2 GB of primary sources · instant download</div>
         </div>
       </div>
@@ -427,89 +427,11 @@
   <!-- Sticky mobile buy bar -->
   <div class="sticky-cta"><a class="btn btn--gold" href="#pricing">Get the Field Guide → from <span data-price="book">₹399</span></a></div>
 
-  <!-- Payment success modal -->
-  <div id="okModal" class="okmodal" style="display: none;">
-    <div class="okcard">
-      <div class="oktick">✓</div>
-      <h3>Payment successful!</h3>
-      <p>Thank you — your download is ready. Tap below. Razorpay has also emailed you a receipt.</p>
-      <a id="okDownload" class="btn btn--gold" href="#" target="_blank" rel="noopener">Download now →</a>
-      <p style="font-size: 0.8rem; margin-top: 1rem;">Please download now and keep the file safe. Any trouble? Email <a id="okEmail" href="#" style="color: var(--accent);">support</a> with your Payment ID.</p>
-      <button class="okclose" onclick="document.getElementById('okModal').style.display='none'">Close</button>
-    </div>
-  </div>
-
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <script>
-  /* ============================================================
-     CHECKOUT — same proven flow as the original landing page.
-     The worker URL and support email come from js/main.js CONFIG.
-     Prices and download links live safely inside the Cloudflare
-     Worker — never in this page.
-     ============================================================ */
-  document.addEventListener("DOMContentLoaded", function () {
-    var okE = document.getElementById("okEmail");
-    if (okE) okE.href = "mailto:" + CONFIG.email;
-
-    var API = (CONFIG.paymentWorkerUrl || "").replace(/\/+$/, "");
-
-    function buy(product, btn) {
-      if (!API) { alert("Payment is not configured yet — the worker URL is missing in js/main.js."); return; }
-      var label = btn.textContent;
-      var reset = function () { btn.disabled = false; btn.textContent = label; };
-      btn.disabled = true;
-      btn.textContent = "Please wait…";
-      fetch(API + "/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "product", id: product, currency: document.body.getAttribute("data-currency") || localStorage.getItem("preferredCurrency") || "" })
-      })
-        .then(function (r) { return r.json(); })
-        .then(function (order) {
-          if (!order || !order.orderId) { throw new Error((order && order.error) || "Could not start payment"); }
-          var rzp = new Razorpay({
-            key: order.keyId,
-            order_id: order.orderId,
-            amount: order.amount,
-            currency: order.currency || "INR",
-            name: "The Indian Power Sector — Field Guide",
-            description: order.name || "Field Guide",
-            theme: { color: "#C9A962" },
-            handler: function (resp) {
-              fetch(API + "/verify", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  razorpay_order_id: resp.razorpay_order_id,
-                  razorpay_payment_id: resp.razorpay_payment_id,
-                  razorpay_signature: resp.razorpay_signature
-                })
-              })
-                .then(function (r) { return r.json(); })
-                .then(function (out) {
-                  if (out && out.ok && out.url) {
-                    document.getElementById("okDownload").href = out.url;
-                    document.getElementById("okModal").style.display = "flex";
-                  } else {
-                    alert("Payment received, but auto-verification failed. Please email us your Payment ID (" + resp.razorpay_payment_id + ") and we'll send your download right away.");
-                  }
-                })
-                .catch(function () { alert("Payment received. If your download does not appear, email us your Payment ID: " + resp.razorpay_payment_id); });
-            },
-            modal: { ondismiss: reset }
-          });
-          rzp.on("payment.failed", reset);
-          rzp.open();
-          reset();
-        })
-        .catch(function (e) { alert("Sorry, could not start the payment. " + (e.message || "")); reset(); });
-    }
-
-    document.querySelectorAll(".js-buy").forEach(function (b) {
-      b.addEventListener("click", function () { buy(b.getAttribute("data-product"), b); });
-    });
-  });
-  </script>
+  <!-- Checkout, the success modal and the Razorpay SDK all now come from
+       initPaidCheckout() in main.js: any [data-buy] button opens it. The
+       page-local version collected no email, so a buyer who closed the tab
+       lost their download with no record of the sale. The shared flow takes
+       an email up front, records the order and emails the link. -->
 
 </body>
 </html>

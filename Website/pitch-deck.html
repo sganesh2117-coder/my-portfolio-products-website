@@ -13,8 +13,8 @@
   <link rel="canonical" href="https://iamgani.com/deck">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=9">
-  <script src="js/main.js?v=9" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=10">
+  <script src="js/main.js?v=10" defer></script>
 </head>
 <body>
 
@@ -288,73 +288,10 @@
   </footer>
 
   <script>
-  /* ============================================================
-     PITCH DECK CAROUSEL — page-local script (kept off main.js,
-     same call field-guide.html makes for its own checkout logic:
-     this wiring only ever runs on this one page).
-     Built on the CSS scroll-snap container in the markup above —
-     this script only drives the prev/next buttons, the dot
-     indicators and arrow-key navigation. Touch swipe is native
-     to scroll-snap and needs no JS at all.
-     ============================================================ */
-  document.addEventListener("DOMContentLoaded", function () {
-    var carousel = document.querySelector(".deck-carousel");
-    if (!carousel) return;
-
-    var slides = Array.prototype.slice.call(carousel.querySelectorAll(".deck-slide"));
-    var dots = Array.prototype.slice.call(document.querySelectorAll(".deck-dot"));
-    var prevBtn = document.querySelector(".deck-nav--prev");
-    var nextBtn = document.querySelector(".deck-nav--next");
-    var current = 0;
-
-    function setActive(index) {
-      current = index;
-      dots.forEach(function (dot, i) {
-        var on = i === index;
-        dot.classList.toggle("is-on", on);
-        dot.setAttribute("aria-selected", on ? "true" : "false");
-      });
-    }
-
-    function goTo(index) {
-      if (index < 0) index = 0;
-      if (index > slides.length - 1) index = slides.length - 1;
-      // Update the dots immediately (don't wait on the IntersectionObserver,
-      // which only fires once the scroll/paint actually happens — keeps the
-      // UI responsive even without IO support, or before the scroll settles).
-      setActive(index);
-      // behavior: "auto" (not "smooth") so the element's own CSS
-      // scroll-behavior decides — which the prefers-reduced-motion
-      // block in style.css flips to instant for slides.
-      slides[index].scrollIntoView({ behavior: "auto", inline: "start", block: "nearest" });
-    }
-
-    if (prevBtn) prevBtn.addEventListener("click", function () { goTo(current - 1); });
-    if (nextBtn) nextBtn.addEventListener("click", function () { goTo(current + 1); });
-
-    dots.forEach(function (dot, i) {
-      dot.addEventListener("click", function () { goTo(i); });
-    });
-
-    carousel.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowRight") { e.preventDefault(); goTo(current + 1); }
-      else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1); }
-    });
-
-    if ("IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            var idx = slides.indexOf(entry.target);
-            if (idx > -1) setActive(idx);
-          }
-        });
-      }, { root: carousel, threshold: 0.6 });
-      slides.forEach(function (slide) { io.observe(slide); });
-    } else {
-      setActive(0);
-    }
-  });
+  /* The carousel is wired by wireDeckCarousel() in main.js, which
+     auto-initialises every .deck-carousel-wrap on the page. It used to
+     live here as a page-local script; ttl.html and checklist.html now
+     need the same behaviour, so it moved rather than being copied. */
 
   /* ============================================================
      DECK LEAD FORM — Task 7 (fixed to use the shared helper below).

@@ -1361,7 +1361,9 @@ body.gl-active .hero-gl { display: block; }
 }
 a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline); transform: translateY(-4px); }
 
-.shop-card-media { aspect-ratio: 16 / 10; background: var(--bg-raise2); overflow: hidden; }
+/* 4:5 matches the generated 3D covers in assets/covers/ exactly, so nothing
+   important gets cropped and the grid reads as a shelf of books. */
+.shop-card-media { aspect-ratio: 4 / 5; background: var(--bg-raise2); overflow: hidden; }
 .shop-card-media img { width: 100%; height: 100%; object-fit: cover; }
 
 .shop-card-body {
@@ -1490,3 +1492,114 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
 }
 .deck-dot.is-on { background: var(--accent); border-color: var(--accent); transform: scale(1.3); }
+
+/* ============================================================
+   PAID CHECKOUT MODAL
+   Built entirely in JS by initPaidCheckout() in main.js, so there
+   is no markup for this anywhere in the HTML. Follows the
+   .search-overlay pattern (JS-constructed, .is-open toggle,
+   Escape to close) rather than the older inline-style .okmodal.
+   ============================================================ */
+.co-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-items: center;
+  padding: var(--space-3);
+  background: rgba(6, 6, 7, 0.82);
+  backdrop-filter: blur(6px);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.co-overlay.is-open { opacity: 1; pointer-events: auto; }
+
+.co-card {
+  position: relative;
+  width: min(29rem, 100%);
+  max-height: 90vh; overflow-y: auto;
+  padding: var(--space-4);
+  background: var(--bg-raise);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  transform: translateY(10px);
+  transition: transform 0.25s var(--ease-out);
+}
+.co-overlay.is-open .co-card { transform: none; }
+
+.co-close {
+  position: absolute; top: 0.6rem; right: 0.85rem;
+  background: none; border: 0; cursor: pointer;
+  font-size: 1.6rem; line-height: 1;
+  color: var(--muted);
+}
+.co-close:hover { color: var(--ink); }
+
+.co-title { font-family: var(--font-display); font-size: 1.35rem; margin: 0.4rem 0 1.25rem; }
+
+.co-form { display: flex; flex-direction: column; }
+.co-label {
+  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 0.4rem;
+}
+.co-input {
+  width: 100%; padding: 0.7rem 0.85rem; margin-bottom: 1rem;
+  background: var(--bg); color: var(--ink);
+  border: 1px solid var(--hairline); border-radius: 6px;
+  font-family: var(--font-body); font-size: 0.95rem;
+}
+.co-input::placeholder { color: var(--muted); }
+.co-input:focus { outline: none; border-color: var(--accent); }
+
+.co-submit { margin-top: 0.35rem; width: 100%; justify-content: center; }
+.co-status { min-height: 1.2rem; margin-top: 0.75rem; font-size: 0.88rem; color: var(--accent); }
+.co-fine { margin-top: 0.5rem; font-size: 0.78rem; line-height: 1.5; color: var(--muted); }
+.co-fine a { color: var(--muted); text-decoration: underline; }
+
+.co-tick {
+  width: 2.5rem; height: 2.5rem; display: grid; place-items: center;
+  margin-bottom: 0.75rem; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-size: 1.3rem;
+}
+.co-download { width: 100%; justify-content: center; }
+.co-sent { margin-top: 1rem; font-size: 0.88rem; line-height: 1.6; color: var(--muted); }
+.co-sent b { color: var(--ink); }
+.co-sent a { color: var(--accent); }
+
+/* ============================================================
+   OFFER COLUMNS — the free/paid pair on ttl.html and the two
+   price tiers on checklist.html. Same component, two uses.
+   ============================================================ */
+.offer-grid {
+  display: grid; gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  align-items: start;
+}
+.offer {
+  display: flex; flex-direction: column; gap: 0.9rem;
+  padding: var(--space-3);
+  background: var(--bg-raise);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+}
+.offer--featured { border-color: rgba(var(--accent-rgb), 0.45); }
+.offer-price { font-family: var(--font-condensed); font-size: 2.4rem; line-height: 1; }
+.offer-price .offer-cur { font-size: 1.4rem; }
+.offer-price small {
+  display: block; margin-top: 0.35rem;
+  font-family: var(--font-body); font-size: 0.75rem; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.offer-list { list-style: none; display: flex; flex-direction: column; gap: 0.55rem; }
+.offer-list li { position: relative; padding-left: 1.35rem; font-size: 0.92rem; line-height: 1.55; }
+.offer-list li::before { content: "→"; position: absolute; left: 0; color: var(--accent); }
+.offer-list li.is-off { color: var(--muted); }
+.offer-list li.is-off::before { content: "·"; color: var(--muted); }
+.offer .btn { margin-top: auto; justify-content: center; }
+
+/* Component breakdown block, used on both new product pages. */
+.kit-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.kit-item { padding-top: 1rem; border-top: 2px solid var(--hairline); }
+.kit-item h3 { font-size: 1.05rem; margin-bottom: 0.4rem; }
+.kit-item .kit-meta {
+  font-family: var(--font-condensed); font-size: 1.5rem; color: var(--accent); line-height: 1;
+  display: block; margin-bottom: 0.6rem;
+}
+.kit-item p { font-size: 0.92rem; color: var(--muted); line-height: 1.6; }

@@ -41,32 +41,75 @@
      ALLOWED_ORIGIN          your site URL. Unset allows all origins.
    ============================================================================ */
 
-/* ---- What can be bought here. The free deck has no ITEMS entry (it costs
-        nothing, so it never goes through /checkout); it only needs a FILES
-        entry so /download knows which R2 object to stream. There is no new
-        paid product live yet this phase — "book" mirrors (read-only) the
-        existing Field Guide price from worker.js, purely so /checkout has
-        something real to validate against. It does NOT change what
-        field-guide.html calls; that page still talks to worker.js.
+/* ---- What can be bought here. Free products (the pitch deck, the TTL
+        dossier preview) have no ITEMS entry — they cost nothing, so they
+        never go through /checkout and only need a FILES entry so /download
+        knows which R2 object to stream.
 
-        NOTE: "book" mirrors the existing Field Guide pricing for test
-        purposes only; it has no live caller and no R2 object yet — the
-        Field Guide is still delivered via the old Google Drive-backed
-        worker.js until a future migration wires it here. That's why there
-        is deliberately no FILES.book entry below — do not add a fake path
-        for it. ---- */
+        Prices are smallest-unit and live ONLY here. The browser never sends
+        an amount; /checkout looks it up and /verify re-checks it against
+        what Razorpay actually captured.
+
+        Every paid product is now served by this worker. The old worker.js
+        stays deployed as a rollback path but has no caller. ---- */
 const ITEMS = {
-  book: { name: "The Field Guide (Book)", INR: 39900, USD: 999 }, // ₹399 / $9.99
+  book:           { name: "The Field Guide (Book)",                  INR: 39900, USD:  999 }, // ₹399 / $9.99
+  bundle:         { name: "Complete Investor Bundle",                INR: 49900, USD: 1299 }, // ₹499 / $12.99
+  ttl:            { name: "Triveni Turbine — Full Report Kit",       INR: 39900, USD: 1499 }, // ₹399 / $14.99
+  checklist:      { name: "The Master Investment Checklist",         INR: 19900, USD:  799 }, // ₹199 / $7.99
+  "checklist-ai": { name: "Master Investment Checklist + AI Skill",  INR: 39900, USD: 1499 }, // ₹399 / $14.99
+  /* The paid blog post is deliberately NOT here yet. Its unlock page has a
+     bespoke paywall (live geo-priced render, its own unlock state) that the
+     shared checkout modal does not reproduce, and it is the lowest-value
+     item on the site — not worth destabilising a working payment path for.
+     It still runs on worker.js. Migrating it is a follow-up. */
 };
 
-/* slug -> R2 object key in the iamgani-files bucket. "deck" is the only
-   live entry this phase — it must match the object name actually uploaded
-   to the iamgani-files bucket (see docs/superpowers/specs/2026-08-03-shop-
-   foundation-design.md). There is intentionally no "book" entry: see the
-   note above ITEMS. */
+/* slug -> R2 object key in the iamgani-files bucket. These names must match
+   the objects actually uploaded to the bucket, exactly — a mismatch here is a
+   404 on the download link in someone's receipt email, which is the single
+   worst failure this worker has. */
 const FILES = {
-  deck: "IES_Power_Pitch_Deck.pdf",
+  // free, email-gated via /lead
+  deck:                      "IES_Power_Pitch_Deck.pdf",
+  "ttl-preview":             "TTL-Dossier-Preview.pdf",
+  // paid, delivered via /checkout -> /verify (or /webhook)
+  book:                      "IES-Power-Field-Guide.pdf",
+  ttl:                       "TTL-Full-Report-Kit.zip",
+  checklist:                 "Master-Investment-Checklist.zip",
+  "checklist-ai":            "Master-Investment-Checklist-AI.zip",
 };
+
+/* Items delivered from somewhere other than R2, mapping product id -> the name
+   of the env var holding the real URL. The Complete Investor Bundle is ~2 GB of
+   primary sources already sitting in Drive; there is nothing to gain from
+   moving it into R2 just to proxy it back out again. The signed download token
+   still gates access — only the final hop differs. Keeping it here means the
+   bundle still gets an order row, a receipt email and a library entry like
+   everything else, which was the whole point of the migration. */
+const EXTERNAL = {
+  bundle: "DOWNLOAD_URL_BUNDLE",
+};
+
+/* True when we can hand this product to a buyer at all — used by /library to
+   decide whether minting a download link would just produce a 404. */
+function isDeliverable(env, id) {
+  return !!FILES[id] || !!(EXTERNAL[id] && env[EXTERNAL[id]]);
+}
+
+/* Content types for /download, keyed by the R2 object's extension. Serving a
+   .zip as application/pdf corrupts it on some clients, so this is not
+   cosmetic. */
+const MIME = {
+  pdf: "application/pdf",
+  zip: "application/zip",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+};
+
+function mimeFor(key) {
+  const ext = String(key).split(".").pop().toLowerCase();
+  return MIME[ext] || "application/octet-stream";
+}
 
 const DOWNLOAD_TOKEN_DAYS = 365;   // how long a buyer's download link keeps working
 const LIBRARY_TOKEN_MINUTES = 30;  // magic-link window for the purchase library
@@ -215,25 +258,36 @@ async function handleCheckout(request, env, cors) {
     headers: { "Content-Type": "application/json", Authorization: auth },
     // These notes are written by US and read back in /verify — the browser
     // cannot use them to claim a cheaper or different item than it paid for.
-    body: JSON.stringify({ amount, currency, notes: { kind: "product", id: product } }),
+    // The email rides along so that /webhook can rebuild the order row if the
+    // D1 write below fails; see markPaidIdempotent.
+    body: JSON.stringify({ amount, currency, notes: { kind: "product", id: product, email } }),
   });
   const order = await r.json();
   if (!order || !order.id) return json({ ok: false, error: "Could not create order", detail: order }, 502, cors);
 
-  await upsertCustomer(env, { email, phone, consent: false, source: "checkout" });
-  await insertOrder(env, {
-    id: newOrderId(),
-    email,
-    product,
-    kind: "product",
-    amount,
-    currency,
-    status: "created",
-    rzp_order_id: order.id,
-    rzp_payment_id: null,
-    created: Date.now(),
-    paid_at: null,
-  });
+  /* Best-effort, exactly like /lead. A D1 outage must not stop someone paying:
+     the Razorpay order already exists, and if we threw here the buyer would be
+     left holding a live order we never recorded, with /webhook later finding
+     nothing to update and sending no email. Losing the row is recoverable —
+     markPaidIdempotent heals it from the notes above. Losing the sale is not. */
+  try {
+    await upsertCustomer(env, { email, phone, consent: false, source: "checkout" });
+    await insertOrder(env, {
+      id: newOrderId(),
+      email,
+      product,
+      kind: "product",
+      amount,
+      currency,
+      status: "created",
+      rzp_order_id: order.id,
+      rzp_payment_id: null,
+      created: Date.now(),
+      paid_at: null,
+    });
+  } catch (_) {
+    /* swallowed on purpose — see above */
+  }
 
   return json({ ok: true, orderId: order.id, keyId: env.RAZORPAY_KEY_ID, amount, currency }, 200, cors);
 }
@@ -276,6 +330,14 @@ async function handleVerify(request, env, ctx, cors, url) {
     rzp_order_id: razorpay_order_id,
     rzp_payment_id: razorpay_payment_id,
     paidAt: Date.now(),
+    // Everything here came back from Razorpay after a signature check, not
+    // from the browser, so it is safe to rebuild a lost order row from it.
+    fallback: {
+      email: (order.notes && order.notes.email) || "",
+      product: id,
+      amount: Number(order.amount),
+      currency: order.currency,
+    },
   });
   if (!result.order) return json({ ok: false, error: "Order not found" }, 404, cors);
 
@@ -332,7 +394,22 @@ async function handleWebhook(request, env, ctx, cors) {
   const rzp_payment_id = payment.id;
   if (!rzp_order_id || !rzp_payment_id) return json({ ok: true }, 200, cors);
 
-  const result = await markPaidIdempotent(env, { rzp_order_id, rzp_payment_id, paidAt: Date.now() });
+  /* Razorpay copies the order's notes onto the payment entity, so the signed
+     webhook body carries everything needed to rebuild an order row that
+     /checkout failed to write. payment.email is Razorpay's own record of who
+     paid and is the better source when notes.email is absent. */
+  const notes = payment.notes || {};
+  const result = await markPaidIdempotent(env, {
+    rzp_order_id,
+    rzp_payment_id,
+    paidAt: Date.now(),
+    fallback: {
+      email: normalizeEmail(notes.email || payment.email || ""),
+      product: String(notes.id || ""),
+      amount: Number(payment.amount),
+      currency: payment.currency,
+    },
+  });
 
   if (result.order && result.firstTime) {
     const item = ITEMS[result.order.product];
@@ -354,6 +431,12 @@ async function handleDownload(env, cors, url) {
   const claim = await readToken(env.RAZORPAY_KEY_SECRET, token);
   if (!claim || !claim.id) return json({ ok: false, error: "This download link is invalid or has expired." }, 403, cors);
 
+  // Externally-hosted items (see EXTERNAL) redirect once the token checks out.
+  const externalVar = EXTERNAL[claim.id];
+  if (externalVar && env[externalVar]) {
+    return new Response(null, { status: 302, headers: { Location: env[externalVar], ...cors } });
+  }
+
   const key = FILES[claim.id];
   if (!key) return json({ ok: false, error: "That item is not available." }, 404, cors);
 
@@ -362,7 +445,7 @@ async function handleDownload(env, cors, url) {
 
   return new Response(obj.body, {
     headers: {
-      "Content-Type": "application/pdf",
+      "Content-Type": mimeFor(key),
       "Content-Disposition": 'attachment; filename="' + key + '"',
       "Cache-Control": "private, no-store",
       ...cors,
@@ -417,12 +500,12 @@ async function handleLibraryGet(env, cors, url) {
         currency: o.currency,
         paid_at: o.paid_at,
       };
-      // Only mint a download link for products that actually have a real R2
-      // object behind them (see the FILES table + comment near the top of
-      // this file) -- minting one for, say, "book" would just hand back a
-      // link that 404s at /download. Products without a FILES entry omit
-      // downloadUrl entirely so the frontend's mailto fallback kicks in.
-      if (FILES[o.product]) {
+      // Only mint a download link for products we can actually deliver -- an
+      // R2 object, or an external URL (see FILES and EXTERNAL near the top of
+      // this file). A retired product whose file is gone must omit downloadUrl
+      // entirely rather than hand back a link that 404s at /download; the
+      // frontend's mailto fallback then kicks in.
+      if (isDeliverable(env, o.product)) {
         const dlToken = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, o.product);
         entry.downloadUrl = new URL("/download?t=" + encodeURIComponent(dlToken), url).toString();
       }
@@ -485,7 +568,7 @@ async function insertOrder(env, o) {
    other necessarily gets changes:0, no matter how the two calls interleave.
    Keyed on orders.rzp_order_id, the same column the schema's UNIQUE
    constraint protects. */
-async function markPaidIdempotent(env, { rzp_order_id, rzp_payment_id, paidAt }) {
+async function markPaidIdempotent(env, { rzp_order_id, rzp_payment_id, paidAt, fallback }) {
   const result = await env.DB.prepare(
     "UPDATE orders SET status = 'paid', rzp_payment_id = ?, paid_at = ? WHERE rzp_order_id = ? AND status != 'paid'"
   )
@@ -495,9 +578,42 @@ async function markPaidIdempotent(env, { rzp_order_id, rzp_payment_id, paidAt })
   const firstTime = !!(result && result.meta && result.meta.changes === 1);
 
   const order = await env.DB.prepare("SELECT * FROM orders WHERE rzp_order_id = ?").bind(rzp_order_id).first();
-  if (!order) return { order: null, firstTime: false };
+  if (order) return { order, firstTime };
 
-  return { order, firstTime };
+  /* No row exists. That means /checkout created the Razorpay order but its D1
+     write did not land — a real failure mode, since the buyer has by now paid
+     against an order we have no record of. Rather than drop the sale silently
+     (the exact defect this worker was built to end), rebuild the row from the
+     order notes Razorpay handed back to us. Those notes are written by US at
+     /checkout and read back after a signature check, so they are as
+     trustworthy here as our own database would have been.
+
+     Two callers can reach this point concurrently. Both will attempt the
+     INSERT; orders.rzp_order_id is UNIQUE, so exactly one succeeds and the
+     loser lands in the catch, re-reads the winner's row and reports
+     firstTime:false. One row, one email, either way. */
+  if (!fallback || !fallback.email || !fallback.product) return { order: null, firstTime: false };
+
+  try {
+    await insertOrder(env, {
+      id: newOrderId(),
+      email: fallback.email,
+      product: fallback.product,
+      kind: "product",
+      amount: fallback.amount,
+      currency: fallback.currency,
+      status: "paid",
+      rzp_order_id,
+      rzp_payment_id,
+      created: paidAt,
+      paid_at: paidAt,
+    });
+    const healed = await env.DB.prepare("SELECT * FROM orders WHERE rzp_order_id = ?").bind(rzp_order_id).first();
+    return { order: healed, firstTime: true };
+  } catch (_) {
+    const raced = await env.DB.prepare("SELECT * FROM orders WHERE rzp_order_id = ?").bind(rzp_order_id).first();
+    return { order: raced || null, firstTime: false };
+  }
 }
 
 async function ordersForEmail(env, email) {
