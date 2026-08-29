@@ -54,12 +54,13 @@
         stays deployed as a rollback path but has no caller. ---- */
 const ITEMS = {
   book:           { name: "The Field Guide (Book)",                  INR: 39900, USD:  999 }, // ₹399 / $9.99
-  bundle:         { name: "Field Guide — Complete Edition",           INR: 49900, USD: 1299 }, // ₹499 / $12.99
+  bundle:         { name: "Complete Investor Bundle",                 INR: 49900, USD: 1299 }, // ₹499 / $12.99
   /* ^ NOT one of the BUNDLES defined below: this is the Field Guide plus its
      own source dataset -- a deluxe edition of ONE product, delivered from
-     Drive (see EXTERNAL). Renamed from "Complete Investor Bundle" so it stops
-     colliding with the real multi-product bundles. The id stays "bundle"
-     because live orders and Razorpay notes already reference it. */
+     Drive (see EXTERNAL). It keeps the name it has always been sold under;
+     a 2026 rename to "Field Guide — Complete Edition" was reverted because
+     buyers already know it by this one. It is not in MIXABLE, so it can never
+     end up in a cart beside "book" -- the only collision that mattered. */
   ttl:            { name: "Triveni Turbine — Full Report Kit",       INR: 39900, USD: 1499 }, // ₹399 / $14.99
   checklist:      { name: "The Master Investment Checklist",         INR: 19900, USD:  799 }, // ₹199 / $7.99
   "checklist-ai": { name: "Master Investment Checklist + AI Skill",  INR: 39900, USD: 1499 }, // ₹399 / $14.99
@@ -113,7 +114,20 @@ const BUNDLES = {
   "bundle-ttl-checklist":  { name: "Deep Dive + Checklist",           parts: ["ttl", "checklist"] },
   "bundle-book-ttl":       { name: "Field Guide + Deep Dive",         parts: ["book", "ttl"] },
   "bundle-book-checklist": { name: "Field Guide + Checklist",         parts: ["book", "checklist"] },
-  "bundle-complete":       { name: "The Complete Research Library",   parts: ["book", "ttl", "checklist"] },
+  "bundle-complete":       { name: "Research Library — Guide + Deep Dive + Checklist",
+                             parts: ["book", "ttl", "checklist"] },
+  /* ^ RETIRED. Not advertised anywhere any more, kept only so orders already
+     in D1 still resolve to a name and still deliver their three files. It was
+     superseded by bundle-ultimate below, which is the same idea built from the
+     top tier of each product instead of the base tier. Do not delete it. */
+  "bundle-ultimate":       { name: "The Complete Research Library",
+                             parts: ["bundle", "ttl", "checklist-ai"] },
+  /* ^ The flagship: the Complete Investor Bundle (Field Guide + its 2 GB source
+     dataset), the Triveni Turbine kit and the checklist with the AI skill.
+     ₹499 + ₹399 + ₹399 = ₹1,297, less 10% and floored = ₹1,159.
+     Note "bundle" as a PART: it is an ITEMS row delivered from Drive, not one
+     of the BUNDLES, so componentsFor() does not recurse and downloadsFor()
+     mints one token for it exactly as it would for any single product. */
 };
 
 for (const [bundleId, bundle] of Object.entries(BUNDLES)) {

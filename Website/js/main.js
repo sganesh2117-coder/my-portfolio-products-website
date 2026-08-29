@@ -232,7 +232,7 @@ const JOURNEY = [
                 "target=\"_blank\" rel=\"noopener\">Read the archive <span class=\"arrow\">→</span></a></p>"
       },
       {
-        year: "2022", lane: "work",
+        year: "2022 — 2023", lane: "work",
         title: "Writing for Tickertape Spaces",
         meta:  "Six months · equity research for a retail investor audience",
         detail: "<p>Six months writing company and sector pieces for Tickertape's " +
@@ -511,11 +511,11 @@ const BUNDLES = [
      The worker still knows the retired ids, so orders already in the database
      continue to resolve — this list only controls what is offered. */
   {
-    id:    "bundle-complete",
+    id:    "bundle-ultimate",
     name:  "The Complete Research Library",
-    parts: ["book", "ttl", "checklist"],
-    price: { INR: 88900, USD: 2899 },
-    list:  { INR: 99700, USD: 3297 }
+    parts: ["bundle", "ttl", "checklist-ai"],
+    price: { INR: 115900, USD: 3799 },
+    list:  { INR: 129700, USD: 4297 }
   }
 ];
 
@@ -523,6 +523,7 @@ const BUNDLES = [
    because "book" is the worker's id for the Field Guide while the catalog
    card calls it "field-guide" — the popup has to speak the worker's ids. */
 const BUNDLE_PART_NAMES = {
+  bundle:          "Complete Investor Bundle (Field Guide + 162 filings)",
   book:            "The Power Sector Field Guide",
   ttl:             "Triveni Turbine — Full Report Kit",
   checklist:       "The Master Investment Checklist",
@@ -2285,7 +2286,7 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "22 chapters that map the entire power value chain." },
     { title: "Pricing — Field Guide & Bundle", type: "section", url: "field-guide.html#pricing",
       keywords: "pricing price book bundle 399 499 tiers",
-      snippet: "Choose your edition — the Field Guide or its Complete Edition." },
+      snippet: "Choose your edition — the Field Guide or the Complete Investor Bundle." },
     { title: "Terms & Conditions", type: "section", url: "policies.html#terms",
       keywords: "terms conditions license",
       snippet: "Terms and conditions for products sold on this site." },
@@ -2309,13 +2310,13 @@ document.addEventListener("DOMContentLoaded", function () {
     { title: "The Field Guide", type: "product", url: "field-guide.html#pricing",
       keywords: "field guide book 399 419 pages",
       snippet: "The complete 419-page master book — ₹399." },
-    { title: "Field Guide — Complete Edition", type: "product", url: "field-guide.html#pricing",
+    { title: "Complete Investor Bundle", type: "product", url: "field-guide.html#pricing",
       keywords: "bundle 499 dataset filings excel",
       snippet: "The Field Guide plus the 194-company dataset and 162 filings — ₹499." },
 
     { title: "Bundle & save", type: "product", url: "products.html#bundles",
       keywords: "bundle bundles save discount 10% deal combo multi buy together complete research library deep dive checklist field guide",
-      snippet: "Buy more than one product together and save at least 10% — four fixed bundles." },
+      snippet: "Buy more than one product together and save at least 10% — or take the Complete Research Library." },
 
     // ---- Paid posts ----
     { title: "IEX, Power Financiers and Upstream Fuel — Part 7", type: "post", url: "unlock/india-energy-final",
