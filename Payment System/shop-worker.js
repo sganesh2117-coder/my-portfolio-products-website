@@ -153,13 +153,23 @@ for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
    ever used to show the offer, never to set it.
 
    MIXABLE is an explicit allow-list rather than "anything in ITEMS": it keeps
-   free products, the legacy Drive bundle and the fixed bundles themselves out
-   of a cart, so no id can be nested inside another. */
-const MIXABLE = ["ttl", "book", "checklist", "checklist-ai"];
+   free products and the fixed BUNDLES themselves out of a cart, so no bundle
+   id can be nested inside another and componentsFor() can never recurse.
+
+   "bundle" IS mixable. It looks like a bundle and is not one: it is an
+   ordinary ITEMS row that happens to be delivered from Drive rather than R2,
+   so it fans out to exactly itself. It is excluded against "book" below
+   instead, because it contains it.
+
+   ORDER MATTERS. A cart is named by joining its parts in this order, so a
+   basket has one id whatever order it was clicked in. Inserting a new id is
+   safe -- reordering the existing ones would rename carts already sold, and
+   orphan the rows in D1 that name them. */
+const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai"];
 
 /* Pairs where one item contains the other. Charging for both would be selling
    the same files twice. */
-const MIX_EXCLUSIVE = [["checklist", "checklist-ai"]];
+const MIX_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"]];
 
 /* The parts of a "mix:" id, in MIXABLE order, or null if the id is not a
    well-formed, sane cart. Order-insensitive on the way in so that /verify

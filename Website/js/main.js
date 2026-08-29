@@ -542,9 +542,17 @@ const BUNDLE_PART_NAMES = {
    Prices are in the smallest unit (paise, cents) for the same reason
    the worker uses them: no floating-point rupees.
 
-   The ₹499 "bundle" SKU is deliberately absent. It is a Field Guide
-   variant, not a separate product, and offering it beside "book"
-   would let someone build a cart containing the same book twice.
+   The ₹499 "bundle" SKU IS here, directly under the ₹399 "book" it
+   upgrades. The two are mutually exclusive (see CART_EXCLUSIVE) so a
+   cart can never contain the same book twice -- which was the only
+   real reason to keep it out, and is better solved by exclusion than
+   by omission. Leaving it out meant the Field Guide page was the one
+   product page where clicking Buy never offered the cart at all.
+
+   ORDER MATTERS. A cart is named by joining its parts in this list's
+   order, so this list must stay in the same relative order as MIXABLE
+   in the worker, or the two will disagree about what a basket is
+   called. Append or insert -- never reorder what is already here.
    ============================================================ */
 const CART_ITEMS = [
   {
@@ -560,6 +568,13 @@ const CART_ITEMS = [
     note:  "419 pages · all 194 listed companies in India's power chain",
     cover: "assets/covers/field-guide-3d.webp",
     price: { INR: 39900, USD: 999 }
+  },
+  {
+    id:    "bundle",
+    name:  "Complete Investor Bundle",
+    note:  "The Field Guide, plus the 194-company dataset and 162 filings (~2 GB)",
+    cover: "assets/covers/field-guide-3d.webp",
+    price: { INR: 49900, USD: 1299 }
   },
   {
     id:    "checklist",
@@ -581,7 +596,7 @@ const CART_ITEMS = [
    Selecting either clears the other rather than showing an error — the
    buyer is choosing a tier, not making a mistake. The worker rejects the
    combination too, so this is convenience, not the safeguard. */
-const CART_EXCLUSIVE = [["checklist", "checklist-ai"]];
+const CART_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"]];
 
 function cartItem(id) {
   return CART_ITEMS.filter(function (i) { return i.id === id; })[0] || null;
@@ -921,10 +936,9 @@ function initPaidCheckout() {
 
   function start(product, name) {
     var card = build().querySelector(".co-card");
-    /* The builder is for the products it can actually price. Clicking the
-       Complete Library card, or the legacy ₹499 Field Guide edition, goes
-       straight to the form — offering someone a cart that already contains
-       everything, or a variant the cart deliberately excludes, is just an
+    /* The builder is for the products it can actually price. The Complete
+       Research Library card goes straight to the form instead: offering a
+       cart to someone who has just chosen the everything-in-one SKU is an
        extra click between them and paying. */
     if (cartItem(product)) renderBuilder(card, product);
     else renderForm(card, product, name);

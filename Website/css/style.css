@@ -480,12 +480,56 @@ h1, h2, h3, .display {
   transition: transform 0.5s var(--ease-out);
 }
 .feature:hover img { transform: translateY(-8px) rotate(-1deg); }
+
+/* A .feature whose second column is figures rather than a picture. Used on
+   experience.html, where the only images to hand were product covers that had
+   nothing to do with the job being described. */
+.feature-facts {
+  margin: 0;
+  display: grid;
+  gap: 1px;
+  background: var(--hairline-soft);
+  border: 1px solid var(--hairline-soft);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.feature-facts > div {
+  background: var(--bg-raise);
+  padding: 1.15rem 1.25rem;
+}
+.feature-facts dt {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--accent);
+  line-height: 1.1;
+}
+.feature-facts dd {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: 1.45;
+}
+
 .feature h2 { font-size: var(--size-h2); margin: 0.75rem 0 1rem; }
 .feature p { color: var(--muted); max-width: 30rem; }
 @media (max-width: 900px) {
   .feature { grid-template-columns: 1fr; padding: var(--space-3); }
   .feature img { max-width: 260px; margin: 0 auto; }
 }
+
+/* A .feature with nothing in the second column at all: one text block in the
+   same panel. Declared after the rules above deliberately -- ".feature p" has
+   the same specificity as ".feature--solo p", so only source order decides
+   which measure the paragraphs get.
+
+   Everything is capped at a readable line length rather than being let out to
+   the full panel width. A heading running 1,000px across a dark panel with a
+   480px paragraph beneath it reads as a layout that lost its image, which is
+   exactly what we are trying not to look like. */
+.feature--solo { grid-template-columns: 1fr; }
+.feature--solo h2,
+.feature--solo p,
+.feature--solo .check-list { max-width: 46rem; }
 
 /* ---------- Stat row ---------- */
 .stats {
