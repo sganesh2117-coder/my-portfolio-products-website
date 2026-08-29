@@ -9,6 +9,13 @@ rzp-test-key.csv
 # ---------------------------------------------------------------
 # Scratch / OS noise
 # ---------------------------------------------------------------
+# Archives of files that are already tracked here as source. Packaging a
+# worker up to carry it to the Cloudflare dashboard is fine; committing the
+# archive is not -- git cannot diff it, and it goes stale the moment either
+# copy is edited.
+*.rar
+*.zip
+
 Thumbs.db
 desktop.ini
 .DS_Store
