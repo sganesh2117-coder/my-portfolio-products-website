@@ -157,6 +157,230 @@ const PRODUCTS = [
 /* ============================================================ */
 
 /* ============================================================
+   ⭐ JOURNEY — the interactive path on the About page, and the
+   short teaser rail on the home page. Add, remove or reword an
+   entry here and both redraw themselves; nothing in the HTML
+   needs touching.
+
+   Nodes alternate left and right down the page by POSITION, not
+   by category — an era made entirely of exams would otherwise
+   draw a straight line down one side instead of a path. Which
+   kind of milestone it is shows in the dot and the tag instead.
+
+   era     the heading for a block of nodes
+   when    the era's date range
+   blurb   one line under the era heading
+   nodes[]
+     year    small date label on the card
+     lane    "edu" | "work" — colours the dot, sets the tag
+     title   the milestone
+     meta    one line of supporting fact (score, firm, scale)
+     detail  optional HTML shown when the card is expanded
+     href    optional — makes the whole card a link instead
+     cta     link text, when href is set
+     home    true = also appears on the home page teaser rail
+   ============================================================ */
+const JOURNEY = [
+  {
+    era:   "Foundations",
+    when:  "2019 — 2022",
+    blurb: "Commerce, then the CA exams — each one cleared at the first attempt.",
+    nodes: [
+      {
+        year: "2019", lane: "edu",
+        title: "2nd PUC — KSEAB",
+        meta:  "94.67% · passed with distinction"
+      },
+      {
+        year: "2020", lane: "edu", home: true,
+        title: "CA Foundation — ICAI",
+        meta:  "323/400 (80.75%) · first attempt, with distinction",
+        detail: "<p>The entry exam to the Chartered Accountancy course. Cleared at the " +
+                "first attempt with a distinction, which is where the pattern for " +
+                "everything after it starts.</p>"
+      },
+      {
+        year: "2022", lane: "edu",
+        title: "CA Intermediate — ICAI",
+        meta:  "486/800 (60.75%) · first attempt",
+        detail: "<p>Advanced Accounting · Corporate &amp; Other Laws · Taxation · " +
+                "Cost and Management Accounting · Auditing · Financial Management " +
+                "and Economics for Finance.</p>"
+      },
+      {
+        year: "2022", lane: "edu",
+        title: "B.Com — Accounting &amp; Finance",
+        meta:  "Vidyavahini First Grade College, Tumakuru University · 8.74 CGPA, first class with distinction"
+      }
+    ]
+  },
+  {
+    era:   "The public apprenticeship",
+    when:  "2021 — 2023",
+    blurb: "Three years of writing equity research in the open, before anyone was paying for it.",
+    nodes: [
+      {
+        year: "Oct 2021 — May 2023", lane: "work", home: true,
+        title: "Financial Odyssey",
+        meta:  "80 write-ups · 255 subscribers",
+        detail: "<p>A self-published blog on Indian listed companies, written alongside " +
+                "the CA exams. Eighty pieces over eighteen months: company breakdowns, " +
+                "monthly links digests and running notes on what the filings actually " +
+                "said. It is where the habit of going to the primary document first " +
+                "was formed.</p>" +
+                "<p><a class=\"link-arrow\" href=\"https://financialodysseydotcom.wordpress.com/\" " +
+                "target=\"_blank\" rel=\"noopener\">Read the archive <span class=\"arrow\">→</span></a></p>"
+      },
+      {
+        year: "2022", lane: "work",
+        title: "Writing for Tickertape Spaces",
+        meta:  "Six months · equity research for a retail investor audience",
+        detail: "<p>Six months writing company and sector pieces for Tickertape's " +
+                "Spaces platform — the first time the research had an editor and a " +
+                "deadline attached to it.</p>"
+      },
+      {
+        year: "2021 — 2023", lane: "work",
+        title: "Quora — 700,000+ views",
+        meta:  "Answers on valuation, Indian markets and the CA route",
+        detail: "<p>Long-form answers on investing and the CA path, read over seven " +
+                "hundred thousand times. Writing for an audience that will simply " +
+                "leave if a paragraph does not earn its place is its own training.</p>"
+      }
+    ]
+  },
+  {
+    era:   "Articleship",
+    when:  "Mar 2023 — Mar 2026",
+    blurb: "Three years inside the books of six businesses — and the automation that changed how a branch worked.",
+    nodes: [
+      {
+        year: "Mar 2023 — Mar 2026", lane: "work", home: true,
+        title: "Article Trainee — K C Mehta &amp; Co LLP",
+        meta:  "Bengaluru · Incubation Support Service · six client businesses",
+        href:  "experience.html",
+        cta:   "The full three years"
+      },
+      {
+        year: "During articleship", lane: "work",
+        title: "Grant-utilisation audit for an overseas donor",
+        meta:  "A major Bengaluru university's non-profit wing",
+        detail: "<p>Appointed on behalf of the foreign donor — not the recipient — to " +
+                "test whether a major Bengaluru university's non-profit wing was " +
+                "actually spending the grant on what the agreement said, and meeting " +
+                "the legal conditions attached to it. Reporting to the party whose " +
+                "money is at risk changes what the work is for.</p>" +
+                "<p><a class=\"link-arrow\" href=\"experience.html#donor-audit\">" +
+                "How it was done <span class=\"arrow\">→</span></a></p>"
+      },
+      {
+        year: "During articleship", lane: "work",
+        title: "Automated the branch's routine work",
+        meta:  "Email and invoices straight into Tally · GST reconciliation · monthly MIS",
+        detail: "<p>Designed and implemented AI automation for the firm's Bengaluru " +
+                "branch: email and scanned invoices and vouchers turned directly into " +
+                "Tally entries, Excel systems for payment runs, inventory tracking and " +
+                "GST reconciliation between books and returns, and a monthly MIS that " +
+                "builds itself.</p>" +
+                "<p><a class=\"link-arrow\" href=\"experience.html#automation\">" +
+                "What was built <span class=\"arrow\">→</span></a></p>"
+      },
+      {
+        year: "During articleship", lane: "work",
+        title: "Stock audit, single-handed",
+        meta:  "Entrusted with the whole engagement · delivered to the manager's expectations",
+        detail: "<p>Handed an entire stock audit alone and asked to bring it in. " +
+                "Separately, and without being asked, redesigned a client's monthly " +
+                "business report to carry cash-flow analysis, ratio analysis and " +
+                "charts — a change senior management kept.</p>"
+      }
+    ]
+  },
+  {
+    era:   "Charter track",
+    when:  "2023 — 2026",
+    blurb: "The CFA charter alongside the CA finals — and, briefly, a shot at the Officers Training Academy.",
+    nodes: [
+      {
+        year: "2023 & 2024", lane: "edu",
+        title: "AFCAT and CDS cleared · SSB at OTA Chennai",
+        meta:  "AFCAT 2023 · CDS 2023 and 2024 · Services Selection Board interview",
+        detail: "<p>Cleared the Air Force Common Admission Test in 2023 and the Combined " +
+                "Defence Services examination in both 2023 and 2024, and went through " +
+                "the five-day Services Selection Board interview for the Officers " +
+                "Training Academy, Chennai.</p>"
+      },
+      {
+        year: "Feb 2024", lane: "edu", home: true,
+        title: "CFA Level I",
+        meta:  "Passed at the first attempt · above the 90th percentile",
+        detail: "<p>Ethics, quantitative methods, economics, financial reporting, " +
+                "corporate issuers, equity, fixed income, derivatives, alternatives " +
+                "and portfolio management.</p>"
+      },
+      {
+        year: "May 2025", lane: "edu", home: true,
+        title: "CFA Level II",
+        meta:  "Passed · valuation and applied analysis",
+        detail: "<p>The level where the syllabus stops describing instruments and starts " +
+                "valuing them: equity valuation models, fixed-income analytics, " +
+                "derivatives pricing and financial-statement quality.</p>"
+      },
+      {
+        year: "Nov 2026", lane: "edu",
+        title: "CA Final — appearing",
+        meta:  "Both groups · ICAI",
+        detail: "<p>Both groups of the CA Final, sat in November 2026, with the " +
+                "three-year articleship already complete.</p>"
+      }
+    ]
+  },
+  {
+    era:   "Independent research",
+    when:  "2025 — now",
+    blurb: "Three long-form works, two publications and a channel — all of it built from primary sources.",
+    nodes: [
+      {
+        year: "2025 — 2026", lane: "work", home: true,
+        title: "The Indian Power Sector — A Value Investor's Field Guide",
+        meta:  "419 pages · 194 listed companies · 162 primary filings",
+        href:  "work.html#project",
+        cta:   "See the work"
+      },
+      {
+        year: "2026", lane: "work",
+        title: "Triveni Turbine — a company deep dive",
+        meta:  "172-page dossier · 1,200+ primary sources · 30 defects found in the public record",
+        href:  "work.html",
+        cta:   "See the work"
+      },
+      {
+        year: "2026", lane: "work",
+        title: "The Master Investment Checklist",
+        meta:  "594 questions · 13 parts · an 18-sheet tracker",
+        href:  "work.html",
+        cta:   "See the work"
+      },
+      {
+        year: "2026", lane: "work",
+        title: "Two Substack publications",
+        meta:  "Business and industry breakdowns · plus a tracker for every new listing",
+        href:  "blog.html",
+        cta:   "Read the writing"
+      },
+      {
+        year: "May 2026", lane: "work",
+        title: "The YouTube channel",
+        meta:  "43 videos on India's energy sector and how to read a company",
+        href:  "youtube.html",
+        cta:   "Watch"
+      }
+    ]
+  }
+];
+/* ============================================================ */
+
+/* ============================================================
    LEAD CAPTURE — shared submit/success/error wiring for any
    "email in, POST /lead out" form on the site. Both the Products
    page's "notify me" coming-soon card and pitch-deck.html's deck-
@@ -278,27 +502,14 @@ function wireLeadCapture(opts) {
    same reason the worker uses them: no floating-point rupees.
    ============================================================ */
 const BUNDLES = [
-  {
-    id:    "bundle-ttl-checklist",
-    name:  "Deep Dive + Checklist",
-    parts: ["ttl", "checklist"],
-    price: { INR: 52900, USD: 1999 },
-    list:  { INR: 59800, USD: 2298 }
-  },
-  {
-    id:    "bundle-book-ttl",
-    name:  "Field Guide + Deep Dive",
-    parts: ["book", "ttl"],
-    price: { INR: 70900, USD: 2199 },
-    list:  { INR: 79800, USD: 2498 }
-  },
-  {
-    id:    "bundle-book-checklist",
-    name:  "Field Guide + Checklist",
-    parts: ["book", "checklist"],
-    price: { INR: 52900, USD: 1599 },
-    list:  { INR: 59800, USD: 1798 }
-  },
+  /* Only the everything-in-one card is still advertised on the Products page.
+     The two-item combinations it used to sit beside are gone: buyers were
+     being asked to compare four fixed SKUs when what they actually wanted was
+     to pick the two things they came for. That job now belongs to the cart
+     popup below, which prices ANY combination at the same 10%.
+
+     The worker still knows the retired ids, so orders already in the database
+     continue to resolve — this list only controls what is offered. */
   {
     id:    "bundle-complete",
     name:  "The Complete Research Library",
@@ -318,6 +529,63 @@ const BUNDLE_PART_NAMES = {
   "checklist-ai":  "The Master Investment Checklist + AI Skill"
 };
 
+/* ============================================================
+   ⭐ CART — the paid products a buyer can combine in the popup.
+
+   This MUST mirror the ITEMS table in Payment System/shop-worker.js.
+   The worker is the authority on what is actually charged; these
+   numbers exist only to show the offer before the buyer commits, so
+   if you change a price there, change it here too or the popup will
+   advertise a figure Razorpay then contradicts.
+
+   Prices are in the smallest unit (paise, cents) for the same reason
+   the worker uses them: no floating-point rupees.
+
+   The ₹499 "bundle" SKU is deliberately absent. It is a Field Guide
+   variant, not a separate product, and offering it beside "book"
+   would let someone build a cart containing the same book twice.
+   ============================================================ */
+const CART_ITEMS = [
+  {
+    id:    "ttl",
+    name:  "Triveni Turbine — Full Report Kit",
+    note:  "172-page dossier, report card, model, answered checklist",
+    cover: "assets/covers/ttl-3d.webp",
+    price: { INR: 39900, USD: 1499 }
+  },
+  {
+    id:    "book",
+    name:  "The Power Sector Field Guide",
+    note:  "419 pages · all 194 listed companies in India's power chain",
+    cover: "assets/covers/field-guide-3d.webp",
+    price: { INR: 39900, USD: 999 }
+  },
+  {
+    id:    "checklist",
+    name:  "The Master Investment Checklist",
+    note:  "594 questions · 13 parts · 18-sheet tracker",
+    cover: "assets/covers/checklist-3d.webp",
+    price: { INR: 19900, USD: 799 }
+  },
+  {
+    id:    "checklist-ai",
+    name:  "The Master Investment Checklist + AI Skill",
+    note:  "The checklist, plus the AI skill that gathers the source material",
+    cover: "assets/covers/checklist-3d.webp",
+    price: { INR: 39900, USD: 1499 }
+  }
+];
+
+/* Pairs that cannot both be in one cart because one contains the other.
+   Selecting either clears the other rather than showing an error — the
+   buyer is choosing a tier, not making a mistake. The worker rejects the
+   combination too, so this is convenience, not the safeguard. */
+const CART_EXCLUSIVE = [["checklist", "checklist-ai"]];
+
+function cartItem(id) {
+  return CART_ITEMS.filter(function (i) { return i.id === id; })[0] || null;
+}
+
 function currentCurrency() {
   return document.body.getAttribute("data-currency") ||
          localStorage.getItem("preferredCurrency") ||
@@ -329,15 +597,52 @@ function formatMoney(currency, minor) {
   return "₹" + Math.round(minor / 100).toLocaleString("en-IN");
 }
 
-/* Bundles that contain `productId`, cheapest first, so the popup leads with
-   the smallest step up from what the visitor already chose rather than the
-   biggest number. */
-function bundlesContaining(productId) {
-  return BUNDLES.filter(function (b) {
-    return b.parts.indexOf(productId) > -1;
-  }).sort(function (a, b) {
-    return a.parts.length - b.parts.length;
-  });
+/* Undiscounted sum of a cart, in minor units. */
+function cartSubtotal(parts, cur) {
+  return parts.reduce(function (total, id) {
+    var item = cartItem(id);
+    return total + (item ? item.price[cur] : 0);
+  }, 0);
+}
+
+/* What a cart of two or more actually costs. This is a DUPLICATE of the
+   derivation in Payment System/shop-worker.js — 10% off the sum, then floored
+   to a round number so the discount can never come out below the 10% the
+   popup promises. The two must stay byte-for-byte equivalent in behaviour: if
+   they drift, the site advertises one price and Razorpay charges another. */
+function cartTotal(parts, cur) {
+  var sum = cartSubtotal(parts, cur);
+  if (parts.length < 2) return sum;
+  // Down to a whole dollar then a cent off / a whole ten rupees then a rupee
+  // off, so the total reads like the rest of the price list.
+  return cur === "USD"
+    ? Math.floor((sum * 0.9) / 100) * 100 - 1
+    : Math.floor((sum * 0.9) / 1000) * 1000 - 100;
+}
+
+/* The id the worker is asked to charge. One item is just that item; two or
+   more become a synthetic "mix:" id. Parts are ordered by their position in
+   CART_ITEMS, so the same basket always produces the same id no matter what
+   order the buyer clicked things in — which keeps the D1 rows comparable. */
+function cartOrderId(parts) {
+  if (parts.length === 1) return parts[0];
+  return "mix:" + cartOrder(parts).join("+");
+}
+
+function cartOrder(parts) {
+  return CART_ITEMS.map(function (i) { return i.id; })
+                   .filter(function (id) { return parts.indexOf(id) > -1; });
+}
+
+function cartOrderName(parts) {
+  if (parts.length === 1) {
+    var only = cartItem(parts[0]);
+    return only ? only.name : parts[0];
+  }
+  return parts.length + " products — " +
+    cartOrder(parts).map(function (id) {
+      return BUNDLE_PART_NAMES[id] || id;
+    }).join(" + ");
 }
 
 /* ============================================================
@@ -442,47 +747,124 @@ function initPaidCheckout() {
                     .replace(/"/g, "&quot;");
   }
 
-  /* ---- Step 1 (paid singles only): the bundle offer ---------------------
+  /* ---- Step 1 (paid singles only): build the order ----------------------
      Shown BEFORE the email form, not after payment, because the point is to
-     change what gets bought — one order, one receipt, one set of files. The
-     visitor can always decline and continue with what they clicked. */
-  function renderUpsell(card, product, name, offers) {
-    var cur = currentCurrency();
-    var cards = offers.map(function (b) {
-      var adds = b.parts.filter(function (p) { return p !== product; })
-                        .map(function (p) { return BUNDLE_PART_NAMES[p] || p; });
-      var saving = b.list[cur] - b.price[cur];
-      return '<button type="button" class="co-upsell-card" data-bundle="' + b.id + '">' +
-        '<span class="co-upsell-name">' + escape(b.name) + '</span>' +
-        '<span class="co-upsell-adds">Adds ' + escape(adds.join(" + ")) + '</span>' +
-        '<span class="co-upsell-price">' +
-          '<s>' + formatMoney(cur, b.list[cur]) + '</s> ' +
-          '<b>' + formatMoney(cur, b.price[cur]) + '</b>' +
-          '<em>save ' + formatMoney(cur, saving) + '</em>' +
+     change what gets bought — one order, one receipt, one set of files.
+
+     This replaced a list of four fixed bundles. Those asked the buyer to
+     compare pre-made SKUs and find the one that happened to contain what they
+     wanted; this asks the simpler question the buyer was already answering —
+     "what else do you want?" — and prices whatever they pick. Continuing with
+     just the one product they clicked is always a single click away. */
+  function renderBuilder(card, product) {
+    /* Selection lives here, not in the DOM, so the currency repaint below can
+       rebuild every price without disturbing what the buyer has chosen. */
+    var picked = [product];
+    /* False once the buyer has moved on to the email form or closed the
+       popup. The currency listener registered at the bottom outlives this
+       step, and without the flag a mid-flow ₹/$ switch would repaint the
+       builder straight over the form the buyer was already filling in. */
+    var live = true;
+
+    function isOn(id) { return picked.indexOf(id) > -1; }
+
+    function toggle(id) {
+      if (isOn(id)) {
+        // Never let them empty the cart — there would be nothing to continue
+        // to, and an empty state here is a dead end, not a choice.
+        if (picked.length > 1) picked.splice(picked.indexOf(id), 1);
+      } else {
+        CART_EXCLUSIVE.forEach(function (pair) {
+          if (pair.indexOf(id) === -1) return;
+          pair.forEach(function (other) {
+            if (other !== id && isOn(other)) picked.splice(picked.indexOf(other), 1);
+          });
+        });
+        picked.push(id);
+      }
+      paint();
+    }
+
+    function itemHtml(item, cur) {
+      var on = isOn(item.id);
+      return '<button type="button" class="co-item' + (on ? " is-on" : "") + '" ' +
+          'data-item="' + escape(item.id) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+        '<img class="co-item-cover" src="' + escape(item.cover) + '" alt="" ' +
+          'width="240" height="300" loading="lazy">' +
+        '<span class="co-item-text">' +
+          '<span class="co-item-name">' + escape(item.name) + '</span>' +
+          '<span class="co-item-note">' + escape(item.note) + '</span>' +
+        '</span>' +
+        '<span class="co-item-buy">' +
+          '<span class="co-item-price">' + formatMoney(cur, item.price[cur]) + '</span>' +
+          '<span class="co-item-add">' + (on ? "Added ✓" : "Add") + '</span>' +
         '</span>' +
       '</button>';
-    }).join("");
+    }
 
-    card.innerHTML =
-      '<button type="button" class="co-close" aria-label="Close">&times;</button>' +
-      '<p class="micro-label micro-label--accent">Before you pay</p>' +
-      '<h3 class="co-title">Take more of it, for at least 10% less</h3>' +
-      '<p class="co-fine" style="margin: -0.6rem 0 1.1rem;">You picked <b>' + escape(name) +
-        '</b>. These include it — one payment, one receipt, every file.</p>' +
-      '<div class="co-upsells">' + cards + '</div>' +
-      '<button type="button" class="btn co-skip">No thanks — just ' + escape(name) + ' <span class="arrow">→</span></button>';
+    function footHtml(cur) {
+      var subtotal = cartSubtotal(picked, cur);
+      var total = cartTotal(picked, cur);
+      var saving = subtotal - total;
+      if (picked.length < 2) {
+        return '<div class="co-sum">' +
+            '<div class="co-sum-row co-sum-total"><span>Total</span><span>' +
+              formatMoney(cur, total) + '</span></div>' +
+            '<p class="co-sum-nudge">Add any second product and <b>10% comes off ' +
+              'the whole order</b>.</p>' +
+          '</div>';
+      }
+      return '<div class="co-sum">' +
+          '<div class="co-sum-row"><span>' + picked.length + ' products</span><span>' +
+            formatMoney(cur, subtotal) + '</span></div>' +
+          '<div class="co-sum-row co-sum-save"><span>Bundle discount</span><span>−' +
+            formatMoney(cur, saving) + '</span></div>' +
+          '<div class="co-sum-row co-sum-total"><span>Total</span><span>' +
+            formatMoney(cur, total) + '</span></div>' +
+          '<p class="co-sum-nudge co-sum-nudge--won">You save ' + formatMoney(cur, saving) +
+            '.</p>' +
+        '</div>';
+    }
 
-    wireClose(card);
-    card.querySelectorAll(".co-upsell-card").forEach(function (el) {
-      el.addEventListener("click", function () {
-        var picked = offers.filter(function (b) { return b.id === el.getAttribute("data-bundle"); })[0];
-        renderForm(card, picked.id, picked.name);
+    function paint() {
+      if (!live || !card.isConnected) {
+        document.removeEventListener("shop:currency", paint);
+        return;
+      }
+      var cur = currentCurrency();
+      card.innerHTML =
+        '<button type="button" class="co-close" aria-label="Close">&times;</button>' +
+        '<p class="micro-label micro-label--accent">Your order</p>' +
+        '<h3 class="co-title">Add a second and 10% comes off</h3>' +
+        '<p class="co-fine" style="margin: -0.6rem 0 1.1rem;">One payment, one receipt, ' +
+          'and every file linked separately — nothing is zipped into a single archive ' +
+          'you then have to unpack.</p>' +
+        '<div class="co-items">' +
+          CART_ITEMS.map(function (i) { return itemHtml(i, cur); }).join("") +
+        '</div>' +
+        footHtml(cur) +
+        '<button type="button" class="btn btn--solid co-go">Continue ' +
+          '<span class="arrow">→</span></button>';
+
+      wireClose(card);
+      card.querySelectorAll(".co-item").forEach(function (el) {
+        el.addEventListener("click", function () { toggle(el.getAttribute("data-item")); });
       });
-    });
-    card.querySelector(".co-skip").addEventListener("click", function () {
-      renderForm(card, product, name);
-    });
-    card.querySelector(".co-upsell-card, .co-skip").focus();
+      card.querySelector(".co-go").addEventListener("click", function () {
+        var parts = cartOrder(picked);
+        live = false;
+        document.removeEventListener("shop:currency", paint);
+        renderForm(card, cartOrderId(parts), cartOrderName(parts));
+      });
+    }
+
+    paint();
+    /* The ₹/$ switch in the header repaints [data-price] nodes, but every
+       figure in this popup is computed here from CART_ITEMS, so it has to
+       redraw itself on the same signal or it would keep quoting the old
+       currency at someone who switched mid-flow. */
+    document.addEventListener("shop:currency", paint);
+    card.querySelector(".co-go").focus();
   }
 
   function renderForm(card, product, name) {
@@ -538,12 +920,12 @@ function initPaidCheckout() {
 
   function start(product, name) {
     var card = build().querySelector(".co-card");
-    /* Offer bundles only for a product that is actually IN one. Clicking a
-       bundle CTA directly, or buying something with no bundle (the AI tier,
-       the legacy Drive bundle), goes straight to the form — an upsell that
-       offers you what you already chose is just an extra click. */
-    var offers = bundlesContaining(product);
-    if (offers.length) renderUpsell(card, product, name, offers);
+    /* The builder is for the products it can actually price. Clicking the
+       Complete Library card, or the legacy ₹499 Field Guide edition, goes
+       straight to the form — offering someone a cart that already contains
+       everything, or a variant the cart deliberately excludes, is just an
+       extra click between them and paying. */
+    if (cartItem(product)) renderBuilder(card, product);
     else renderForm(card, product, name);
   }
 
@@ -935,29 +1317,47 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
-  /* Scroll-reveal animations */
-  document.addEventListener("DOMContentLoaded", function () {
-    var els = document.querySelectorAll(".fade-up");
-    if (!("IntersectionObserver" in window)) {
+  /* Scroll-reveal animations.
+
+     revealIn() is exported to the rest of this file because the observer is
+     set up at DOMContentLoaded, and anything that BUILDS .fade-up elements in
+     its own DOMContentLoaded handler further down (the journey, for one) does
+     so after this has already taken its snapshot of the page. Those elements
+     would then sit at opacity 0 for ever — present, laid out and clickable,
+     but invisible. Any module that injects .fade-up markup must call
+     revealIn() on its container afterwards. */
+  var fadeObserver = null;
+
+  function revealIn(root) {
+    var els = (root || document).querySelectorAll(".fade-up");
+    if (!fadeObserver) {
       els.forEach(function (el) { el.classList.add("is-visible"); });
       return;
     }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          io.unobserve(entry.target);
-        }
-      });
-      /* threshold must stay 0. A percentage threshold asks for N% of the
-         element to be on screen AT ONCE, which an element taller than the
-         viewport can never satisfy: the products section is ~6000px on a
-         phone, so the old 0.12 needed 720px visible inside a 600px window
-         and the section stayed at opacity 0 forever -- cards present and
-         clickable, but invisible. A 0 threshold with a percentage bottom
-         margin reveals on first contact and cannot fail at any height. */
-    }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
-    els.forEach(function (el) { io.observe(el); });
+    els.forEach(function (el) {
+      if (!el.classList.contains("is-visible")) fadeObserver.observe(el);
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if ("IntersectionObserver" in window) {
+      fadeObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            fadeObserver.unobserve(entry.target);
+          }
+        });
+        /* threshold must stay 0. A percentage threshold asks for N% of the
+           element to be on screen AT ONCE, which an element taller than the
+           viewport can never satisfy: the products section is ~6000px on a
+           phone, so the old 0.12 needed 720px visible inside a 600px window
+           and the section stayed at opacity 0 forever -- cards present and
+           clickable, but invisible. A 0 threshold with a percentage bottom
+           margin reveals on first contact and cannot fail at any height. */
+      }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
+    }
+    revealIn(document);
   });
 
   /* Ticker: duplicate the track content once for a seamless loop */
@@ -1086,8 +1486,18 @@ document.addEventListener("DOMContentLoaded", function () {
       listings: CONFIG.substackListingsUrl,
       notes:    CONFIG.substackNotesUrl
     };
+    /* What the free-posts block calls itself per publication. Without this the
+       heading says "Writing." over a list of Notes, which reads like a bug. */
+    var PUB_TEXT = {
+      main:     { heading: "Writing", note: "Free to read, always. Published on Substack." },
+      listings: { heading: "Listings Tracker", note: "Every new listing, tracked as it happens. Free to read on Substack." },
+      notes:    { heading: "Notes", note: "Shorter observations, posted as they occur to me." }
+    };
     var toggle = document.querySelector(".pub-toggle");
     var subscribeBtn = document.querySelector("[data-pub-subscribe]");
+    var unlockGroup = document.getElementById("unlock-group");
+    var writingHeading = document.getElementById("writing-heading");
+    var writingNote = document.getElementById("writing-note");
     var cache = {};          // pub -> posts, so re-toggling costs no request
     var activePub = "main";
     var requestId = 0;       // guards against a slow tab landing after a fast one
@@ -1107,9 +1517,28 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
 
-    function load(pub) {
-      activePub = pub;
+    /* Everything that depends on WHICH publication is selected rather than on
+       whether its posts have arrived yet. Runs immediately on toggle so the
+       page re-labels itself while the fetch is still in flight. */
+    function applyPubChrome(pub) {
       if (subscribeBtn && PUB_LINKS[pub]) subscribeBtn.href = PUB_LINKS[pub];
+      // Paid posts exist only on the main publication.
+      if (unlockGroup) unlockGroup.hidden = pub !== "main";
+      var text = PUB_TEXT[pub] || PUB_TEXT.main;
+      if (writingHeading) {
+        writingHeading.innerHTML = "";
+        writingHeading.appendChild(document.createTextNode(text.heading));
+        var dot = document.createElement("span");
+        dot.style.color = "var(--accent)";
+        dot.textContent = ".";
+        writingHeading.appendChild(dot);
+      }
+      if (writingNote) writingNote.textContent = text.note;
+    }
+
+    function load(pub, isRetry) {
+      activePub = pub;
+      applyPubChrome(pub);
       if (cache[pub]) { render(pub, cache[pub]); return; }
 
       if (blogList) blogList.innerHTML = '<p class="text-muted">Loading posts…</p>';
@@ -1125,6 +1554,18 @@ document.addEventListener("DOMContentLoaded", function () {
         })
         .catch(function () {
           if (ticket !== requestId) return;
+          /* One retry before giving up. Substack rate-limits the reader API
+             that backs the Notes tab, and a single 429 is enough to drop the
+             visitor onto the generic "Read on Substack" text even though the
+             feed is fine a second later. The worker does not cache failures,
+             so a retry genuinely re-asks upstream. */
+          if (!isRetry) {
+            setTimeout(function () {
+              if (ticket !== requestId) return;   // they toggled away meanwhile
+              load(pub, true);
+            }, 1500);
+            return;
+          }
           if (blogList) substackFallback(blogList);
           // home page keeps its built-in Substack link on failure
         });
@@ -1540,6 +1981,230 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   /* ============================================================
+     THE JOURNEY — the scroll-drawn path on the About page.
+
+     Everything is rendered from the JOURNEY array at the top of this
+     file, and the connecting path is built from where the cards
+     ACTUALLY land rather than from any assumed geometry. That is the
+     whole trick: the same code draws a wide two-sided snake on a
+     desktop and a narrow one down the left edge of a phone, because
+     it measures instead of guessing. Re-measured on resize.
+
+     Positions come from offsetTop/offsetLeft, never from
+     getBoundingClientRect, because the era blocks are .fade-up
+     elements: until they reveal they are translated 28px down the
+     page, and a rect-based measurement would bake that offset into
+     the path permanently.
+     ============================================================ */
+  function offsetWithin(el, root) {
+    var x = 0, y = 0, node = el;
+    while (node && node !== root) {
+      x += node.offsetLeft;
+      y += node.offsetTop;
+      node = node.offsetParent;
+    }
+    return { x: x, y: y };
+  }
+
+  /* A smooth S between each pair of anchors: leave one card heading
+     vertically, arrive at the next the same way, and let the curve do
+     the sideways travel in between. */
+  function journeyPathData(points) {
+    if (points.length < 2) return "";
+    var d = "M " + points[0].x + " " + points[0].y;
+    for (var i = 1; i < points.length; i++) {
+      var p = points[i];
+      var q = points[i - 1];
+      var mid = (q.y + p.y) / 2;
+      d += " C " + q.x + " " + mid + ", " + p.x + " " + mid + ", " + p.x + " " + p.y;
+    }
+    return d;
+  }
+
+  function journeyNodeHtml(node, index) {
+    var side = index % 2 === 0 ? "left" : "right";
+    var tag = node.lane === "edu" ? "Education" : "Experience";
+    var inner =
+      '<span class="j-year">' + node.year + '</span>' +
+      '<span class="j-tag j-tag--' + node.lane + '">' + tag + '</span>' +
+      '<span class="j-title">' + node.title + '</span>' +
+      '<span class="j-meta">' + node.meta + '</span>';
+
+    if (node.href) {
+      return '<div class="j-node j-node--' + side + '" data-lane="' + node.lane + '">' +
+          '<a class="j-card j-card--link" href="' + node.href + '">' +
+            '<span class="j-dot" aria-hidden="true"></span>' + inner +
+            '<span class="j-go">' + (node.cta || "Read more") +
+              ' <span class="arrow">→</span></span>' +
+          '</a>' +
+        '</div>';
+    }
+    if (node.detail) {
+      return '<div class="j-node j-node--' + side + '" data-lane="' + node.lane + '">' +
+          '<button type="button" class="j-card j-card--open" aria-expanded="false">' +
+            '<span class="j-dot" aria-hidden="true"></span>' + inner +
+            '<span class="j-go">More <span class="j-chev" aria-hidden="true">▾</span></span>' +
+          '</button>' +
+          '<div class="j-detail" hidden>' + node.detail + '</div>' +
+        '</div>';
+    }
+    return '<div class="j-node j-node--' + side + '" data-lane="' + node.lane + '">' +
+        '<div class="j-card">' +
+          '<span class="j-dot" aria-hidden="true"></span>' + inner +
+        '</div>' +
+      '</div>';
+  }
+
+  function initJourney() {
+    var host = document.getElementById("journey");
+    if (!host) return;
+
+    // Continuous index across eras, so the left/right alternation never
+    // resets and produces two cards side by side at an era boundary.
+    var n = 0;
+    host.innerHTML = JOURNEY.map(function (era) {
+      var nodes = era.nodes.map(function (node) { return journeyNodeHtml(node, n++); }).join("");
+      return '<section class="j-era fade-up">' +
+          '<header class="j-era-head">' +
+            '<span class="j-era-when">' + era.when + '</span>' +
+            '<h3 class="j-era-name">' + era.era + '</h3>' +
+            '<p class="j-era-blurb">' + era.blurb + '</p>' +
+          '</header>' +
+          nodes +
+        '</section>';
+    }).join("") +
+      '<svg class="j-path" aria-hidden="true" focusable="false">' +
+        '<path class="j-path-track" fill="none"></path>' +
+        '<path class="j-path-live" fill="none"></path>' +
+      '</svg>';
+
+    /* The reveal observer took its snapshot of the page before these era
+       blocks existed, so hand them to it explicitly. Without this every card
+       stays at opacity 0 for ever while the path draws over an empty page. */
+    revealIn(host);
+
+    var svg = host.querySelector(".j-path");
+    var track = host.querySelector(".j-path-track");
+    var live = host.querySelector(".j-path-live");
+    var nodeEls = Array.prototype.slice.call(host.querySelectorAll(".j-node"));
+    var anchors = [];      // y position of each node, for the "reached" test
+    var length = 0;
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function measure() {
+      var width = host.offsetWidth;
+      var height = host.offsetHeight;
+      svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+      svg.setAttribute("width", width);
+      svg.setAttribute("height", height);
+
+      var points = nodeEls.map(function (el) {
+        /* Anchor on the DOT, not on a computed card edge. The dot is already
+           placed by CSS at exactly the point the path should pass through, so
+           taking the position from it means the two agree at every breakpoint
+           for free — including the phone layout, where the columns collapse
+           and every dot moves to a single spine down the left margin. An
+           earlier version derived x from "left card, so use its right edge",
+           which was right on desktop and drew the line straight through the
+           middle of the cards on a phone. */
+        var dot = el.querySelector(".j-dot");
+        var pos = offsetWithin(dot, host);
+        /* offsetTop is the pre-transform position. The dot sits at top:50% of
+           the card and is then pulled up by half its own height, so its
+           painted centre lands back on offsetTop exactly. */
+        return { x: pos.x + dot.offsetWidth / 2, y: pos.y };
+      });
+
+      anchors = points.map(function (p) { return p.y; });
+      var d = journeyPathData(points);
+      track.setAttribute("d", d);
+      live.setAttribute("d", d);
+      length = live.getTotalLength ? live.getTotalLength() : 0;
+      live.style.strokeDasharray = length;
+      draw();
+    }
+
+    function draw() {
+      if (still) {
+        // Reduced motion: the path is information, the drawing of it is not.
+        live.style.strokeDashoffset = 0;
+        nodeEls.forEach(function (el) { el.classList.add("is-reached"); });
+        return;
+      }
+      var top = host.getBoundingClientRect().top;
+      var height = host.offsetHeight || 1;
+      // The path keeps pace with a line three-quarters of the way down the
+      // screen, so it draws just ahead of what is being read.
+      var passed = window.innerHeight * 0.75 - top;
+      var progress = Math.max(0, Math.min(1, passed / height));
+      live.style.strokeDashoffset = length * (1 - progress);
+      var reachedTo = progress * height;
+      nodeEls.forEach(function (el, i) {
+        el.classList.toggle("is-reached", anchors[i] <= reachedTo);
+      });
+    }
+
+    /* One rAF per frame at most, however many scroll events fire. */
+    var queued = false;
+    function onScroll() {
+      if (queued) return;
+      queued = true;
+      window.requestAnimationFrame(function () { queued = false; draw(); });
+    }
+
+    /* Expandable cards. The detail panel changes the page height, which moves
+       every anchor below it, so measure() runs again after each toggle. */
+    host.addEventListener("click", function (e) {
+      var btn = e.target.closest(".j-card--open");
+      if (!btn) return;
+      var node = btn.closest(".j-node");
+      var panel = node.querySelector(".j-detail");
+      var open = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", open ? "false" : "true");
+      node.classList.toggle("is-open", !open);
+      panel.hidden = open;
+      measure();
+    });
+
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    var resizeTimer = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(measure, 150);
+    });
+    // Web fonts and lazy images land after DOMContentLoaded and change every
+    // card's height; without this the path is drawn against a stale layout.
+    window.addEventListener("load", measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  }
+
+  /* The home page teaser: the same data, five markers, no path. Its job is
+     only to make someone click through to the real thing. */
+  function initJourneyRail() {
+    var rail = document.getElementById("journey-rail");
+    if (!rail) return;
+    var picks = [];
+    JOURNEY.forEach(function (era) {
+      era.nodes.forEach(function (node) {
+        if (node.home) picks.push(node);
+      });
+    });
+    rail.innerHTML = picks.map(function (node) {
+      return '<li class="jr-item" data-lane="' + node.lane + '">' +
+          '<span class="jr-dot" aria-hidden="true"></span>' +
+          '<span class="jr-year">' + node.year + '</span>' +
+          '<span class="jr-title">' + node.title + '</span>' +
+        '</li>';
+    }).join("");
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    initJourney();
+    initJourneyRail();
+  });
+
+  /* ============================================================
      Site-wide search — indexes pages, sections and products (below),
      merges in live blog posts fetched from the blog worker, and shows
      results in a keyboard-navigable overlay. Not user-edited content,
@@ -1565,6 +2230,9 @@ document.addEventListener("DOMContentLoaded", function () {
     { title: "Products", type: "page", url: "products.html",
       keywords: "products research products",
       snippet: "Research products for serious investors — starting with the Field Guide." },
+    { title: "Professional record", type: "page", url: "experience.html",
+      keywords: "experience articleship k c mehta bengaluru tally automation gst audit donor grant non-profit stock audit compliance cv resume",
+      snippet: "The full three-year articleship: six client businesses, a donor-side grant audit, and the automation of a branch's routine work." },
     { title: "Contact", type: "page", url: "contact.html",
       keywords: "contact email linkedin substack x youtube patreon",
       snippet: "Email, LinkedIn, Substack, X, YouTube and Patreon." },
@@ -1582,18 +2250,27 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "Terms and conditions, privacy policy and refund policy." },
 
     // ---- Sections ----
-    { title: "Education & credentials", type: "section", url: "about.html#education",
-      keywords: "cfa ca final ca intermediate bcom degree education",
-      snippet: "CFA Level II, CA Final, CA Intermediate, B.Com — the credentials." },
+    { title: "The path so far", type: "section", url: "about.html#education",
+      keywords: "journey timeline cfa ca final ca foundation ca intermediate bcom puc education afcat cds ssb articleship substack youtube milestones",
+      snippet: "Every milestone from 2019 to now — exams, articleship and published research, as one scrollable path." },
     { title: "Experience", type: "section", url: "about.html#experience",
       keywords: "articleship k c mehta audit experience equity research",
       snippet: "Articled Assistant at K C Mehta & Co · Independent equity research on India's power sector." },
+    { title: "The six client businesses", type: "section", url: "experience.html#clients",
+      keywords: "clients automotive parts battery water solutions enterprise security hvac precision machinery turnover",
+      snippet: "Six businesses reported to a foreign parent — manufacturing, trading and services." },
+    { title: "Grant-utilisation audit", type: "section", url: "experience.html#donor-audit",
+      keywords: "donor audit non-profit university grant utilisation foreign funding compliance overseas",
+      snippet: "A grant audit run on behalf of the overseas donor rather than the recipient." },
+    { title: "Automating the branch", type: "section", url: "experience.html#automation",
+      keywords: "automation ai tally invoice voucher email excel gst reconciliation mis payment inventory",
+      snippet: "Email and invoices straight into Tally, GST reconciliation, and an MIS that builds itself." },
     { title: "Toolkit", type: "section", url: "about.html#toolkit",
       keywords: "skills financial modelling valuation dcf comparables ind as ifrs audit taxation excel power query dax statistics",
       snippet: "Financial modelling, valuation, IND AS/IFRS, audit, taxation, Excel — the toolkit." },
     { title: "Beyond the numbers", type: "section", url: "about.html#beyond",
-      keywords: "football cricket mma writing hobbies",
-      snippet: "Football & cricket, MMA, writing — beyond the numbers." },
+      keywords: "running cycling marathon ironman hiking western ghats chess sudoku audiobooks football cricket captain hobbies",
+      snippet: "Ultrarunning and cycling, hiking the Western Ghats, chess and captaincy — beyond the numbers." },
     { title: "The Field Guide project", type: "section", url: "work.html#project",
       keywords: "field guide project power sector 419 pages 194 companies",
       snippet: "The Indian Power Sector — A Value Investor's Field Guide." },

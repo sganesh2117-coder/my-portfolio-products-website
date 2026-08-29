@@ -996,7 +996,15 @@ body.gl-active .hero-gl { display: block; }
      every advance, so flatten them out entirely instead. */
   .deck-slide { opacity: 1; transform: none; }
   .deck-slidein { transition: none; }
-  .co-upsell-card { transition: none; }
+  .co-item { transition: none; }
+  /* The journey path draws itself as you scroll and the cards are turned a
+     couple of degrees off flat. Both are decoration: js/main.js draws the
+     path in full immediately under reduced motion, and the tilt goes here. */
+  .j-card,
+  .j-node--left .j-card,
+  .j-node--right .j-card { transform: none; transition: none; }
+  .j-path-live { filter: none; }
+  .j-dot { transition: none; }
 }
 
 /* ---------- Corner slide-in lead magnet (site-wide, JS-injected) ----------
@@ -1165,6 +1173,10 @@ body.gl-active .hero-gl { display: block; }
   display: inline-flex; border: 1px solid var(--hairline);
   border-radius: 999px; overflow: hidden;
 }
+/* display:inline-flex above beats the hidden attribute's UA display:none, so
+   without this the switch shows on every page including the ones with no
+   prices at all — a control that visibly does nothing when clicked. */
+.cur-toggle[hidden] { display: none; }
 .cur-toggle button {
   background: transparent; border: 0; cursor: pointer;
   color: var(--faint); font-family: var(--font-body);
@@ -1173,6 +1185,24 @@ body.gl-active .hero-gl { display: block; }
 }
 .cur-toggle button:hover { color: var(--ink); }
 .cur-toggle button.is-on { background: var(--accent-soft); color: var(--accent); }
+
+/* The same switch, sized to sit in the header next to the search icon.
+   It ships in the nav of every page but stays hidden until the pricing
+   module confirms the page actually has prices to convert — a ₹/$ control
+   on the Contact page would be a switch that does nothing. */
+.cur-toggle--nav button {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+@media (max-width: 900px) {
+  /* The burger, the search icon and this switch all share the right edge at
+     375px, so the gap tightens rather than letting them wrap onto a second
+     row and double the header height. */
+  .nav-right { gap: 0.75rem; }
+  .cur-toggle--nav button { padding: 0.28rem 0.5rem; font-size: 0.72rem; }
+}
 
 /* ---- footer nav on the post ---- */
 .post-foot {
@@ -1603,13 +1633,18 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 .co-fine { margin-top: 0.5rem; font-size: 0.78rem; line-height: 1.5; color: var(--muted); }
 .co-fine a { color: var(--muted); text-decoration: underline; }
 
-/* ---- Bundle upsell step (shown before the email form) ---- */
-.co-upsells { display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 1.1rem; }
-.co-upsell-card {
+/* ---- Order builder step (shown before the email form) ----
+   A row per buyable product: 3D cover, name, one line of what it is, price,
+   and an Add/Added state. The cover is what makes this legible at a glance —
+   a buyer recognises the book they were just looking at without reading. */
+.co-items { display: flex; flex-direction: column; gap: 0.55rem; margin-bottom: 1.1rem; }
+.co-item {
   display: grid;
-  gap: 0.3rem;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.85rem;
   width: 100%;
-  padding: 0.9rem 1rem;
+  padding: 0.7rem 0.85rem;
   text-align: left;
   cursor: pointer;
   font: inherit;
@@ -1619,26 +1654,60 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   border-radius: 8px;
   transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s var(--ease-out);
 }
-.co-upsell-card:hover,
-.co-upsell-card:focus-visible {
+.co-item:hover,
+.co-item:focus-visible {
   border-color: var(--accent);
-  background: var(--accent-soft);
   transform: translateY(-2px);
   outline: none;
 }
-.co-upsell-name { font-weight: 600; font-size: 0.98rem; }
-.co-upsell-adds { font-size: 0.8rem; color: var(--muted); }
-.co-upsell-price { display: flex; align-items: baseline; gap: 0.5rem; margin-top: 0.15rem; }
-.co-upsell-price s { color: var(--faint); font-size: 0.85rem; }
-.co-upsell-price b { font-size: 1.05rem; }
-.co-upsell-price em {
-  font-style: normal;
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--accent);
+.co-item.is-on { border-color: var(--accent); background: var(--accent-soft); }
+
+.co-item-cover {
+  width: 46px; height: auto;
+  border-radius: 3px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
-.co-skip { width: 100%; justify-content: center; }
+.co-item-text { display: grid; gap: 0.15rem; min-width: 0; }
+.co-item-name { font-weight: 600; font-size: 0.92rem; line-height: 1.3; }
+.co-item-note { font-size: 0.74rem; line-height: 1.4; color: var(--muted); }
+.co-item-buy { display: grid; justify-items: end; gap: 0.25rem; }
+.co-item-price { font-size: 0.95rem; font-weight: 600; }
+.co-item-add {
+  font-size: 0.66rem; letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--muted); white-space: nowrap;
+}
+.co-item.is-on .co-item-add { color: var(--accent); }
+
+/* Running total. The discount line only exists once it is real, so the popup
+   never shows a struck-through saving of zero. */
+.co-sum {
+  padding: 0.85rem 0 0.2rem;
+  border-top: 1px solid var(--hairline);
+  margin-bottom: 1rem;
+}
+.co-sum-row {
+  display: flex; justify-content: space-between; gap: 1rem;
+  font-size: 0.85rem; color: var(--muted);
+  padding: 0.16rem 0;
+}
+.co-sum-save { color: var(--accent); }
+.co-sum-total {
+  font-size: 1.15rem; font-weight: 600; color: var(--ink);
+  padding-top: 0.45rem; margin-top: 0.35rem;
+  border-top: 1px solid var(--hairline);
+}
+.co-sum-nudge { margin-top: 0.55rem; font-size: 0.78rem; line-height: 1.5; color: var(--muted); }
+.co-sum-nudge--won { color: var(--accent); }
+.co-go { width: 100%; justify-content: center; }
+
+@media (max-width: 420px) {
+  /* At 375px the note wraps to three lines and pushes the row past the
+     comfortable tap height, so it goes and the cover shrinks. Name and price
+     are the two things a buyer actually needs to decide. */
+  .co-item { gap: 0.65rem; padding: 0.6rem 0.7rem; }
+  .co-item-cover { width: 38px; }
+  .co-item-note { display: none; }
+}
 
 .co-tick {
   width: 2.5rem; height: 2.5rem; display: grid; place-items: center;
@@ -1692,3 +1761,277 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   display: block; margin-bottom: 0.6rem;
 }
 .kit-item p { font-size: 0.92rem; color: var(--muted); line-height: 1.6; }
+
+/* ==========================================================================
+   THE JOURNEY — the scroll-drawn path on the About page (#journey), and the
+   short teaser rail on the home page (#journey-rail).
+
+   Layout is a two-column grid with cards alternating sides; js/main.js
+   measures where they actually land and draws an SVG path threading between
+   them. Nothing here assumes a fixed geometry, so the same rules work from
+   375px to 1440px — only the column count changes.
+   ========================================================================== */
+.journey { position: relative; }   /* the offsetParent every measurement walks up to */
+
+/* The path sits behind the cards and never intercepts a click. */
+.j-path {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+.j-path-track {
+  stroke: var(--hairline);
+  stroke-width: 2;
+}
+.j-path-live {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.45));
+}
+
+/* ---- era blocks ---- */
+.j-era {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.j-era-head {
+  grid-column: 1 / -1;
+  text-align: center;
+  margin-bottom: var(--space-3);
+  /* The path runs between eras and would otherwise cross the heading. An
+     opaque block behind the text lets the line pass behind it cleanly. */
+  position: relative;
+  z-index: 1;
+  background: var(--bg);
+  padding: var(--space-2) 0;
+}
+.j-era-when {
+  display: block;
+  font-size: var(--size-micro);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+.j-era-name {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+  margin: 0 0 0.5rem;
+}
+.j-era-blurb {
+  max-width: 34rem;
+  margin: 0 auto;
+  font-size: var(--size-small);
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ---- one milestone ---- */
+.j-node {
+  position: relative;
+  margin-bottom: var(--space-3);
+}
+.j-node--left  { grid-column: 1; }
+.j-node--right { grid-column: 2; }
+
+/* The cards are pulled AWAY from the centre so the path has somewhere to
+   swing. Anchored hard against their column edges the two lanes are only a
+   column-gap apart and the \snake\ degenerates into a narrow zigzag; giving
+   up a tenth of each column turns it into a weave you can actually follow. */
+.j-node .j-card        { width: 90%; }
+.j-node--right .j-card { margin-left: 10%; }
+
+/* The marker sits ON the path, at the card's inner edge and vertically
+   centred — the exact point js/main.js anchors the curve to, which is why
+   the two line up at every width. It lives INSIDE the card rather than in the
+   grid cell: the cards are pulled away from the centre by a percentage margin,
+   so a dot positioned against the cell would drift away from the card edge the
+   path actually meets. */
+.j-dot {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--hairline);
+  z-index: 2;
+  transition: border-color 0.35s ease, background 0.35s ease, box-shadow 0.35s ease;
+}
+.j-node--left  .j-dot { right: -5.5px; }
+.j-node--right .j-dot { left: -5.5px; }
+
+.j-node.is-reached .j-dot {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 5px rgba(var(--accent-rgb), 0.15);
+}
+/* Education milestones stay outlined, experience fills in — the one place the
+   two kinds of node are told apart, now that position no longer does it. */
+.j-node.is-reached[data-lane="edu"] .j-dot { background: var(--bg); }
+
+/* ---- the card ----
+   The 2.5D: each card is turned a couple of degrees away from the centre of
+   the page, as though the two columns were angled panels either side of the
+   path. Hovering flattens and lifts it, which reads as picking it up. */
+.j-card {
+  display: grid;
+  gap: 0.3rem;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  padding: 1.15rem 1.25rem;
+  background: var(--bg-raise);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  position: relative;   /* the .j-dot inside is positioned against this */
+  transition: transform 0.35s var(--ease-out), border-color 0.3s ease,
+              background 0.3s ease, box-shadow 0.35s var(--ease-out);
+}
+.j-node--left  .j-card { transform: perspective(1100px) rotateY(-2.4deg); }
+.j-node--right .j-card { transform: perspective(1100px) rotateY(2.4deg); }
+.j-node.is-reached .j-card { border-color: rgba(var(--accent-rgb), 0.28); }
+
+.j-card--link,
+.j-card--open { cursor: pointer; }
+.j-card--link { text-decoration: none; }
+
+.j-card--link:hover,
+.j-card--link:focus-visible,
+.j-card--open:hover,
+.j-card--open:focus-visible {
+  transform: perspective(1100px) rotateY(0deg) translateY(-4px);
+  background: var(--bg-raise2);
+  border-color: var(--accent);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  outline: none;
+}
+
+.j-year {
+  font-size: var(--size-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.j-tag {
+  justify-self: start;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  color: var(--muted);
+}
+.j-tag--work { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.35); }
+.j-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1.35;
+  margin-top: 0.15rem;
+}
+.j-meta { font-size: 0.82rem; line-height: 1.55; color: var(--muted); }
+.j-go {
+  margin-top: 0.45rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.j-chev { display: inline-block; transition: transform 0.25s var(--ease-out); }
+.j-node.is-open .j-chev { transform: rotate(180deg); }
+
+.j-detail {
+  margin-top: 0.6rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--accent);
+  border-radius: 8px;
+}
+.j-detail p { font-size: 0.86rem; line-height: 1.7; color: var(--muted); margin: 0 0 0.7rem; }
+.j-detail p:last-child { margin-bottom: 0; }
+
+/* ---- desktop: room for a wider weave ---- */
+@media (min-width: 901px) {
+  .j-node .j-card        { width: 82%; }
+  .j-node--right .j-card { margin-left: 18%; }
+}
+
+/* ---- tablet: same two columns, less air between them ---- */
+@media (max-width: 900px) {
+  .j-era { column-gap: var(--space-3); }
+  .j-card { padding: 1rem 1.05rem; }
+  .j-title { font-size: 0.98rem; }
+}
+
+/* ---- phone: one column, path down the left margin ----
+   Every node stacks into one column, and the grid gets a left gutter for the
+   path and the dots to live in. */
+@media (max-width: 620px) {
+  .j-era {
+    grid-template-columns: 1fr;
+    padding-left: 1.35rem;
+  }
+  .j-era-head { text-align: left; }
+  .j-era-blurb { margin-left: 0; }
+  .j-node--left,
+  .j-node--right { grid-column: 1; }
+  .j-node--left  .j-dot { right: auto; left: -1.35rem; }
+  .j-node--right .j-dot { left: -1.35rem; }
+  .j-node .j-card,
+  .j-node--right .j-card { width: 100%; transform: none; margin-left: 0; }
+  .j-card--link:hover,
+  .j-card--open:hover { transform: translateY(-2px); }
+}
+
+/* ==========================================================================
+   HOME PAGE — the journey teaser rail
+   ========================================================================== */
+.journey-rail {
+  display: flex;
+  gap: var(--space-3);
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0 0 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.jr-item {
+  position: relative;
+  flex: 0 0 13.5rem;
+  scroll-snap-align: start;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--hairline);
+}
+.jr-dot {
+  position: absolute;
+  top: -5px; left: 0;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--accent);
+}
+.jr-item[data-lane="work"] .jr-dot { background: var(--accent); }
+.jr-year {
+  display: block;
+  font-size: var(--size-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.4rem;
+}
+.jr-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}

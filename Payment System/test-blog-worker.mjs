@@ -109,7 +109,11 @@ console.log("\n-- blog worker: the cache key includes the publication (the cross
   const listings = await get("?pub=listings");
   // If the cache key ignored ?pub=, this would come back as MAIN POST.
   eq("listings is not served main's cached feed", listings.body.posts[0].title, "LISTINGS POST");
-  eq("two distinct cache entries exist", cacheStore.size, 2);
+  // Four, not two: each publication writes a fresh entry AND a long-lived
+  // stale copy that is only ever read when upstream fails.
+  eq("each publication caches separately", cacheStore.size, 4);
+  eq("main has a fresh entry",  [...cacheStore.keys()].some((k) => k.includes("/feed-cache/main")), true);
+  eq("main has a stale entry",  [...cacheStore.keys()].some((k) => k.includes("/feed-stale/main")), true);
 
   const again = await get("?pub=listings");
   eq("a repeat request is a cache hit", again.res.headers.get("X-Cache"), "HIT");
@@ -147,6 +151,29 @@ console.log("\n-- blog worker: notes are read from the reader feed and given a t
   const short = body.posts[1];
   eq("a short note keeps its whole body as the title", short.title, "Short one.");
   eq("and has no subtitle", short.subtitle, "");
+}
+
+console.log("\n-- blog worker: a rate-limited notes feed serves the last good copy --");
+{
+  cacheStore.clear();
+  installFetch();
+  const warm = await get("?pub=notes");
+  eq("first call is live", warm.res.headers.get("X-Cache"), "MISS");
+
+  // Drop ONLY the fresh entry, exactly as its 30-minute TTL would, and leave
+  // the long-lived stale copy in place.
+  for (const key of [...cacheStore.keys()]) {
+    if (key.includes("/feed-cache/")) cacheStore.delete(key);
+  }
+
+  // Now Substack rate-limits us, which is the real-world failure that used to
+  // drop the Notes tab onto the generic "Read on Substack" line.
+  globalThis.fetch = async () => new Response("Too Many Requests", { status: 429 });
+  const throttled = await get("?pub=notes");
+  eq("status is still 200", throttled.res.status, 200);
+  eq("served from the stale copy", throttled.res.headers.get("X-Cache"), "STALE");
+  eq("the notes are still there", throttled.body.posts.length, warm.body.posts.length);
+  eq("and they are the same notes", throttled.body.posts[0].title, warm.body.posts[0].title);
 }
 
 console.log("\n-- blog worker: notes have no RSS fallback, so an upstream failure is reported --");

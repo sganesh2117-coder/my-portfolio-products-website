@@ -117,14 +117,84 @@ const BUNDLES = {
 };
 
 for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
-  const sum = (cur) => bundle.parts.reduce((total, part) => total + ITEMS[part][cur], 0);
   ITEMS[bundleId] = {
     name: bundle.name,
-    // Down to a whole ten rupees, then a rupee off, so it reads like the rest
-    // of the price list (₹399, ₹199) rather than ₹718.
-    INR: Math.floor((sum("INR") * 0.9) / 1000) * 1000 - 100,
-    // Down to a whole dollar, then a cent off — the .99 ending used elsewhere.
-    USD: Math.floor((sum("USD") * 0.9) / 100) * 100 - 1,
+    // discounted() is defined below and shared with the "mix:" carts, so a
+    // named bundle and a hand-built one of the same parts cost the same.
+    INR: discounted(bundle.parts, "INR"),
+    USD: discounted(bundle.parts, "USD"),
+  };
+}
+
+/* ---- CUSTOM BUNDLES ("mix:" ids) -----------------------------------------
+   The four fixed BUNDLES above could only sell the combinations we happened to
+   have thought of. A buyer who wanted the Field Guide and the AI-skill tier of
+   the checklist had no way to say so, and the popup that offered them the
+   nearest pre-made SKU was asking them to do our filing for us.
+
+   So the cart popup can now name ANY combination as "mix:book+ttl". This stays
+   safe for the same reason the fixed bundles were safe: the id names WHAT is
+   bought, never how much it costs. The price is derived here, on the server,
+   from the same table and the same formula; the browser's arithmetic is only
+   ever used to show the offer, never to set it.
+
+   MIXABLE is an explicit allow-list rather than "anything in ITEMS": it keeps
+   free products, the legacy Drive bundle and the fixed bundles themselves out
+   of a cart, so no id can be nested inside another. */
+const MIXABLE = ["ttl", "book", "checklist", "checklist-ai"];
+
+/* Pairs where one item contains the other. Charging for both would be selling
+   the same files twice. */
+const MIX_EXCLUSIVE = [["checklist", "checklist-ai"]];
+
+/* The parts of a "mix:" id, in MIXABLE order, or null if the id is not a
+   well-formed, sane cart. Order-insensitive on the way in so that /verify
+   resolves an order whatever order the parts were written in, but always
+   canonical on the way out so one basket has exactly one id. */
+function parseMix(id) {
+  if (typeof id !== "string" || !id.startsWith("mix:")) return null;
+  const raw = id.slice(4).split("+").filter(Boolean);
+  if (raw.length < 2 || raw.length > MIXABLE.length) return null;
+  if (new Set(raw).size !== raw.length) return null;              // no duplicates
+  if (!raw.every((part) => MIXABLE.includes(part))) return null;  // nothing exotic
+  for (const [a, b] of MIX_EXCLUSIVE) {
+    if (raw.includes(a) && raw.includes(b)) return null;
+  }
+  return MIXABLE.filter((part) => raw.includes(part));
+}
+
+function mixId(parts) {
+  return "mix:" + parts.join("+");
+}
+
+/* One basket, one id. A mix is rewritten into MIXABLE order; anything else is
+   passed through untouched. */
+function canonicalProductId(id) {
+  const parts = parseMix(id);
+  return parts ? mixId(parts) : id;
+}
+
+/* Priced by exactly the derivation the fixed bundles use above — 10% off the
+   sum, floored so the discount is never a rupee less than the 10% the site
+   advertises. Kept as one shared helper so the two can never drift apart. */
+function discounted(parts, cur) {
+  const sum = parts.reduce((total, part) => total + ITEMS[part][cur], 0);
+  return cur === "USD"
+    ? Math.floor((sum * 0.9) / 100) * 100 - 1
+    : Math.floor((sum * 0.9) / 1000) * 1000 - 100;
+}
+
+/* The ITEMS row for any id a buyer can pay for, including a "mix:" cart that
+   has no row of its own. Returns null for anything unknown or malformed, so
+   callers keep their existing "if (!item) reject" shape. */
+function resolveItem(id) {
+  if (ITEMS[id]) return ITEMS[id];
+  const parts = parseMix(id);
+  if (!parts) return null;
+  return {
+    name: parts.map((part) => ITEMS[part].name).join(" + "),
+    INR: discounted(parts, "INR"),
+    USD: discounted(parts, "USD"),
   };
 }
 
@@ -132,7 +202,10 @@ for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
    delivers exactly itself, which is why the rest of the worker can treat both
    cases identically. */
 function componentsFor(id) {
-  return BUNDLES[id] ? BUNDLES[id].parts.slice() : [id];
+  if (BUNDLES[id]) return BUNDLES[id].parts.slice();
+  const mixed = parseMix(id);
+  if (mixed) return mixed;
+  return [id];
 }
 
 /* True when we can hand this product to a buyer at all — used by /library to
@@ -301,12 +374,17 @@ async function handleCheckout(request, env, cors) {
   const body = await safeJson(request);
   const email = normalizeEmail(body.email);
   const phone = String(body.phone || "").trim();
-  const product = String(body.product || "").trim();
+  const rawProduct = String(body.product || "").trim();
 
   if (!isValidEmail(email)) return json({ ok: false, error: "Valid email required" }, 400, cors);
   if (!phone) return json({ ok: false, error: "Phone required" }, 400, cors);
 
-  const item = ITEMS[product];
+  /* A "mix:" cart has no ITEMS row of its own; resolveItem derives one, and
+     returns null for anything malformed so a hand-typed id cannot invent a
+     product or a price. Canonicalising first means one basket always produces
+     one id, whatever order the buyer clicked things in. */
+  const product = canonicalProductId(rawProduct);
+  const item = resolveItem(product);
   if (!item) return json({ ok: false, error: "Unknown item" }, 400, cors);
 
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET)
@@ -384,7 +462,7 @@ async function handleVerify(request, env, ctx, cors, url) {
   if (!order || !order.id) return json({ ok: false, error: "Could not confirm the order" }, 502, cors);
 
   const id = (order.notes && order.notes.id) || "";
-  const item = ITEMS[id];
+  const item = resolveItem(id);
   if (!item) return json({ ok: false, error: "Order is not for a known item" }, 400, cors);
 
   if (Number(order.amount) !== Number(item[order.currency]))
@@ -477,7 +555,7 @@ async function handleWebhook(request, env, ctx, cors) {
   });
 
   if (result.order && result.firstTime) {
-    const item = ITEMS[result.order.product];
+    const item = resolveItem(result.order.product);
     const downloads = await downloadsFor(env, result.order.product, request.url);
     const libraryUrl = new URL("/my-library", env.SITE_URL || request.url).toString();
     await maybeSendEmail(env, ctx, {

@@ -1132,6 +1132,102 @@ console.log("\n-- worker: every bundle is at least 10% cheaper than buying the p
   }
 }
 
+/* ==================================================================
+   CUSTOM BUNDLES ("mix:" ids) — the cart popup can name any
+   combination, so the server must price and deliver combinations
+   nobody wrote down in advance. The danger here is not the happy
+   path: it is a hand-typed id smuggling in a free product, the same
+   product twice, or a nested bundle. Each of those is asserted to be
+   a 400, not a cheap sale.
+================================================================== */
+console.log("\n-- worker: a mix: cart is priced and delivered exactly like the equivalent named bundle --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const named = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "mix@example.com", phone: "9999999999", product: "bundle-book-ttl" },
+  }).then((r) => r.json());
+
+  const { created, verified } = await buyItem(env, "mix:book+ttl", "mix@example.com", "pay_mix_book_ttl");
+  eq("same price as the named bundle", created.amount, named.amount);
+  eq("verify ok", verified.ok, true);
+  eq("both files delivered", (verified.downloads || []).length, 2);
+  eq("and they are the right two", verified.downloads.map((l) => l.id).sort().join(","), "book,ttl");
+}
+
+console.log("\n-- worker: the order of the parts does not create a second, different order --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const forward = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "order@example.com", phone: "9999999999", product: "mix:book+ttl" },
+  }).then((r) => r.json());
+  const backward = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "order@example.com", phone: "9999999999", product: "mix:ttl+book" },
+  }).then((r) => r.json());
+  eq("both are accepted", forward.ok && backward.ok, true);
+  eq("and cost the same", forward.amount, backward.amount);
+
+  const products = env.DB._orders.map((r) => r.product);
+  check(
+    "both were stored under the one canonical id",
+    products.every((id) => id === "mix:ttl+book" || id === "mix:book+ttl") &&
+      new Set(products).size === 1,
+    JSON.stringify(products)
+  );
+}
+
+console.log("\n-- worker: a mix: cart nobody wrote a bundle for is still priced at 10% off --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  for (const currency of ["INR", "USD"]) {
+    const parts = {};
+    for (const id of ["book", "checklist-ai"]) {
+      parts[id] = (await call(env, {
+        method: "POST", path: "/checkout",
+        body: { email: "novel@example.com", phone: "9999999999", product: id, currency },
+      }).then((r) => r.json())).amount;
+    }
+    const sum = parts.book + parts["checklist-ai"];
+    const mix = (await call(env, {
+      method: "POST", path: "/checkout",
+      body: { email: "novel@example.com", phone: "9999999999", product: "mix:book+checklist-ai", currency },
+    }).then((r) => r.json())).amount;
+    check(
+      "book + checklist-ai (" + currency + ") saves >= 10%: " + mix + " vs " + sum,
+      mix <= sum * 0.9
+    );
+  }
+}
+
+console.log("\n-- worker: a malformed or abusive mix: id is rejected, never quietly priced --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  for (const [id, why] of [
+    ["mix:",                     "empty"],
+    ["mix:book",                 "one part is not a bundle"],
+    ["mix:book+book",            "the same product twice"],
+    ["mix:checklist+checklist-ai", "a tier and the tier that contains it"],
+    ["mix:book+deck",            "a free product smuggled in"],
+    ["mix:book+ttl-preview",     "a free preview smuggled in"],
+    ["mix:book+bundle-complete", "a bundle nested inside a mix"],
+    ["mix:book+bundle",          "the legacy Drive edition nested inside a mix"],
+    ["mix:book+nonsense",        "an id that does not exist"],
+  ]) {
+    const res = await call(env, {
+      method: "POST", path: "/checkout",
+      body: { email: "abuse@example.com", phone: "9999999999", product: id },
+    });
+    eq("rejected (" + why + "): " + id, res.status, 400);
+  }
+  eq("not one of them created an order", env.DB._orders.length, 0);
+}
+
 console.log("\n-- worker: a bundle bought with a dead tab is still delivered in full by the webhook --");
 {
   resetFakes();

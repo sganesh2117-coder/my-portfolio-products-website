@@ -29,7 +29,8 @@
    ============================================================================ */
 
 const DEFAULT_SUBSTACK = "https://sganesh17.substack.com";
-const CACHE_SECONDS = 1800; // 30 minutes
+const CACHE_SECONDS = 1800;    // 30 minutes — how long a fresh answer is served
+const STALE_SECONDS = 604800;  // 7 days — how long the emergency copy survives
 const MAX_POSTS = 30;
 
 /* The publications this worker can serve, chosen by ?pub= on the request.
@@ -81,6 +82,22 @@ export default {
        so the moment a second publication existed, whichever one was fetched
        first would be served to everyone for the next 30 minutes. */
     const cacheKey = new Request(new URL(request.url).origin + "/feed-cache/" + pubKey);
+    /* A SECOND, long-lived copy of the last successful answer, written on
+       every success and never read unless upstream fails. Substack rate-limits
+       the reader API that backs the Notes tab, and that path has no alternate
+       source to fall back to — one 429 and the site dropped the visitor onto a
+       generic "Read on Substack" line. With this, a throttled minute serves
+       slightly old notes instead of none. */
+    const staleKey = new Request(new URL(request.url).origin + "/feed-stale/" + pubKey);
+
+    async function serveStale(detail) {
+      const old = await cache.match(staleKey);
+      if (!old) return json({ error: "Feed unavailable", detail }, 502, cors);
+      const body = await old.text();
+      return new Response(body, {
+        headers: { "Content-Type": "application/json", "X-Cache": "STALE", ...cors },
+      });
+    }
 
     // 1) Serve a fresh cached copy if we have one.
     const cached = await cache.match(cacheKey);
@@ -103,7 +120,9 @@ export default {
         posts = await fromNotes(pub.userId, pub.handle);
         source = "notes";
       } catch (e) {
-        return json({ error: "Feed unavailable", detail: String(e) }, 502, cors);
+        // 3a) Notes have exactly one upstream, so a stale copy is the only
+        //     thing standing between a rate-limit and an empty tab.
+        return await serveStale(String(e));
       }
     } else {
       try {
@@ -114,13 +133,10 @@ export default {
           posts = await fromRss(base);
           source = "rss";
         } catch (e2) {
-          // 3) Everything upstream failed. Tell the site so it can show the
-          //    plain "Read on Substack" link instead of an error.
-          return json(
-            { error: "Feed unavailable", detail: String(e1) + " | " + String(e2) },
-            502,
-            cors
-          );
+          // 3b) Both upstreams failed. Fall back to the last good copy, and
+          //     only if there isn't one tell the site so it can show the plain
+          //     "Read on Substack" link instead of an error.
+          return await serveStale(String(e1) + " | " + String(e2));
         }
       }
     }
@@ -136,6 +152,20 @@ export default {
       },
     });
     ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    /* The stale copy is written from the same payload but with a much longer
+       TTL, so it long outlives the 30-minute fresh entry and is still there
+       the next time upstream refuses to answer. */
+    ctx.waitUntil(
+      cache.put(
+        staleKey,
+        new Response(payload, {
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "s-maxage=" + STALE_SECONDS,
+          },
+        })
+      )
+    );
     return response;
   },
 };
