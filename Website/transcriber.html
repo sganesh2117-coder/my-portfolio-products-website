@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Transcriber — speech to text on your own laptop, nothing uploaded | Ganesh S</title>
+  <meta name="description" content="Drag in audio or video and get clean text back, with speakers told apart and word-level subtitles. Everything runs on your CPU — no internet, no account, no per-minute cost.">
+  <meta property="og:title" content="Offline Transcriber">
+  <meta property="og:description" content="Speech to text, 100% offline. Speakers labelled, eight export formats, and nothing ever leaves your laptop.">
+  <meta property="og:image" content="assets/covers/transcriber-3d.webp">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://iamgani.com/transcriber">
+  <link rel="canonical" href="https://iamgani.com/transcriber">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/style.css?v=15">
+  <script src="js/main.js?v=15" defer></script>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="nav-brand" href="index.html">Ganesh S<span class="dot">.</span></a>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="about.html">About</a></li>
+          <li><a href="work.html">Work</a></li>
+          <li><a href="blog.html">Blog</a></li>
+          <li><a href="youtube.html">YouTube</a></li>
+          <li><a href="products.html" aria-current="page">Products</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+        <!-- CURRENCY. Hidden until js/main.js confirms this page has prices
+             to convert; the choice is remembered across the whole site. -->
+        <div class="cur-toggle cur-toggle--nav" data-cur-toggle role="group" aria-label="Choose currency" hidden>
+          <button type="button" data-cur="INR" class="is-on">₹</button>
+          <button type="button" data-cur="USD">$</button>
+        </div>
+        <button class="nav-search-btn" aria-label="Search" data-search-open>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 015.916 12.096l4.744 4.744-1.06 1.06-4.744-4.744A7.5 7.5 0 1110.5 3zm0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
+        </button>
+        <button class="nav-toggle" aria-label="Menu" aria-expanded="false">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =============== PAGE HEAD =============== -->
+    <section class="page-head container">
+      <p class="micro-label micro-label--accent">Windows app · 100% offline</p>
+      <h1>Sensitive recordings <em class="serif-italic">never leave the room.</em></h1>
+      <p class="lede">
+        Drag in audio or video and get clean text back, with speakers told apart and word-level subtitles. Everything runs on your own CPU — you could pull the network cable out and it would still work.
+      </p>
+      <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a class="btn btn--gold" href="#offers">Get it · ₹299 <span class="arrow">→</span></a>
+        <a class="btn" href="#inside">What it does</a>
+      </div>
+    </section>
+
+    <!-- =============== CAROUSEL ===============
+         Wired by wireDeckCarousel() in js/main.js, which picks up every
+         .deck-carousel-wrap on the page. It loops in both directions. -->
+    <section class="section--tight container">
+      <div class="deck-carousel-wrap fade-up">
+        <button type="button" class="deck-nav deck-nav--prev" aria-label="Previous slide">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="deck-carousel" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Offline Transcriber — 6 slides">
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="1 of 6">
+            <img src="assets/promo-transcriber/1.webp" alt="Slide 1 — Private by design: 100% offline, always. Interviews, calls, medical and legal audio never go to a server — zero bytes sent, no upload, no cloud, no account. Zero per-minute cost, because it is a one-time purchase; transcribe as many hours as you like. Runs on any recent laptop's CPU with no graphics card, and takes mp3, wav, m4a, mp4, mkv and more." width="1280" height="1600" loading="eager">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="2 of 6">
+            <img src="assets/promo-transcriber/2.webp" alt="Slide 2 — Drop and go — a queue that runs itself. Drag files or a whole folder onto the window and each becomes a job. Set model and options per file, or leave the defaults, press start and walk away; it works through them one at a time with progress and time remaining. Close it whenever you like — it picks up where it left off." width="1280" height="1600" loading="lazy">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="3 of 6">
+            <img src="assets/promo-transcriber/3.webp" alt="Slide 3 — It tells speakers apart. Interviews and meetings come back as a conversation, not a wall of text: the same voice keeps its number through the file, you can tell it how many people are talking for a sharper result, and the export is paragraphed by speaker. Turn it off for a solo recording." width="1280" height="1600" loading="lazy">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="4 of 6">
+            <img src="assets/promo-transcriber/4.webp" alt="Slide 4 — Eight ways out: plain text, timestamped text, .srt and .vtt subtitles, spreadsheet .csv, karaoke captions with per-word highlight, speaker paragraphs, and word-level .json. Subtitles at any words-per-cue you choose, with a live preview before you export." width="1280" height="1600" loading="lazy">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="5 of 6">
+            <img src="assets/promo-transcriber/5.webp" alt="Slide 5 — Never run it twice. The first pass on an hour-long recording takes about sixty minutes and saves every word and its timing. Every re-export after that is instant — a different subtitle length, a different format, a different speaker setting, without transcribing the audio again." width="1280" height="1600" loading="lazy">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="6 of 6">
+            <img src="assets/promo-transcriber/6.webp" alt="Slide 6 — Nothing to set up: unzip and double-click. A self-contained Windows app with three English models bundled; drop in more if you want them. Keep the folder together — nothing is installed into Windows. SmartScreen may ask once. About five minutes to your first run." width="1280" height="1600" loading="lazy">
+          </div>
+        </div>
+        <button type="button" class="deck-nav deck-nav--next" aria-label="Next slide">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <div class="deck-dots" role="tablist" aria-label="Choose a slide">
+          <button type="button" class="deck-dot is-on" role="tab" aria-selected="true" aria-label="Go to slide 1"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 2"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 3"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 4"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 5"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 6"></button>
+        </div>
+      </div>
+    </section>
+    <!-- =============== THE CORE IDEA =============== -->
+    <section class="section--tight container">
+      <div class="fade-up" style="max-width: 42rem;">
+        <p class="serif-italic" style="font-size: 1.3rem; display: block;">The reason it is offline —</p>
+        <h2 style="margin-top: 0.6rem;">Some recordings cannot be uploaded.</h2>
+        <p class="text-muted" style="margin-top: 1rem;">Every cloud transcription service asks you to hand over the audio. For a podcast that is fine. For a client interview, a board call, a medical consultation or anything covered by an NDA, it is the end of the conversation — the compliance answer is no, and it should be.</p>
+        <p class="text-muted" style="margin-top: 1rem;">This runs entirely on the machine in front of you. Three English models ship inside it, the CPU does the work, and there is no account, no licence server and no telemetry. You can transcribe with the network cable out and it behaves identically.</p>
+        <p class="text-muted" style="margin-top: 1rem;">The second consequence is cost. There is no per-minute meter, so a day of recordings costs the same as a single voice note: nothing. Queue a folder, walk away, and come back to finished transcripts.</p>
+      </div>
+    </section>
+    <!-- =============== THE NUMBERS =============== -->
+    <section class="section--tight container">
+      <div class="fade-up">
+        <dl class="feature-facts feature-facts--strip">
+          <div><dt>0 bytes</dt><dd>Sent online — no upload, no cloud, no account</dd></div>
+          <div><dt>0 per-minute</dt><dd>Cost, forever; it is a one-time purchase</dd></div>
+          <div><dt>8 formats</dt><dd>Text, timestamps, SRT, VTT, CSV, karaoke, speaker paragraphs, JSON</dd></div>
+          <div><dt>3 models</dt><dd>Bundled, English, running on an ordinary laptop CPU</dd></div>
+        </dl>
+      </div>
+    </section>
+    <!-- =============== WHAT IT DOES =============== -->
+    <section class="section container" id="inside">
+      <div class="section-head fade-up">
+        <h2>What it does</h2>
+        <p class="micro-label">Queue, diarise, export</p>
+      </div>
+      <div class="grid-3 fade-up">
+        <div class="card">
+          <h3>A queue that runs itself</h3>
+          <p>Drag in files or a whole folder; each becomes a job with its own model and options. Press start and walk away — progress and time remaining are shown, and closing the app does not lose your place.</p>
+        </div>
+        <div class="card">
+          <h3>Speakers, told apart</h3>
+          <p>The same voice keeps its number through the file, so an interview comes back as a conversation rather than a wall of text. Tell it how many people are talking for a sharper result, or turn it off for a solo recording.</p>
+        </div>
+        <div class="card">
+          <h3>Instant re-export</h3>
+          <p>Every word and its timing is saved on the first pass. Changing subtitle length, format or speaker settings later costs seconds, not another hour of transcription.</p>
+        </div>
+      </div>
+    </section>
+    <!-- =============== WHAT YOU GET =============== -->
+    <section class="section container">
+      <div class="section-head fade-up">
+        <h2>What you get</h2>
+        <p class="micro-label">In the box</p>
+      </div>
+      <div class="fade-up" style="max-width: 46rem;">
+        <ul class="check-list">
+          <li><b>A self-contained Windows app</b> — three English models bundled, more can be added</li>
+          <li><b>Batch queue</b> — a whole folder at once, resumable</li>
+          <li><b>Automatic speaker labelling</b>, on or off per file</li>
+          <li><b>Eight export formats</b>, including karaoke captions with per-word highlight</li>
+          <li><b>A live subtitle preview</b> before you export, at any words-per-cue</li>
+          <li><b>Instant re-export</b> from saved word timings</li>
+          <li>Windows 10 or 11 · unzip and double-click · no install steps</li>
+        </ul>
+      </div>
+    </section>
+    <!-- =============== PRICING ===============
+         The buttons carry data-buy, which the delegated handler in
+         js/main.js turns into the order builder — so every product page
+         offers the same 10%-off cart without any page-local script. -->
+    <section class="section container" id="offers">
+      <div class="section-head fade-up">
+        <h2>Get it</h2>
+        <p class="micro-label">Pricing</p>
+      </div>
+      <div class="offer-grid fade-up" style="max-width: 26rem; margin: 0 auto;">
+        <div class="offer offer--featured">
+          <p class="micro-label micro-label--accent">One-time purchase</p>
+          <h3>Offline Transcriber</h3>
+          <div class="offer-price"><span class="offer-cur">₹</span>299<small>One-time · instant download</small></div>
+          <ul class="offer-list">
+            <li><b>100% offline</b> — nothing ever leaves your laptop</li>
+            <li><b>Unlimited hours</b>, with no per-minute cost</li>
+            <li><b>Speakers told apart</b> and paragraphed</li>
+            <li><b>Eight export formats</b>, subtitles and karaoke included</li>
+            <li><b>Instant re-export</b> — never transcribe the same file twice</li>
+            <li>Three English models bundled · Windows 10 or 11</li>
+          </ul>
+          <button type="button" class="btn btn--gold" data-buy="transcriber" data-buy-name="Offline Transcriber">
+            Get the transcriber · ₹299 <span class="arrow">→</span>
+          </button>
+          <p class="co-fine" style="text-align:center;">
+            Download link shown here and emailed to you — you can't lose it.
+          </p>
+        </div>
+      </div>
+    </section>
+    <!-- =============== CROSS-SELL =============== -->
+    <section class="section--tight container">
+      <div class="notice fade-up" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+        <span>Documents rather than recordings? <span class="serif-italic">→</span></span>
+        <a class="btn btn--solid" href="markdown-converter.html">Any2MD — the Markdown converter <span class="arrow">→</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-cta fade-up">
+        <p class="micro-label micro-label--accent" style="margin-bottom: 1rem;">Next move</p>
+        <h2>Let's talk<span style="color: var(--accent);">.</span></h2>
+        <div style="margin-top: 2rem;">
+          <a class="btn btn--solid" data-config="email" href="#">Email me <span class="arrow">→</span></a>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <span>© <span class="js-year"></span> Ganesh S · Educational content, not investment advice.</span>
+        <div class="footer-socials">
+          <a data-config="linkedinUrl" href="#">LinkedIn</a>
+          <a data-config="substackUrl" href="#">Substack</a>
+          <a data-config="twitterUrl" href="#">X</a>
+          <a data-config="youtubeUrl" href="#">YouTube</a>
+          <a data-config="patreonUrl" href="#">Patreon</a>
+        </div>
+        <a href="policies.html">Policies &amp; refunds</a>
+        <a href="/my-library">Lost a download?</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

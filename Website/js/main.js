@@ -64,18 +64,22 @@ const PAID_POSTS = [
    id            unique slug, used as the React-less "key" when
                  rendering — doesn't need to match anything server-side
    kind          "free" | "paid" — drives the Free/Paid filter chip
-   scope         "sector" | "company" | "tool" — drives the Sector-wide/
-                 Single company/Frameworks filter chip
+   group         "sector" | "company" | "tools" — the category the
+                 card files under on the Products page
    badge         small pill of text shown above the title (edition,
                  format, etc.)
    title/blurb   shown as-is on the card
    priceDisplay  a plain display string ("Free", "₹399", "Coming soon")
                  — never used for charging
    priceWas      optional struck-through "was" price string
-   priceKey      optional — if set, wires this card's price into the
-                 same ₹/$ live pricing swap as field-guide.html
-                 (see the PRICING block below; must match a key the
-                 payment worker's /pricing response returns)
+   priceFrom     optional — true renders "From ₹399", for a product
+                 whose page sells more than one tier
+   cartId        optional — the CART_ITEMS id this card sells. When set,
+                 the price on the card is read from CART_ITEMS and
+                 repainted by the ₹/$ toggle, so a US visitor sees $
+                 on every card rather than only the two the legacy
+                 /pricing route happens to know about. Omit for free
+                 products, which have no price to convert.
    image         path to a card image, or omit for no image
    url           the product's own page — omit only when comingSoon
    cta           link text shown on the card (defaults if omitted)
@@ -90,10 +94,11 @@ const PAID_POSTS = [
    first, then the two Triveni cards sit adjacent so the preview and the full
    kit read as one offer, then the two sector-wide books. */
 const PRODUCTS = [
+  /* ---- SECTOR-WIDE ---- */
   {
     id:           "deck",
     kind:         "free",
-    scope:        "sector",
+    group:        "sector",
     badge:        "Free download",
     title:        "The Indian Power Sector — A Value Investor's Screen",
     blurb:        "A free, primary-source screen of India's power sector — how the value chain fits together and where a value investor should look first.",
@@ -103,9 +108,26 @@ const PRODUCTS = [
     cta:          "Get the free deck"
   },
   {
+    id:           "field-guide",
+    kind:         "paid",
+    group:        "sector",
+    badge:        "Digital book + dataset · 2026 Edition",
+    title:        "The Indian Power Sector — A Value Investor's Field Guide",
+    blurb:        "419 pages mapping all 194 listed companies across India's power value chain — from first principles, for investors with zero energy background. Built from 162 primary filings, not headlines.",
+    priceDisplay: "₹399",
+    priceWas:     "₹799",
+    cartId:       "book",
+    image:        "assets/covers/field-guide-3d.webp",
+    url:          "field-guide.html",
+    cta:          "View details & buy",
+    anchorId:     "product"
+  },
+
+  /* ---- SINGLE COMPANY ---- */
+  {
     id:           "ttl-preview",
     kind:         "free",
-    scope:        "company",
+    group:        "company",
     badge:        "Free preview · 10 pages",
     title:        "Triveni Turbine — Dossier Preview",
     blurb:        "Three of the fourteen lead findings from the full dossier, given away in full. It reaches no verdict — it shows you how the work is done.",
@@ -117,41 +139,111 @@ const PRODUCTS = [
   {
     id:           "ttl",
     kind:         "paid",
-    scope:        "company",
+    group:        "company",
     badge:        "Deep dive · 4 files",
     title:        "Triveni Turbine — Full Report Kit",
     blurb:        "1,200+ primary sources synthesised into a 172-page dossier, a management report card, a working financial model and an answered checklist. Everything needed to form your own view.",
     priceDisplay: "₹399",
+    cartId:       "ttl",
     image:        "assets/covers/ttl-3d.webp",
     url:          "ttl.html",
     cta:          "View details & buy"
   },
+
+  /* ---- TOOLS & SKILLS ----
+     The free tools lead the group on purpose. Someone who installs one of them
+     has already trusted software from this site with their own machine, which
+     is a far shorter step to a paid tool than a cold price tag is. */
+  {
+    id:           "fin-model",
+    kind:         "free",
+    group:        "tools",
+    badge:        "Free AI skill · Windows + Excel",
+    title:        "Interactive Excel Financial Model Generator",
+    blurb:        "Hand your AI assistant the numbers and get back an eight-sheet Excel valuation with a live dashboard, scenario switch and macro buttons. Every cell is a real formula — nothing is computed inside a macro, nothing is hard-coded.",
+    priceDisplay: "Free",
+    image:        "assets/covers/fin-model-3d.webp",
+    url:          "fin-model.html",
+    cta:          "Get it free"
+  },
+  {
+    id:           "html-to-mp4",
+    kind:         "free",
+    group:        "tools",
+    badge:        "Free · Windows + Chrome",
+    title:        "HTML to MP4 Studio",
+    blurb:        "Point it at an HTML animation and it renders a frame-perfect MP4. A virtual clock advances the animation one frame at a time, so nothing stutters however busy your machine is — no screen recording, no watermark, no upload.",
+    priceDisplay: "Free",
+    image:        "assets/covers/html-to-mp4-3d.webp",
+    url:          "html-to-mp4.html",
+    cta:          "Get it free"
+  },
   {
     id:           "checklist",
     kind:         "paid",
-    scope:        "tool",
+    group:        "tools",
     badge:        "Framework · 2026 Edition",
     title:        "The Master Investment Checklist",
-    blurb:        "594 questions across 13 parts, in the order they actually have to be asked — the working discipline of Munger, Buffett and Li Lu, with a genuine India layer. Ships with an 18-sheet tracker.",
+    blurb:        "594 questions across 13 parts, in the order they actually have to be asked — the working discipline of Munger, Buffett and Li Lu, with a genuine India layer. Ships with an 18-sheet tracker, and an AI-skill tier that gathers the source material for you.",
     priceDisplay: "₹199",
+    priceFrom:    true,
+    cartId:       "checklist",
     image:        "assets/covers/checklist-3d.webp",
     url:          "checklist.html",
+    cta:          "View both tiers"
+  },
+  {
+    id:           "sss",
+    kind:         "paid",
+    group:        "tools",
+    badge:        "Playbook + scanner bot · 2026",
+    title:        "Special Situations — Playbook & Scanner",
+    blurb:        "Twenty-two chapters on how buybacks, open offers, delistings, demergers and ten other deal types actually pay, costs and tax worked in full. The scanner tier reads both exchanges every morning and prices every live situation to your phone.",
+    priceDisplay: "₹399",
+    priceFrom:    true,
+    cartId:       "sss-playbook",
+    image:        "assets/covers/special-situations-3d.webp",
+    url:          "special-situations.html",
+    cta:          "View both tiers"
+  },
+  {
+    id:           "ipo-bot",
+    kind:         "paid",
+    group:        "tools",
+    badge:        "Automated research · SEBI + NSE + BSE",
+    title:        "Auto IPO Analyser Bot",
+    blurb:        "It sweeps SEBI, the NSE and the BSE each morning for new offer documents and turns the one you tick into a real research note — 500+ pages read, all 39 statements re-added by arithmetic, every figure traced back to a page in the filing.",
+    priceDisplay: "₹399",
+    cartId:       "ipo-bot",
+    image:        "assets/covers/ipo-bot-3d.webp",
+    url:          "ipo-bot.html",
     cta:          "View details & buy"
   },
   {
-    id:           "field-guide",
+    id:           "transcriber",
     kind:         "paid",
-    scope:        "sector",
-    badge:        "Digital book + dataset · 2026 Edition",
-    title:        "The Indian Power Sector — A Value Investor's Field Guide",
-    blurb:        "419 pages mapping all 194 listed companies across India's power value chain — from first principles, for investors with zero energy background. Built from 162 primary filings, not headlines.",
-    priceDisplay: "₹399",
-    priceWas:     "₹799",
-    priceKey:     "book",
-    image:        "assets/covers/field-guide-3d.webp",
-    url:          "field-guide.html",
-    cta:          "View details & buy",
-    anchorId:     "product"
+    group:        "tools",
+    badge:        "Windows app · 100% offline",
+    title:        "Offline Transcriber",
+    blurb:        "Drag in audio or video and get clean text back, with speakers told apart and word-level subtitles — on your own CPU, with the network cable out. Eight export formats, and re-exporting an hour-long recording never costs a second run.",
+    priceDisplay: "₹299",
+    cartId:       "transcriber",
+    image:        "assets/covers/transcriber-3d.webp",
+    url:          "transcriber.html",
+    cta:          "View details & buy"
+  },
+  {
+    id:           "any2md",
+    kind:         "paid",
+    group:        "tools",
+    badge:        "Windows app · 100% offline",
+    title:        "Any2MD — Markdown Converter",
+    blurb:        "Point it at a folder and get the whole tree back as clean Markdown in seconds. Twelve families of input, OCR built in, nothing uploaded — and a 571-page prospectus costs an AI 3.7× fewer tokens to read.",
+    priceDisplay: "₹299",
+    cartId:       "any2md",
+    image:        "assets/covers/any2md-3d.webp",
+    url:          "markdown-converter.html",
+    cta:          "View details & buy"
   }
 ];
 /* ============================================================ */
@@ -502,20 +594,40 @@ function wireLeadCapture(opts) {
    same reason the worker uses them: no floating-point rupees.
    ============================================================ */
 const BUNDLES = [
-  /* Only the everything-in-one card is still advertised on the Products page.
-     The two-item combinations it used to sit beside are gone: buyers were
-     being asked to compare four fixed SKUs when what they actually wanted was
-     to pick the two things they came for. That job now belongs to the cart
-     popup below, which prices ANY combination at the same 10%.
+  /* Three ready-made orders. Any OTHER combination is built in the cart popup,
+     which prices it at the same 10% -- these exist because "everything of one
+     kind" is a decision a buyer can make in one second, and building the same
+     basket by hand is seven taps.
 
      The worker still knows the retired ids, so orders already in the database
-     continue to resolve — this list only controls what is offered. */
+     continue to resolve; this list only controls what is offered. */
   {
     id:    "bundle-ultimate",
     name:  "The Complete Research Library",
+    blurb: "The top tier of everything published here, in one order.",
     parts: ["bundle", "ttl", "checklist-ai"],
     price: { INR: 115900, USD: 3799 },
     list:  { INR: 129700, USD: 4297 }
+  },
+  {
+    id:    "bundle-tools",
+    name:  "Every Tool & Skill",
+    blurb: "All five paid tools and both free ones — seven downloads, one payment.",
+    parts: ["sss-bot", "ipo-bot", "transcriber", "any2md", "checklist-ai"],
+    /* Delivered with the bundle but worth ₹0, so they are listed separately:
+       they must be visible (a buyer should know what they are getting) without
+       inflating the struck-through "list" price into a claim we can't stand up. */
+    freeParts: ["html-to-mp4", "fin-model"],
+    price: { INR: 178900, USD: 7099 },
+    list:  { INR: 199500, USD: 7995 }
+  },
+  {
+    id:    "bundle-research",
+    name:  "The Research Starter",
+    blurb: "The reading, without the software: a sector, a discipline and a strategy.",
+    parts: ["book", "checklist", "sss-playbook"],
+    price: { INR: 88900, USD: 2499 },
+    list:  { INR: 99700, USD: 2797 }
   }
 ];
 
@@ -527,7 +639,16 @@ const BUNDLE_PART_NAMES = {
   book:            "The Power Sector Field Guide",
   ttl:             "Triveni Turbine — Full Report Kit",
   checklist:       "The Master Investment Checklist",
-  "checklist-ai":  "The Master Investment Checklist + AI Skill"
+  "checklist-ai":  "The Master Investment Checklist + AI Skill",
+  "sss-playbook":  "The Special Situations Playbook",
+  "sss-bot":       "Special Situations Playbook + Scanner Bot",
+  "ipo-bot":       "Auto IPO Analyser Bot",
+  transcriber:     "Offline Transcriber",
+  any2md:          "Any2MD — Markdown Converter",
+  /* The two free tools. They never appear in a cart -- only as parts of
+     bundle-tools, where the popup tags them "Free". */
+  "html-to-mp4":   "HTML to MP4 Studio",
+  "fin-model":     "Interactive Excel Model Generator"
 };
 
 /* ============================================================
@@ -541,6 +662,11 @@ const BUNDLE_PART_NAMES = {
 
    Prices are in the smallest unit (paise, cents) for the same reason
    the worker uses them: no floating-point rupees.
+
+   `group` sections the popup ("Sector-wide" / "Single company" /
+   "Tools & skills"). It is display-only -- the worker neither sends nor
+   receives it -- and exists because ten ungrouped rows in one column was
+   the thing that made a growing catalog feel like a chore to shop.
 
    The ₹499 "bundle" SKU IS here, directly under the ₹399 "book" it
    upgrades. The two are mutually exclusive (see CART_EXCLUSIVE) so a
@@ -557,6 +683,7 @@ const BUNDLE_PART_NAMES = {
 const CART_ITEMS = [
   {
     id:    "ttl",
+    group: "company",
     name:  "Triveni Turbine — Full Report Kit",
     note:  "172-page dossier, report card, model, answered checklist",
     cover: "assets/covers/ttl-3d.webp",
@@ -564,6 +691,7 @@ const CART_ITEMS = [
   },
   {
     id:    "book",
+    group: "sector",
     name:  "The Power Sector Field Guide",
     note:  "419 pages · all 194 listed companies in India's power chain",
     cover: "assets/covers/field-guide-3d.webp",
@@ -571,6 +699,7 @@ const CART_ITEMS = [
   },
   {
     id:    "bundle",
+    group: "sector",
     name:  "Complete Investor Bundle",
     note:  "The Field Guide, plus the 194-company dataset and 162 filings (~2 GB)",
     cover: "assets/covers/field-guide-3d.webp",
@@ -578,6 +707,7 @@ const CART_ITEMS = [
   },
   {
     id:    "checklist",
+    group: "tools",
     name:  "The Master Investment Checklist",
     note:  "594 questions · 13 parts · 18-sheet tracker",
     cover: "assets/covers/checklist-3d.webp",
@@ -585,10 +715,51 @@ const CART_ITEMS = [
   },
   {
     id:    "checklist-ai",
-    name:  "The Master Investment Checklist + AI Skill",
+    group: "tools",
+    name:  "Master Investment Checklist + AI Skill",
     note:  "The checklist, plus the AI skill that gathers the source material",
     cover: "assets/covers/checklist-3d.webp",
     price: { INR: 39900, USD: 1499 }
+  },
+  {
+    id:    "sss-playbook",
+    group: "tools",
+    name:  "The Special Situations Playbook",
+    note:  "22 chapters · 14 deal types · costs and tax worked in full",
+    cover: "assets/covers/special-situations-3d.webp",
+    price: { INR: 39900, USD: 999 }
+  },
+  {
+    id:    "sss-bot",
+    group: "tools",
+    name:  "Special Situations Playbook + Scanner Bot",
+    note:  "The Playbook, plus the bot that prices both exchanges each morning",
+    cover: "assets/covers/special-situations-3d.webp",
+    price: { INR: 59900, USD: 1499 }
+  },
+  {
+    id:    "ipo-bot",
+    group: "tools",
+    name:  "Auto IPO Analyser Bot",
+    note:  "Every new SEBI, NSE and BSE filing, read and reconciled for you",
+    cover: "assets/covers/ipo-bot-3d.webp",
+    price: { INR: 39900, USD: 999 }
+  },
+  {
+    id:    "transcriber",
+    group: "tools",
+    name:  "Offline Transcriber",
+    note:  "Speech to text on your own CPU · speakers labelled · 8 formats out",
+    cover: "assets/covers/transcriber-3d.webp",
+    price: { INR: 29900, USD: 1999 }
+  },
+  {
+    id:    "any2md",
+    group: "tools",
+    name:  "Any2MD — Markdown Converter",
+    note:  "Any file, any site, any folder → clean Markdown, offline",
+    cover: "assets/covers/any2md-3d.webp",
+    price: { INR: 29900, USD: 1999 }
   }
 ];
 
@@ -596,10 +767,50 @@ const CART_ITEMS = [
    Selecting either clears the other rather than showing an error — the
    buyer is choosing a tier, not making a mistake. The worker rejects the
    combination too, so this is convenience, not the safeguard. */
-const CART_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"]];
+const CART_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
+                        ["sss-playbook", "sss-bot"]];
+
+/* The sections the cart popup draws, in order. Ten ungrouped rows in one
+   column was the thing that made the popup feel like a chore; three short
+   labelled blocks is the same ten products read in a glance. */
+const CART_GROUPS = [
+  { id: "sector",  label: "Sector-wide" },
+  { id: "company", label: "Single company" },
+  { id: "tools",   label: "Tools & skills" }
+];
 
 function cartItem(id) {
   return CART_ITEMS.filter(function (i) { return i.id === id; })[0] || null;
+}
+
+/* Given a list of ids, drop the cheaper half of every mutually exclusive pair
+   it contains — so "every tool" means the AI-skill checklist and the scanner
+   tier, not the base editions they upgrade. Price is the tie-break rather than
+   a hand-kept list of "upgrades", because it stays right on its own the next
+   time a tier is added. */
+function cartTopTier(ids, cur) {
+  var out = ids.slice();
+  CART_EXCLUSIVE.forEach(function (pair) {
+    var a = out.indexOf(pair[0]);
+    var b = out.indexOf(pair[1]);
+    if (a === -1 || b === -1) return;
+    var itemA = cartItem(pair[0]);
+    var itemB = cartItem(pair[1]);
+    out.splice(out.indexOf(
+      itemA.price[cur] <= itemB.price[cur] ? pair[0] : pair[1]
+    ), 1);
+  });
+  return out;
+}
+
+/* The ids in one or more groups, best tier only. Used for the popup's
+   one-tap presets. */
+function cartGroupIds(groups, cur) {
+  return cartTopTier(
+    CART_ITEMS.filter(function (i) { return groups.indexOf(i.group) > -1; })
+              .map(function (i) { return i.id; }),
+    cur
+  );
 }
 
 function currentCurrency() {
@@ -650,15 +861,21 @@ function cartOrder(parts) {
                    .filter(function (id) { return parts.indexOf(id) > -1; });
 }
 
+/* The heading over the email form. Only ever displayed -- the worker is told
+   what was bought by the id, never by this string.
+
+   It names up to three products and then counts the rest. Spelling out all
+   seven ran to three hundred characters in a 29rem modal, which stops being a
+   confirmation and starts being a wall: nobody re-reads their own basket at
+   that length, they just look for the button. */
 function cartOrderName(parts) {
-  if (parts.length === 1) {
-    var only = cartItem(parts[0]);
-    return only ? only.name : parts[0];
-  }
-  return parts.length + " products — " +
-    cartOrder(parts).map(function (id) {
-      return BUNDLE_PART_NAMES[id] || id;
-    }).join(" + ");
+  var names = cartOrder(parts).map(function (id) {
+    return BUNDLE_PART_NAMES[id] || id;
+  });
+  if (names.length === 1) return names[0];
+  if (names.length <= 3) return names.length + " products — " + names.join(" + ");
+  return names.length + " products — " + names.slice(0, 3).join(" + ") +
+         " and " + (names.length - 3) + " more";
 }
 
 /* ============================================================
@@ -784,22 +1001,35 @@ function initPaidCheckout() {
 
     function isOn(id) { return picked.indexOf(id) > -1; }
 
-    function toggle(id) {
+    /* The selection change without the repaint, so a preset that adds five
+       products redraws the popup once instead of five times. */
+    function toggleQuiet(id) {
       if (isOn(id)) {
-        // Never let them empty the cart — there would be nothing to continue
+        // Never let them empty the cart -- there would be nothing to continue
         // to, and an empty state here is a dead end, not a choice.
         if (picked.length > 1) picked.splice(picked.indexOf(id), 1);
-      } else {
-        CART_EXCLUSIVE.forEach(function (pair) {
-          if (pair.indexOf(id) === -1) return;
-          pair.forEach(function (other) {
-            if (other !== id && isOn(other)) picked.splice(picked.indexOf(other), 1);
-          });
-        });
-        picked.push(id);
+        return;
       }
-      paint();
+      CART_EXCLUSIVE.forEach(function (pair) {
+        if (pair.indexOf(id) === -1) return;
+        pair.forEach(function (other) {
+          if (other !== id && isOn(other)) picked.splice(picked.indexOf(other), 1);
+        });
+      });
+      picked.push(id);
     }
+
+    function toggle(id) { toggleQuiet(id); paint(); }
+
+    /* Shortcuts for the two decisions people actually arrive with: "all the
+       software" and "all the reading". Both are computed from CART_ITEMS at
+       click time rather than hard-coded, so a new SKU joins them for free. */
+    var PRESETS = [
+      { id: "tools",    label: "Add every tool",
+        ids: function (cur) { return cartGroupIds(["tools"], cur); } },
+      { id: "research", label: "Add all research",
+        ids: function (cur) { return cartGroupIds(["sector", "company"], cur); } }
+    ];
 
     function itemHtml(item, cur) {
       var on = isOn(item.id);
@@ -810,12 +1040,40 @@ function initPaidCheckout() {
         '<span class="co-item-text">' +
           '<span class="co-item-name">' + escape(item.name) + '</span>' +
           '<span class="co-item-note">' + escape(item.note) + '</span>' +
-        '</span>' +
-        '<span class="co-item-buy">' +
           '<span class="co-item-price">' + formatMoney(cur, item.price[cur]) + '</span>' +
-          '<span class="co-item-add">' + (on ? "Added ✓" : "Add") + '</span>' +
         '</span>' +
+        '<span class="co-item-add" aria-hidden="true">' + (on ? "✓" : "+") + '</span>' +
       '</button>';
+    }
+
+    /* One labelled block of tiles. Skipped entirely when a group is empty, so
+       adding a group to CART_GROUPS that nothing uses yet costs nothing. */
+    function groupHtml(group, cur) {
+      var items = CART_ITEMS.filter(function (i) { return i.group === group.id; });
+      if (!items.length) return "";
+      return '<div class="co-group">' +
+          '<p class="co-group-head">' + escape(group.label) + '</p>' +
+          '<div class="co-group-grid">' +
+            items.map(function (i) { return itemHtml(i, cur); }).join("") +
+          '</div>' +
+        '</div>';
+    }
+
+    /* Presets ADD rather than replace, which is why they are labelled "Add".
+       Replacing would silently throw away the product the buyer clicked to get
+       here, which is the one thing they have definitely decided on. */
+    function presetsHtml(cur) {
+      return '<div class="co-presets">' +
+          PRESETS.map(function (preset) {
+            var ids = preset.ids(cur);
+            var missing = ids.filter(function (id) { return !isOn(id); }).length;
+            return '<button type="button" class="pill co-preset" data-preset="' +
+              escape(preset.id) + '"' + (missing ? "" : " disabled") + '>' +
+              escape(preset.label) +
+              (missing ? ' <b>+' + missing + '</b>' : ' ✓') +
+            '</button>';
+          }).join("") +
+        '</div>';
     }
 
     function footHtml(cur) {
@@ -848,23 +1106,44 @@ function initPaidCheckout() {
         return;
       }
       var cur = currentCurrency();
+      /* Wide only while the builder is up. The email form that follows is four
+         short fields and looks lost in a 52rem box. */
+      card.classList.add("co-card--wide");
       card.innerHTML =
         '<button type="button" class="co-close" aria-label="Close">&times;</button>' +
-        '<p class="micro-label micro-label--accent">Your order</p>' +
-        '<h3 class="co-title">Add a second and 10% comes off</h3>' +
-        '<p class="co-fine" style="margin: -0.6rem 0 1.1rem;">One payment, one receipt, ' +
-          'and every file linked separately — nothing is zipped into a single archive ' +
-          'you then have to unpack.</p>' +
-        '<div class="co-items">' +
-          CART_ITEMS.map(function (i) { return itemHtml(i, cur); }).join("") +
+        '<div class="co-head">' +
+          '<p class="micro-label micro-label--accent">Your order</p>' +
+          '<h3 class="co-title">Add a second and 10% comes off' +
+            '<span class="co-count">' + picked.length + ' selected</span></h3>' +
+          '<p class="co-fine">One payment, one receipt, and every file linked ' +
+            'separately — nothing is zipped into a single archive you then have ' +
+            'to unpack.</p>' +
+          presetsHtml(cur) +
         '</div>' +
-        footHtml(cur) +
-        '<button type="button" class="btn btn--solid co-go">Continue ' +
-          '<span class="arrow">→</span></button>';
+        '<div class="co-items">' +
+          CART_GROUPS.map(function (g) { return groupHtml(g, cur); }).join("") +
+        '</div>' +
+        '<div class="co-foot">' +
+          footHtml(cur) +
+          '<button type="button" class="btn btn--solid co-go">Continue ' +
+            '<span class="arrow">→</span></button>' +
+        '</div>';
 
       wireClose(card);
       card.querySelectorAll(".co-item").forEach(function (el) {
         el.addEventListener("click", function () { toggle(el.getAttribute("data-item")); });
+      });
+      card.querySelectorAll(".co-preset").forEach(function (el) {
+        el.addEventListener("click", function () {
+          var preset = PRESETS.filter(function (x) {
+            return x.id === el.getAttribute("data-preset");
+          })[0];
+          if (!preset) return;
+          preset.ids(currentCurrency()).forEach(function (id) {
+            if (!isOn(id)) toggleQuiet(id);
+          });
+          paint();
+        });
       });
       card.querySelector(".co-go").addEventListener("click", function () {
         var parts = cartOrder(picked);
@@ -884,6 +1163,7 @@ function initPaidCheckout() {
   }
 
   function renderForm(card, product, name) {
+    card.classList.remove("co-card--wide");
     card.innerHTML =
       '<button type="button" class="co-close" aria-label="Close">&times;</button>' +
       '<p class="micro-label micro-label--accent">You\'re buying</p>' +
@@ -908,6 +1188,12 @@ function initPaidCheckout() {
      array — every file gets its own visible button, because a bundle buyer
      who is shown one link will assume that is all they bought. */
   function succeed(card, out, email) {
+    /* Read by initBundleOffer(): someone who has just paid should not be sold
+       a bundle on their next visit. Wrapped because a locked-down browser
+       throws on localStorage, and a storage failure must never come between a
+       buyer and the download links below. */
+    try { localStorage.setItem("shopLastPurchase", String(Date.now())); } catch (e) {}
+
     var links = (out && out.downloads && out.downloads.length)
       ? out.downloads
       : [{ name: "your file", url: out.url }];
@@ -1263,8 +1549,260 @@ function wireDeckCarousel(wrap) {
   window.addEventListener("load", home);
 }
 
+
+/* ============================================================
+   BUNDLE OFFER — the two ready-made orders, offered once per
+   session on whatever page the visitor happens to be reading.
+
+   Why it exists: the 10% multi-buy discount only ever appeared
+   AFTER someone had clicked Buy on a single product, so anyone
+   who was still browsing never learned it was there. This says
+   it once, unprompted, and then gets out of the way.
+
+   Why it is a corner panel and not a full-screen interstitial:
+   Google demotes mobile pages that cover the content with one,
+   and a reader who is mid-paragraph on a blog post has not asked
+   to be interrupted. It slides up beside the content instead.
+
+   It never fires:
+     - twice in a session (sessionStorage),
+     - within 90 days of a purchase (localStorage, set in
+       succeed() when a payment actually lands),
+     - on the pages where an offer would be tactless — the
+       policies page, the contact page, and the library someone
+       reaches BECAUSE a download went missing,
+     - while the checkout popup is open, because a second offer
+       over the top of a live order is how carts get abandoned.
+   ============================================================ */
+function initBundleOffer() {
+  var DELAY_MS = 60000;                     // one minute of actual reading
+  var QUIET_AFTER_BUY_MS = 90 * 24 * 60 * 60 * 1000;
+  var SESSION_KEY = "bundleOfferSeen";
+  var BOUGHT_KEY = "shopLastPurchase";
+  /* Which of the BUNDLES to offer here. The Complete Research Library is
+     deliberately absent: it is the most expensive thing on the site and a
+     ₹1,159 ask sixty seconds into a first visit is not an offer, it is a
+     wall. These two are "all of one kind", which is a decision someone can
+     make without a spreadsheet. */
+  var OFFERED = ["bundle-tools", "bundle-research"];
+  var SKIP_PAGES = ["policies", "contact", "library", "my-library", "cv"];
+
+  function stored(store, key) {
+    // Private mode and locked-down browsers throw on access rather than
+    // returning null, and a promo panel must never break the page it is on.
+    try { return store.getItem(key); } catch (e) { return null; }
+  }
+  function remember(store, key, value) {
+    try { store.setItem(key, value); } catch (e) { /* nothing to do */ }
+  }
+
+  function suppressed() {
+    var page = location.pathname.split("/").pop().replace(/\.html$/, "");
+    if (SKIP_PAGES.indexOf(page) > -1) return true;
+    if (stored(sessionStorage, SESSION_KEY)) return true;
+    var bought = parseInt(stored(localStorage, BOUGHT_KEY) || "0", 10);
+    if (bought && Date.now() - bought < QUIET_AFTER_BUY_MS) return true;
+    return false;
+  }
+
+  var bundles = BUNDLES.filter(function (b) { return OFFERED.indexOf(b.id) > -1; });
+  if (!bundles.length || suppressed()) return;
+
+  var panel = null;
+
+  function esc(v) {
+    return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function cardHtml(b, cur) {
+    return '<div class="bo-card">' +
+        '<div class="bo-card-head">' +
+          '<h4>' + esc(b.name) + '</h4>' +
+          '<span class="bo-save">Save ' +
+            formatMoney(cur, b.list[cur] - b.price[cur]) + '</span>' +
+        '</div>' +
+        (b.blurb ? '<p class="bo-blurb">' + esc(b.blurb) + '</p>' : "") +
+        '<ul class="bundle-parts">' +
+          b.parts.map(function (p) {
+            return '<li>' + esc(BUNDLE_PART_NAMES[p] || p) + '</li>';
+          }).join("") +
+          (b.freeParts || []).map(function (p) {
+            return '<li class="is-free">' + esc(BUNDLE_PART_NAMES[p] || p) +
+                   ' <span class="free-tag">Free</span></li>';
+          }).join("") +
+        '</ul>' +
+        '<div class="bo-card-foot">' +
+          '<span class="price-tag">' +
+            '<span class="strike">' + formatMoney(cur, b.list[cur]) + '</span>' +
+            formatMoney(cur, b.price[cur]) +
+          '</span>' +
+          '<button type="button" class="btn btn--solid" data-buy="' + esc(b.id) + '" ' +
+            'data-buy-name="' + esc(b.name) + '">Get it <span class="arrow">→</span></button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function paint() {
+    if (!panel) return;
+    var cur = currentCurrency();
+    panel.innerHTML =
+      '<button type="button" class="bo-close" aria-label="Close this offer">&times;</button>' +
+      '<p class="micro-label micro-label--accent">Two ways to save 10%</p>' +
+      '<h3 class="bo-title">Take a whole shelf at once</h3>' +
+      '<div class="bo-grid">' +
+        bundles.map(function (b) { return cardHtml(b, cur); }).join("") +
+      '</div>' +
+      '<p class="bo-fine">Or build any other combination at checkout \u2014 same 10% ' +
+        'on any two products.</p>';
+    panel.querySelector(".bo-close").addEventListener("click", close);
+  }
+
+  function close() {
+    if (!panel) return;
+    panel.classList.remove("is-open");
+    document.removeEventListener("shop:currency", paint);
+    document.removeEventListener("keydown", onKey);
+    // Left in the DOM for the length of the slide-out, then removed so it can
+    // never be tabbed into by someone who has already dismissed it.
+    var dying = panel;
+    panel = null;
+    setTimeout(function () { if (dying.parentNode) dying.remove(); }, 300);
+  }
+
+  function onKey(e) { if (e.key === "Escape") close(); }
+
+  function open() {
+    // Re-checked at fire time, not just at setup: the visitor may have opened
+    // the checkout, or bought something, during the minute we were waiting.
+    if (suppressed() || document.querySelector(".co-overlay.is-open")) return;
+    /* Both this and the cookie banner are anchored to the bottom of the
+       screen, so on a phone they would sit on top of one another. The banner
+       is a decision we are asking for; this is one we are volunteering, so it
+       waits. Not rescheduled -- if they never answer the banner, they never
+       wanted the offer either. */
+    if (document.querySelector(".cookie-banner.is-open")) return;
+
+    panel = document.createElement("aside");
+    panel.className = "bo";
+    panel.setAttribute("role", "region");
+    panel.setAttribute("aria-label", "Bundle offers");
+    document.body.appendChild(panel);
+    paint();
+    // A beat between insert and class, so the slide-up actually animates
+    // rather than the panel simply existing in its final position.
+    // setTimeout rather than requestAnimationFrame on purpose: rAF does not
+    // run in a backgrounded tab, and a panel stuck at opacity 0 with the
+    // timer already spent is a panel the visitor never sees at all.
+    setTimeout(function () { if (panel) panel.classList.add("is-open"); }, 20);
+
+    remember(sessionStorage, SESSION_KEY, "1");
+    document.addEventListener("shop:currency", paint);
+    document.addEventListener("keydown", onKey);
+    // Buying from here hands off to the delegated [data-buy] handler in
+    // initPaidCheckout; this panel's only remaining job is to get out of the
+    // way of the checkout popup it just opened.
+    panel.addEventListener("click", function (e) {
+      if (e.target.closest("[data-buy]")) close();
+    });
+  }
+
+  setTimeout(open, DELAY_MS);
+}
+
+
+/* ============================================================
+   FREE DOWNLOAD MOUNTS — a declarative version of the hand-built
+   form on pitch-deck.html.
+
+   Any element carrying data-lead-mount="<product-id>" gets an
+   email field, a button, and the whole success/error dance, wired
+   through the same wireLeadCapture() every other capture on the
+   site uses. Optional attributes:
+
+     data-lead-label   button text        (default "Get it free")
+     data-lead-file    what arrives       (default "your download")
+
+   It exists because the free tools would otherwise each need a
+   copy of pitch-deck.html's hundred-line page-local script. Two
+   copies is a coincidence; six is a bug waiting to be fixed in
+   five places.
+   ============================================================ */
+function initLeadMounts() {
+  var mounts = document.querySelectorAll("[data-lead-mount]");
+  if (!mounts.length) return;
+
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+             .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  Array.prototype.forEach.call(mounts, function (mount, i) {
+    var product = mount.getAttribute("data-lead-mount");
+    var label = mount.getAttribute("data-lead-label") || "Get it free";
+    var file = mount.getAttribute("data-lead-file") || "your download";
+    var uid = "lead" + i;
+
+    mount.innerHTML =
+      '<form class="notify-form" novalidate style="justify-content: center;">' +
+        '<input type="email" class="notify-input" id="' + uid + 'Email" ' +
+          'placeholder="you@email.com" required aria-label="Email address">' +
+        '<button type="submit" class="btn btn--gold">' + esc(label) +
+          ' <span class="arrow">→</span></button>' +
+      '</form>' +
+      '<p class="notify-note">We email the link as well, so you can\'t lose it. No spam.</p>' +
+      '<p class="notify-note" role="status" aria-live="polite"></p>' +
+      '<div hidden></div>';
+
+    var form = mount.querySelector("form");
+    var emailInput = mount.querySelector("input");
+    var btn = mount.querySelector("button");
+    var notes = mount.querySelectorAll(".notify-note");
+    var privacy = notes[0];
+    var status = notes[1];
+    var success = mount.querySelector("div[hidden]");
+
+    wireLeadCapture({
+      form: form,
+      emailInput: emailInput,
+      submitBtn: btn,
+      statusEl: status,
+      product: product,
+      comingSoonMessage: "Coming very soon — check back shortly.",
+      onSuccess: function (d, email) {
+        if (!d.url) {
+          // Defensive: the worker's contract always returns a url for a
+          // product with a FILES row. If that ever regresses, fail visibly
+          // rather than "succeeding" with nothing to download.
+          emailInput.disabled = false;
+          btn.disabled = false;
+          status.textContent = (d && d.error) ||
+            "Something went wrong — please try again in a moment.";
+          return;
+        }
+        // A visible link, never an automatic redirect on its own: if the
+        // download is blocked or the tab is slow, there is still something
+        // to click. Same rule as the paid checkout's success step.
+        form.hidden = true;
+        privacy.hidden = true;
+        status.textContent = "";
+        success.hidden = false;
+        success.innerHTML =
+          '<a class="btn btn--solid" href="' + esc(d.url) + '">Download ' +
+            esc(file) + ' <span class="arrow">→</span></a>' +
+          '<p class="notify-note">Sent to <b>' + esc(email) + '</b> too — ' +
+            'and you can re-download any time from ' +
+            '<a href="/my-library">your library</a>.</p>';
+        try { localStorage.setItem("freeTool:" + product, "1"); } catch (e) {}
+      }
+    });
+  });
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   initPaidCheckout();
+  initLeadMounts();
+  initBundleOffer();
   Array.prototype.forEach.call(
     document.querySelectorAll(".deck-carousel-wrap"),
     wireDeckCarousel
@@ -1842,16 +2380,56 @@ document.addEventListener("DOMContentLoaded", function () {
     var filterBar = document.querySelector(".shop-filters");
 
     var kindFilter = "all";
-    var scopeFilter = "all";
+    var groupFilter = "all";
+
+    /* The three things this shop sells. Order is the order they appear in on
+       the "All" view, and it is a funnel: a sector, then a company inside it,
+       then the tools for doing the same work yourself. */
+    var GROUPS = [
+      { id: "sector",  label: "Sector-wide",
+        note: "One industry, mapped end to end from primary filings." },
+      { id: "company", label: "Single company",
+        note: "One business, taken apart over months." },
+      { id: "tools",   label: "Tools & skills",
+        note: "The frameworks and software that do the work — two of them free." }
+    ];
+
+    function productById(id) {
+      return PRODUCTS.filter(function (p) { return p.id === id; })[0] || null;
+    }
+
+    /* The price INSIDE the .price-tag span, so a currency switch can rewrite
+       just this much without rebuilding the card (and without re-firing the
+       "shop:rendered" event that would bounce straight back here).
+
+       Paid cards read their figure from CART_ITEMS rather than from a
+       [data-price] node. The [data-price] route only works for ids the LEGACY
+       payment worker's /pricing route happens to know, which is two of them --
+       so before this change a US visitor saw $ on the Field Guide and ₹ on
+       everything else. CART_ITEMS already holds both currencies for every paid
+       SKU, and it is the table the parity test pins to the shop worker. */
+    function priceInner(p) {
+      var item = p.cartId ? cartItem(p.cartId) : null;
+      if (!item) return p.priceDisplay;
+      var cur = currentCurrency();
+      // The struck-through "was" figure is a rupee price. Showing ₹799 beside
+      // $9.99 would be nonsense, so it only appears in INR.
+      return ((p.priceWas && cur === "INR")
+                ? '<span class="strike">' + p.priceWas + '</span>' : "") +
+             (p.priceFrom ? '<span class="price-from">From </span>' : "") +
+             formatMoney(cur, item.price[cur]);
+    }
 
     function priceMarkup(p) {
-      if (p.priceKey) {
-        return '<span class="price-tag">' +
-          (p.priceWas ? '<span class="strike" data-price-was>' + p.priceWas + '</span>' : "") +
-          '<span data-price="' + p.priceKey + '">' + p.priceDisplay + '</span>' +
-          '</span>';
-      }
-      return '<span class="price-tag">' + p.priceDisplay + '</span>';
+      return '<span class="price-tag" data-card-price="' + p.id + '">' +
+             priceInner(p) + '</span>';
+    }
+
+    function repaintPrices() {
+      grid.querySelectorAll("[data-card-price]").forEach(function (el) {
+        var p = productById(el.getAttribute("data-card-price"));
+        if (p) el.innerHTML = priceInner(p);
+      });
     }
 
     function wireNotifyForm(card, p) {
@@ -1936,7 +2514,19 @@ document.addEventListener("DOMContentLoaded", function () {
           '<div class="shop-card-body">' +
             '<span class="badge">Save ' + formatMoney(cur, b.list[cur] - b.price[cur]) + '</span>' +
             '<h3>' + b.name + '</h3>' +
-            '<p>' + b.parts.map(function (p) { return BUNDLE_PART_NAMES[p] || p; }).join(" · ") + '</p>' +
+            (b.blurb ? '<p>' + b.blurb + '</p>' : "") +
+            '<ul class="bundle-parts">' +
+              b.parts.map(function (p) {
+                return '<li>' + (BUNDLE_PART_NAMES[p] || p) + '</li>';
+              }).join("") +
+              // Free components are listed, not hidden: a buyer who does not
+              // know the two free tools are in the box values the bundle at
+              // five things rather than seven.
+              (b.freeParts || []).map(function (p) {
+                return '<li class="is-free">' + (BUNDLE_PART_NAMES[p] || p) +
+                       ' <span class="free-tag">Free</span></li>';
+              }).join("") +
+            '</ul>' +
             '<div class="shop-card-foot">' +
               '<span class="price-tag">' +
                 '<span class="strike">' + formatMoney(cur, b.list[cur]) + '</span>' +
@@ -1950,16 +2540,47 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     }
 
+    /* One category, as a labelled block. Returns null when the price chips
+       have emptied it, so an "All" view never shows a heading over nothing. */
+    function groupSection(g, withHeading) {
+      var visible = PRODUCTS.filter(function (p) {
+        return p.group === g.id &&
+               (kindFilter === "all" || p.kind === kindFilter);
+      });
+      if (!visible.length) return null;
+
+      var section = document.createElement("section");
+      section.className = "shop-group";
+      if (withHeading) {
+        section.innerHTML =
+          '<div class="shop-group-head">' +
+            '<h3>' + g.label + '</h3>' +
+            '<p>' + g.note + '</p>' +
+          '</div>';
+      }
+      var inner = document.createElement("div");
+      inner.className = "shop-grid";
+      visible.forEach(function (p) { inner.appendChild(productCard(p)); });
+      section.appendChild(inner);
+      return section;
+    }
+
     function render() {
       grid.innerHTML = "";
-      var visible = PRODUCTS.filter(function (p) {
-        return (kindFilter === "all" || p.kind === kindFilter) &&
-               (scopeFilter === "all" || p.scope === scopeFilter);
+      /* On "All" every category is drawn, each under its own heading. Pure
+         tabs would have hidden two thirds of the shop behind a click on the
+         one page whose whole job is selling; the headings do the organising
+         the user asked for without costing anyone a product they never saw. */
+      var wanted = groupFilter === "all"
+        ? GROUPS
+        : GROUPS.filter(function (g) { return g.id === groupFilter; });
+      var drawn = 0;
+      wanted.forEach(function (g) {
+        var section = groupSection(g, groupFilter === "all");
+        if (section) { grid.appendChild(section); drawn++; }
       });
-      if (!visible.length) {
+      if (!drawn) {
         grid.innerHTML = '<p class="text-muted">No products match those filters.</p>';
-      } else {
-        visible.forEach(function (p) { grid.appendChild(productCard(p)); });
       }
       // Tell the PRICING module (earlier in this file) that fresh
       // [data-price] nodes just landed in the DOM so it can repaint them
@@ -1970,7 +2591,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (filterBar) {
       filterBar.addEventListener("click", function (e) {
-        var b = e.target.closest("button[data-filter-kind], button[data-filter-scope]");
+        var b = e.target.closest("button[data-filter-kind], button[data-filter-group]");
         if (!b) return;
         if (b.hasAttribute("data-filter-kind")) {
           kindFilter = b.getAttribute("data-filter-kind");
@@ -1978,8 +2599,8 @@ document.addEventListener("DOMContentLoaded", function () {
             x.classList.toggle("is-on", x === b);
           });
         } else {
-          scopeFilter = b.getAttribute("data-filter-scope");
-          filterBar.querySelectorAll("[data-filter-scope]").forEach(function (x) {
+          groupFilter = b.getAttribute("data-filter-group");
+          filterBar.querySelectorAll("[data-filter-group]").forEach(function (x) {
             x.classList.toggle("is-on", x === b);
           });
         }
@@ -1989,9 +2610,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     render();
     renderBundles();
-    // The currency toggle repaints [data-price] nodes, but bundle prices are
-    // local constants rather than worker-priced [data-price] elements, so
-    // they need their own repaint on the same signal.
+    // Both the catalog prices and the bundle prices are local constants rather
+    // than worker-priced [data-price] nodes, so they need their own repaint on
+    // this signal. repaintPrices() rewrites spans in place instead of calling
+    // render(): a full re-render would dispatch "shop:rendered", which the
+    // PRICING module answers with paint(), which dispatches "shop:currency"
+    // again -- an infinite loop.
+    document.addEventListener("shop:currency", repaintPrices);
     document.addEventListener("shop:currency", renderBundles);
   });
 
@@ -2243,8 +2868,8 @@ document.addEventListener("DOMContentLoaded", function () {
       keywords: "youtube video videos shorts channel watch explainer breakdown",
       snippet: "Every video from the channel — long-form breakdowns and Shorts." },
     { title: "Products", type: "page", url: "products.html",
-      keywords: "products research products",
-      snippet: "Research products for serious investors — starting with the Field Guide." },
+      keywords: "products research products tools skills software bots ai sector company frameworks",
+      snippet: "Everything for sale here, in three kinds: a sector, single companies, and the tools that do the work." },
     { title: "Professional record", type: "page", url: "experience.html",
       keywords: "experience articleship k c mehta bengaluru tally automation gst audit donor grant non-profit stock audit compliance cv resume",
       snippet: "The full three-year articleship: six client businesses, a donor-side grant audit, and the automation of a branch's routine work." },
@@ -2328,9 +2953,29 @@ document.addEventListener("DOMContentLoaded", function () {
       keywords: "bundle 499 dataset filings excel",
       snippet: "The Field Guide plus the 194-company dataset and 162 filings — ₹499." },
 
+    // ---- Tools & skills ----
+    { title: "Special Situations — Playbook & Scanner", type: "product", url: "special-situations.html#offers",
+      keywords: "special situations playbook scanner bot buyback tender open offer delisting rights issue demerger merger arbitrage corporate action telegram 399 599",
+      snippet: "22 chapters on 14 kinds of deal, priced after costs and tax — with an optional bot that scans both exchanges daily. From ₹399." },
+    { title: "Auto IPO Analyser Bot", type: "product", url: "ipo-bot.html#offers",
+      keywords: "ipo analyser bot drhp rhp sebi nse bse prospectus offer document research note scorecard valuation telegram 399",
+      snippet: "Every new SEBI, NSE and BSE filing found each morning and turned into a full research note — ₹399." },
+    { title: "Offline Transcriber", type: "product", url: "transcriber.html#offers",
+      keywords: "transcriber transcription speech to text subtitles srt vtt karaoke diarisation speakers offline private interview meeting audio video 299",
+      snippet: "Speech to text on your own CPU, speakers told apart, eight formats out — nothing uploaded. ₹299." },
+    { title: "Any2MD — Markdown Converter", type: "product", url: "markdown-converter.html#offers",
+      keywords: "any2md markdown converter pdf docx xlsx pptx ocr web scrape tokens ai offline batch folder 299",
+      snippet: "Any file, any site, any folder to clean Markdown — offline, and 3.7× fewer AI tokens. ₹299." },
+    { title: "HTML to MP4 Studio", type: "product", url: "html-to-mp4.html#get",
+      keywords: "html to mp4 studio animation render video ffmpeg chrome headless frame capture screen recording free",
+      snippet: "Render an HTML animation to a frame-perfect MP4 — no dropped frames, no watermark. Free." },
+    { title: "Interactive Excel Financial Model Generator", type: "product", url: "fin-model.html#get",
+      keywords: "financial model generator excel xlsx xlsm dcf valuation scenario dashboard macro ai skill claude opencode free",
+      snippet: "A prompt in, an eight-sheet Excel valuation out — every cell a live formula. Free." },
+
     { title: "Bundle & save", type: "product", url: "products.html#bundles",
-      keywords: "bundle bundles save discount 10% deal combo multi buy together complete research library deep dive checklist field guide",
-      snippet: "Buy more than one product together and save at least 10% — or take the Complete Research Library." },
+      keywords: "bundle bundles save discount 10% deal combo multi buy together complete research library every tool skill research starter deep dive checklist field guide",
+      snippet: "Buy more than one product together and save at least 10% — or take all the tools, all the reading, or the whole library in one order." },
 
     // ---- Paid posts ----
     { title: "IEX, Power Financiers and Upstream Fuel — Part 7", type: "post", url: "unlock/india-energy-final",

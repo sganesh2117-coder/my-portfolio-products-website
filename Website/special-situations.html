@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Special Situations Playbook &amp; Scanner — buybacks, open offers, delistings | Ganesh S</title>
+  <meta name="description" content="Twenty-two chapters on how fourteen kinds of Indian corporate deal actually pay — costs and tax worked in full — and an optional bot that prices every live situation on both exchanges each morning.">
+  <meta property="og:title" content="The Special Situations Playbook &amp; Scanner">
+  <meta property="og:description" content="A spread is not a profit. Fourteen deal types, priced after brokerage, STT and your tax slab — with the downside read first.">
+  <meta property="og:image" content="assets/covers/special-situations-3d.webp">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://iamgani.com/special-situations">
+  <link rel="canonical" href="https://iamgani.com/special-situations">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/style.css?v=15">
+  <script src="js/main.js?v=15" defer></script>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="nav-brand" href="index.html">Ganesh S<span class="dot">.</span></a>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="about.html">About</a></li>
+          <li><a href="work.html">Work</a></li>
+          <li><a href="blog.html">Blog</a></li>
+          <li><a href="youtube.html">YouTube</a></li>
+          <li><a href="products.html" aria-current="page">Products</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+        <!-- CURRENCY. Hidden until js/main.js confirms this page has prices
+             to convert; the choice is remembered across the whole site. -->
+        <div class="cur-toggle cur-toggle--nav" data-cur-toggle role="group" aria-label="Choose currency" hidden>
+          <button type="button" data-cur="INR" class="is-on">₹</button>
+          <button type="button" data-cur="USD">$</button>
+        </div>
+        <button class="nav-search-btn" aria-label="Search" data-search-open>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 015.916 12.096l4.744 4.744-1.06 1.06-4.744-4.744A7.5 7.5 0 1110.5 3zm0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
+        </button>
+        <button class="nav-toggle" aria-label="Menu" aria-expanded="false">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =============== PAGE HEAD =============== -->
+    <section class="page-head container">
+      <p class="micro-label micro-label--accent">Playbook + scanner bot · 2026 Edition</p>
+      <h1>A spread is <em class="serif-italic">not a profit.</em></h1>
+      <p class="lede">
+        Buybacks, open offers, delistings, rights issues, demergers — fourteen kinds of Indian corporate deal, each with its own arithmetic and its own way of disappointing you. This is the arithmetic, worked in full, plus an optional bot that finds every live one before breakfast.
+      </p>
+      <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a class="btn btn--gold" href="#offers">See both options <span class="arrow">→</span></a>
+        <a class="btn" href="#inside">What it covers</a>
+      </div>
+    </section>
+
+    <!-- =============== CAROUSEL ===============
+         Wired by wireDeckCarousel() in js/main.js, which picks up every
+         .deck-carousel-wrap on the page. It loops in both directions. -->
+    <section class="section--tight container">
+      <div class="deck-carousel-wrap fade-up">
+        <button type="button" class="deck-nav deck-nav--prev" aria-label="Previous slide">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="deck-carousel" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Special Situations Playbook and Scanner — 8 slides">
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="1 of 8">
+            <img src="assets/promo-special-situations/1.webp" alt="Slide 1 — By 8 AM, on your phone — every live special situation on both exchanges. It sweeps announcements, corporate-action calendars and board meetings, and hands you every situation you can act on, priced and sorted by what to do next, delivered over Telegram." width="1280" height="1600" loading="eager">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="2 of 8">
+            <img src="assets/promo-special-situations/2.webp" alt="Slide 2 — It knows the whole map: fourteen kinds of deal — tender buybacks, open-market buybacks, open offers, delistings, rights issues, demergers, mergers, capital reductions, holdco discounts, insolvency equity, special dividends, schemes, amalgamations and reverse mergers — each priced by the method that fits it." width="1280" height="1600" loading="lazy">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="3 of 8">
+            <img src="assets/promo-special-situations/3.webp" alt="Slide 3 — Priced after costs and tax. A headline spread of +12.4% against today's close becomes +7.1% once brokerage, STT and your tax slab come out; a tender clears only about 30% of what you offer, and the downside if it is not tendered in full is −3.2%. Where no honest number exists, it says so instead of inventing one." width="1280" height="1600" loading="lazy">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="4 of 8">
+            <img src="assets/promo-special-situations/4.webp" alt="Slide 4 — What comes back: a designed PDF plus Markdown, every number sourced. The mechanics of the deal and who pays, the return spine of spread, costs, tax and timeline, the gates it must still clear with dates, and the downside if the deal breaks — read first, not last. No buy or sell language." width="1280" height="1600" loading="lazy">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="5 of 8">
+            <img src="assets/promo-special-situations/5.webp" alt="Slide 5 — No subscription required. The setup wizard finds the AI tool already on your PC and writes the config — opencode with free models by default, or Claude Code, OpenAI or Google models if you have them. Nothing leaves your laptop except the board and the reports, to your own phone." width="1280" height="1600" loading="lazy">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="6 of 8">
+            <img src="assets/promo-special-situations/6.webp" alt="Slide 6 — Everything in the box: the daily board, the full situation report as PDF and Markdown, the downside card, the gates-and-dates list, a setup guide written for someone who has never opened a terminal, and a self-test that proves the install works before day one." width="1280" height="1600" loading="lazy">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="7 of 8">
+            <img src="assets/promo-special-situations/7.webp" alt="Slide 7 — The scanner finds them; the Playbook teaches them. Twenty-two chapters on how each deal type actually pays, two worksheets you fill in per deal for cost-and-tax and sizing, and a repeatable verdict engine that takes you from scanner output to act, pass or wait." width="1280" height="1600" loading="lazy">
+          </div>
+          <div class="deck-slide" role="group" aria-roledescription="slide" aria-label="8 of 8">
+            <img src="assets/promo-special-situations/8.webp" alt="Slide 8 — The full curriculum: twenty-two chapters from what deals paid, the return spine, downside, costs and tax, timelines, sizing and monitoring, through every deal type in turn, to the verdict engine, the analyst protocol and the scanner specification. Take the Playbook on its own, or the Playbook with the scanner bot." width="1280" height="1600" loading="lazy">
+          </div>
+        </div>
+        <button type="button" class="deck-nav deck-nav--next" aria-label="Next slide">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <div class="deck-dots" role="tablist" aria-label="Choose a slide">
+          <button type="button" class="deck-dot is-on" role="tab" aria-selected="true" aria-label="Go to slide 1"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 2"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 3"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 4"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 5"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 6"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 7"></button>
+          <button type="button" class="deck-dot" role="tab" aria-selected="false" aria-label="Go to slide 8"></button>
+        </div>
+      </div>
+    </section>
+    <!-- =============== THE CORE IDEA =============== -->
+    <section class="section--tight container">
+      <div class="fade-up" style="max-width: 42rem;">
+        <p class="serif-italic" style="font-size: 1.3rem; display: block;">The thing tip sheets never show you —</p>
+        <h2 style="margin-top: 0.6rem;">It reads the downside first.</h2>
+        <p class="text-muted" style="margin-top: 1rem;">A special situation is one of the few places in the market where the payoff can be worked out in advance rather than guessed at. That is exactly why it attracts people quoting the headline spread and stopping there.</p>
+        <p class="text-muted" style="margin-top: 1rem;">The headline spread is the ceiling price against today's close. It is not what you keep. Brokerage and STT come out, your tax slab comes out, and in a tender only a fraction of what you offer is accepted at all — the rest stays in your hands at whatever the stock does next. Every one of those is arithmetic, and every one of them is in here.</p>
+        <p class="text-muted" style="margin-top: 1rem;">Where a number cannot be known honestly — an open-market buyback with no floor, a delisting whose price is not yet discovered — both the Playbook and the scanner say so and flag it, rather than producing a figure that looks like research.</p>
+      </div>
+    </section>
+    <!-- =============== THE NUMBERS =============== -->
+    <section class="section--tight container">
+      <div class="fade-up">
+        <dl class="feature-facts feature-facts--strip">
+          <div><dt>22 chapters</dt><dd>Every deal type worked, plus the verdict engine and analyst protocol</dd></div>
+          <div><dt>14 deal types</dt><dd>Tenders, open offers, delistings, rights, demergers, mergers and more</dd></div>
+          <div><dt>2 exchanges</dt><dd>The NSE and the BSE, swept daily by the scanner tier</dd></div>
+          <div><dt>2 worksheets</dt><dd>Cost-and-tax and position sizing, filled in per deal</dd></div>
+        </dl>
+      </div>
+    </section>
+    <!-- =============== WHAT IT DOES =============== -->
+    <section class="section container" id="inside">
+      <div class="section-head fade-up">
+        <h2>What the Playbook covers</h2>
+        <p class="micro-label">22 chapters · 2 worksheets</p>
+      </div>
+      <div class="grid-3 fade-up">
+        <div class="card">
+          <h3>The foundations</h3>
+          <p>What these deals have actually paid, the return spine every one of them shares, how to read the downside, and how costs and tax change the answer. Timelines, sizing, sources, monitoring and the red flags that end an analysis early.</p>
+        </div>
+        <div class="card">
+          <h3>Every deal type, worked</h3>
+          <p>Tender and open-market buybacks, open offers, delistings, rights issues, demergers, mergers, capital reductions, insolvency equity, holdco discounts and corporate signals — each with the pricing method that actually fits it.</p>
+        </div>
+        <div class="card">
+          <h3>The verdict engine</h3>
+          <p>A repeatable protocol that takes you from a situation on the board to act, pass or wait — plus the analyst protocol for working one up from scratch and the full scanner specification.</p>
+        </div>
+      </div>
+    </section>
+    <!-- =============== WHAT YOU GET =============== -->
+    <section class="section container">
+      <div class="section-head fade-up">
+        <h2>What the scanner tier adds</h2>
+        <p class="micro-label">₹599 tier only</p>
+      </div>
+      <div class="fade-up" style="max-width: 46rem;">
+        <ul class="check-list">
+          <li><b>A daily board</b> — every live special situation on both exchanges, priced, delivered to Telegram at a time you set</li>
+          <li><b>Tick and analyse</b> — choose the ones you want on your phone; each full report comes back in the same chat</li>
+          <li><b>Reports as PDF and Markdown</b>, with the downside card and the gates-and-dates list</li>
+          <li><b>Runs on free AI</b> — opencode with free models by default, so the daily scan costs nothing; Claude, OpenAI and Google models also supported</li>
+          <li><b>A guided installer</b> and a setup guide written for someone who has never opened a terminal</li>
+          <li><b>A self-test</b> that proves the install works before you rely on it</li>
+          <li>Windows 10 or 11 · about 30 minutes to set up, once</li>
+        </ul>
+      </div>
+    </section>
+    <!-- =============== PRICING ===============
+         The buttons carry data-buy, which the delegated handler in
+         js/main.js turns into the order builder — so every product page
+         offers the same 10%-off cart without any page-local script. -->
+    <section class="section container" id="offers">
+      <div class="section-head fade-up">
+        <h2>Two options</h2>
+        <p class="micro-label">Pricing</p>
+      </div>
+      <div class="offer-grid fade-up">
+        <div class="offer">
+          <p class="micro-label micro-label--accent">The knowledge</p>
+          <h3>The Playbook</h3>
+          <div class="offer-price"><span class="offer-cur">₹</span>399<small>One-time · instant download</small></div>
+          <ul class="offer-list">
+            <li><b>22 chapters</b> — every deal type, worked</li>
+            <li><b>14 deal types</b> with the pricing method for each</li>
+            <li><b>Two worksheets</b> — cost-and-tax, and sizing</li>
+            <li><b>The verdict engine</b> — act, pass or wait</li>
+            <li>India-specific throughout, costs and tax in full</li>
+            <li class="is-off">No scanner bot</li>
+          </ul>
+          <button type="button" class="btn btn--solid" data-buy="sss-playbook" data-buy-name="The Special Situations Playbook">
+            Get the Playbook · ₹399 <span class="arrow">→</span>
+          </button>
+        </div>
+        <div class="offer offer--featured">
+          <p class="micro-label micro-label--accent">Best value</p>
+          <h3>Playbook + Scanner</h3>
+          <div class="offer-price"><span class="offer-cur">₹</span>599<small>One-time · instant download</small></div>
+          <ul class="offer-list">
+            <li><b>Everything</b> in the Playbook, plus…</li>
+            <li><b>The scanner bot</b> — both exchanges, swept daily</li>
+            <li>Every live situation priced after costs and tax, to Telegram</li>
+            <li>Full reports on the ones you tick, as PDF and Markdown</li>
+            <li>Runs on free AI — no subscription of any kind</li>
+            <li>Guided installer, non-technical setup guide and a self-test</li>
+          </ul>
+          <button type="button" class="btn btn--gold" data-buy="sss-bot" data-buy-name="Special Situations Playbook + Scanner Bot">
+            Get both · ₹599 <span class="arrow">→</span>
+          </button>
+          <p class="co-fine" style="text-align:center;">
+            Download link shown here and emailed to you — you can't lose it.
+          </p>
+        </div>
+      </div>
+    </section>
+    <!-- =============== CROSS-SELL =============== -->
+    <section class="section--tight container">
+      <div class="notice fade-up" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+        <span>Want the discipline that decides what to look at in the first place? <span class="serif-italic">→</span></span>
+        <a class="btn btn--solid" href="checklist.html">The Master Investment Checklist <span class="arrow">→</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-cta fade-up">
+        <p class="micro-label micro-label--accent" style="margin-bottom: 1rem;">Next move</p>
+        <h2>Let's talk<span style="color: var(--accent);">.</span></h2>
+        <div style="margin-top: 2rem;">
+          <a class="btn btn--solid" data-config="email" href="#">Email me <span class="arrow">→</span></a>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <span>© <span class="js-year"></span> Ganesh S · Educational content, not investment advice.</span>
+        <div class="footer-socials">
+          <a data-config="linkedinUrl" href="#">LinkedIn</a>
+          <a data-config="substackUrl" href="#">Substack</a>
+          <a data-config="twitterUrl" href="#">X</a>
+          <a data-config="youtubeUrl" href="#">YouTube</a>
+          <a data-config="patreonUrl" href="#">Patreon</a>
+        </div>
+        <a href="policies.html">Policies &amp; refunds</a>
+        <a href="/my-library">Lost a download?</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

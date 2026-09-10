@@ -989,7 +989,19 @@ function envWithProducts(overrides) {
       "Master-Investment-Checklist.zip": { body: "CHECKLIST-ZIP-BYTES" },
       "Master-Investment-Checklist-AI.zip": { body: "CHECKLIST-AI-ZIP-BYTES" },
       "IES-Power-Field-Guide.pdf": { body: "FIELD-GUIDE-BYTES" },
+      "SSI-Playbook-India.pdf": { body: "SSI-PLAYBOOK-BYTES" },
+      "SSS-Bot-and-Playbook.zip": { body: "SSS-BOT-ZIP-BYTES" },
+      "IPO-Analyser-Bot.zip": { body: "IPO-BOT-ZIP-BYTES" },
+      "HTML-to-MP4-Studio.zip": { body: "HTML-MP4-ZIP-BYTES" },
+      "Interactive-Fin-Model.zip": { body: "FIN-MODEL-ZIP-BYTES" },
     }),
+    // The three products delivered from Drive rather than R2. Without these
+    // set, EXTERNAL items are simply not deliverable and bundle-tools would
+    // half-deliver -- which is the exact failure the fan-out tests exist to
+    // catch, so they have to be present here to be exercised at all.
+    DOWNLOAD_URL_BUNDLE: "https://drive.example.com/bundle",
+    DOWNLOAD_URL_TRANSCRIBER: "https://drive.example.com/transcriber",
+    DOWNLOAD_URL_ANY2MD: "https://drive.example.com/any2md",
     ...(overrides || {}),
   });
 }
@@ -1007,7 +1019,15 @@ async function buyItem(env, product, email, paymentId) {
   return { created, verified };
 }
 
-for (const [product, amount, label] of [
+for (const [product, amount, label, external] of [
+  ["sss-playbook", 39900, "Special Situations Playbook"],
+  ["sss-bot", 59900, "Special Situations Playbook + Scanner"],
+  ["ipo-bot", 39900, "Auto IPO Analyser Bot"],
+  // `external` marks a product delivered from Drive rather than R2: /download
+  // answers with a 302 to the configured link instead of streaming bytes.
+  ["transcriber", 29900, "Offline Transcriber", "https://drive.example.com/transcriber"],
+  ["any2md", 29900, "Any2MD", "https://drive.example.com/any2md"],
+  ["bundle", 49900, "Complete Investor Bundle", "https://drive.example.com/bundle"],
   ["ttl", 39900, "Triveni Turbine kit"],
   ["checklist", 19900, "Master Investment Checklist"],
   ["checklist-ai", 39900, "Checklist + AI skill"],
@@ -1026,8 +1046,15 @@ for (const [product, amount, label] of [
 
     const token = new URL(verified.url).searchParams.get("t");
     const dl = await call(env, { path: "/download?t=" + encodeURIComponent(token) });
-    eq("download status 200", dl.status, 200);
-    check("download body non-empty", (await dl.text()).length > 0);
+    if (external) {
+      eq("download redirects to the Drive link", dl.status, 302);
+      eq("at the configured address", dl.headers.get("Location"), external);
+      check("the raw Drive link is never in the receipt itself",
+            !JSON.stringify(verified).includes("drive.example.com"));
+    } else {
+      eq("download status 200", dl.status, 200);
+      check("download body non-empty", (await dl.text()).length > 0);
+    }
   }
 }
 
@@ -1042,6 +1069,8 @@ for (const [bundle, parts, inr, usd] of [
   ["bundle-book-ttl",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip"],       70900, 2199],
   ["bundle-book-checklist", ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip"], 52900, 1599],
   ["bundle-complete",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip", "Master-Investment-Checklist.zip"], 88900, 2899],
+  // ₹399 + ₹199 + ₹399 = ₹997, less 10% and floored = ₹889.
+  ["bundle-research",       ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf"], 88900, 2499],
 ]) {
   console.log("\n-- worker: " + bundle + " delivers every one of its " + parts.length + " files on one payment --");
   {
@@ -1101,7 +1130,7 @@ console.log("\n-- worker: every bundle is at least 10% cheaper than buying the p
 {
   resetFakes();
   const env = envWithProducts();
-  const parts = { book: {}, ttl: {}, checklist: {} };
+  const parts = { book: {}, ttl: {}, checklist: {}, "sss-playbook": {} };
   for (const id of Object.keys(parts)) {
     for (const currency of ["INR", "USD"]) {
       parts[id][currency] = (await call(env, {
@@ -1115,6 +1144,10 @@ console.log("\n-- worker: every bundle is at least 10% cheaper than buying the p
     ["bundle-book-ttl",       ["book", "ttl"]],
     ["bundle-book-checklist", ["book", "checklist"]],
     ["bundle-complete",       ["book", "ttl", "checklist"]],
+    ["bundle-research",       ["book", "checklist", "sss-playbook"]],
+    // bundle-tools is absent from THIS loop on purpose: two of its seven parts
+    // are free and have no ITEMS row, so "sum of the parts" is not a figure
+    // this loop can compute. Its price is pinned exactly, below.
   ]) {
     for (const currency of ["INR", "USD"]) {
       const sum = members.reduce((total, id) => total + parts[id][currency], 0);
@@ -1213,6 +1246,9 @@ console.log("\n-- worker: a malformed or abusive mix: id is rejected, never quie
     ["mix:book",                 "one part is not a bundle"],
     ["mix:book+book",            "the same product twice"],
     ["mix:checklist+checklist-ai", "a tier and the tier that contains it"],
+    ["mix:sss-playbook+sss-bot", "the Playbook and the tier that contains it"],
+    ["mix:book+html-to-mp4",     "a free tool smuggled in"],
+    ["mix:book+fin-model",       "the other free tool smuggled in"],
     ["mix:book+deck",            "a free product smuggled in"],
     ["mix:book+ttl-preview",     "a free preview smuggled in"],
     ["mix:book+bundle-complete", "a bundle nested inside a mix"],
@@ -1226,6 +1262,77 @@ console.log("\n-- worker: a malformed or abusive mix: id is rejected, never quie
     eq("rejected (" + why + "): " + id, res.status, 400);
   }
   eq("not one of them created an order", env.DB._orders.length, 0);
+}
+
+/* ==================================================================
+   bundle-tools is the first bundle whose parts span all three delivery
+   routes at once: R2 objects, Drive redirects, and two FREE products
+   that have no ITEMS row at all. Each of those is a separate way for
+   the fan-out to quietly drop a file, so this checks the whole set --
+   the price the free parts must NOT have inflated, the seven links,
+   the human-readable name on the two that come from FREE_NAMES rather
+   than ITEMS, and that the Drive ones really do redirect.
+================================================================== */
+console.log("\n-- worker: bundle-tools delivers all seven parts, free ones included --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const { created, verified } = await buyItem(env, "bundle-tools", "tools@example.com", "pay_tools");
+
+  // ₹599 + ₹399 + ₹299 + ₹299 + ₹399 = ₹1,995. The two free parts add nothing.
+  eq("₹ price ignores the free parts", created.amount, 178900);
+  eq("verify ok", verified.ok, true);
+  eq("seven download links", (verified.downloads || []).length, 7);
+
+  const byId = Object.fromEntries(verified.downloads.map((l) => [l.id, l]));
+  for (const id of ["sss-bot", "ipo-bot", "transcriber", "any2md",
+                    "checklist-ai", "html-to-mp4", "fin-model"]) {
+    check("a link for " + id, !!byId[id], JSON.stringify(Object.keys(byId)));
+  }
+  // FREE_NAMES, not the raw slug: a receipt reading "html-to-mp4" looks broken.
+  eq("free part is named for a human", byId["html-to-mp4"].name, "HTML to MP4 Studio");
+  eq("the other free part too", byId["fin-model"].name, "Interactive Excel Model Generator");
+
+  // R2 part: real bytes.
+  const zip = await call(env, { path: new URL(byId["sss-bot"].url).pathname +
+                                      new URL(byId["sss-bot"].url).search });
+  eq("an R2 part streams", zip.status, 200);
+  eq("with the right bytes", await zip.text(), "SSS-BOT-ZIP-BYTES");
+
+  // Drive part: a redirect to the configured URL, never the URL itself in the
+  // receipt -- the signed token is what gates it.
+  const drive = await call(env, { path: new URL(byId["transcriber"].url).pathname +
+                                        new URL(byId["transcriber"].url).search });
+  eq("a Drive part redirects", drive.status, 302);
+  eq("to the configured link", drive.headers.get("Location"), "https://drive.example.com/transcriber");
+  check("the raw Drive link never appears in the receipt",
+        !JSON.stringify(verified).includes("drive.example.com"));
+
+  // A free part still costs a token like everything else.
+  const free = await call(env, { path: new URL(byId["fin-model"].url).pathname +
+                                       new URL(byId["fin-model"].url).search });
+  eq("a free part streams too", free.status, 200);
+  eq("with its own bytes", await free.text(), "FIN-MODEL-ZIP-BYTES");
+
+  eq("exactly one receipt for all seven", emailCalls.length, 1);
+}
+
+console.log("\n-- worker: the two new bundles are priced exactly as advertised --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  for (const [bundle, inr, usd] of [
+    ["bundle-tools",    178900, 7099],
+    ["bundle-research",  88900, 2499],
+  ]) {
+    for (const [currency, want] of [["INR", inr], ["USD", usd]]) {
+      const price = (await call(env, {
+        method: "POST", path: "/checkout",
+        body: { email: "price@example.com", phone: "9999999999", product: bundle, currency },
+      }).then((r) => r.json())).amount;
+      eq(bundle + " (" + currency + ")", price, want);
+    }
+  }
 }
 
 console.log("\n-- worker: a bundle bought with a dead tab is still delivered in full by the webhook --");

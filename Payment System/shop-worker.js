@@ -64,6 +64,17 @@ const ITEMS = {
   ttl:            { name: "Triveni Turbine — Full Report Kit",       INR: 39900, USD: 1499 }, // ₹399 / $14.99
   checklist:      { name: "The Master Investment Checklist",         INR: 19900, USD:  799 }, // ₹199 / $7.99
   "checklist-ai": { name: "Master Investment Checklist + AI Skill",  INR: 39900, USD: 1499 }, // ₹399 / $14.99
+
+  /* ---- AI tools & skills, added 2026. Windows software and AI skills
+     rather than documents, which is why the USD side is priced nearer a
+     Western software rate than a straight rupee conversion: a ₹299 desktop
+     app at $3.50 would read as abandonware abroad. The two Special
+     Situations rows are TIERS of one product -- see MIX_EXCLUSIVE. ---- */
+  "sss-playbook": { name: "The Special Situations Playbook",         INR: 39900, USD:  999 }, // ₹399 / $9.99
+  "sss-bot":      { name: "Special Situations Playbook + Scanner",   INR: 59900, USD: 1499 }, // ₹599 / $14.99
+  "ipo-bot":      { name: "Auto IPO Analyser Bot",                   INR: 39900, USD:  999 }, // ₹399 / $9.99
+  transcriber:    { name: "Offline Transcriber",                     INR: 29900, USD: 1999 }, // ₹299 / $19.99
+  any2md:         { name: "Any2MD — Markdown Converter",             INR: 29900, USD: 1999 }, // ₹299 / $19.99
   /* The paid blog post is deliberately NOT here yet. Its unlock page has a
      bespoke paywall (live geo-priced render, its own unlock state) that the
      shared checkout modal does not reproduce, and it is the lowest-value
@@ -79,11 +90,19 @@ const FILES = {
   // free, email-gated via /lead
   deck:                      "IES_Power_Pitch_Deck.pdf",
   "ttl-preview":             "TTL-Dossier-Preview.pdf",
+  "html-to-mp4":             "HTML-to-MP4-Studio.zip",
+  "fin-model":               "Interactive-Fin-Model.zip",
+  /* ^ The two free tools. A FILES row is ALL a free product needs: /lead
+     mints the same signed token /checkout would, so they also work as parts
+     of bundle-tools below without any further plumbing. */
   // paid, delivered via /checkout -> /verify (or /webhook)
   book:                      "IES-Power-Field-Guide.pdf",
   ttl:                       "TTL-Full-Report-Kit.zip",
   checklist:                 "Master-Investment-Checklist.zip",
   "checklist-ai":            "Master-Investment-Checklist-AI.zip",
+  "sss-playbook":            "SSI-Playbook-India.pdf",
+  "sss-bot":                 "SSS-Bot-and-Playbook.zip",
+  "ipo-bot":                 "IPO-Analyser-Bot.zip",
 };
 
 /* Items delivered from somewhere other than R2, mapping product id -> the name
@@ -95,6 +114,12 @@ const FILES = {
    everything else, which was the whole point of the migration. */
 const EXTERNAL = {
   bundle: "DOWNLOAD_URL_BUNDLE",
+  /* The two big desktop apps: 765 MB and 197 MB. R2 would serve them
+     perfectly well, but the dashboard uploader stops at ~300 MB, so they sit
+     in Drive for the same reason the bundle does -- and are gated by the same
+     signed token, since only the final hop differs. */
+  transcriber: "DOWNLOAD_URL_TRANSCRIBER",
+  any2md:      "DOWNLOAD_URL_ANY2MD",
 };
 
 /* ---- BUNDLES -------------------------------------------------------------
@@ -128,6 +153,21 @@ const BUNDLES = {
      Note "bundle" as a PART: it is an ITEMS row delivered from Drive, not one
      of the BUNDLES, so componentsFor() does not recurse and downloadsFor()
      mints one token for it exactly as it would for any single product. */
+  "bundle-tools":          { name: "Every Tool & Skill",
+                             parts: ["sss-bot", "ipo-bot", "transcriber", "any2md",
+                                     "checklist-ai", "html-to-mp4", "fin-model"] },
+  /* ^ Every piece of software published here. The last two parts are the FREE
+     tools: they contribute nothing to the price (see discounted() below) but
+     are delivered with the rest, so the buyer gets seven download links from
+     one payment. ₹599 + ₹399 + ₹299 + ₹299 + ₹399 = ₹1,995, less 10% and
+     floored = ₹1,789. Listing the free tools explicitly is the point -- a
+     bundle that quietly threw them in would be worth less to the buyer. */
+  "bundle-research":       { name: "The Research Starter",
+                             parts: ["book", "checklist", "sss-playbook"] },
+  /* ^ The reading, without the software: the sector Field Guide, the base
+     checklist and the Playbook. ₹399 + ₹199 + ₹399 = ₹997, less 10% and
+     floored = ₹889. Note sss-playbook here and sss-bot above: the two tiers
+     never appear in the same order. */
 };
 
 for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
@@ -165,11 +205,17 @@ for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
    basket has one id whatever order it was clicked in. Inserting a new id is
    safe -- reordering the existing ones would rename carts already sold, and
    orphan the rows in D1 that name them. */
-const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai"];
+const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
+                 "sss-playbook", "sss-bot", "ipo-bot", "transcriber", "any2md"];
+/* ^ APPENDED, never reordered -- see the paragraph above. The five new ids
+   are the paid AI tools; the two free tools are deliberately absent, because
+   a cart line worth ₹0 would make the 10% discount arithmetic meaningless
+   and there is nothing to charge for. They are given away at /lead instead. */
 
 /* Pairs where one item contains the other. Charging for both would be selling
    the same files twice. */
-const MIX_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"]];
+const MIX_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
+                       ["sss-playbook", "sss-bot"]];
 
 /* The parts of a "mix:" id, in MIXABLE order, or null if the id is not a
    well-formed, sane cart. Order-insensitive on the way in so that /verify
@@ -202,7 +248,12 @@ function canonicalProductId(id) {
    sum, floored so the discount is never a rupee less than the 10% the site
    advertises. Kept as one shared helper so the two can never drift apart. */
 function discounted(parts, cur) {
-  const sum = parts.reduce((total, part) => total + ITEMS[part][cur], 0);
+  /* A part with no ITEMS row is a FREE product bundled in for goodwill --
+     bundle-tools carries two of them. It contributes nothing to the price and
+     everything to the delivery, so it is scored as zero here rather than being
+     rejected. Every OTHER caller has already validated its parts: parseMix()
+     only admits MIXABLE ids, all of which have rows. */
+  const sum = parts.reduce((total, part) => total + (ITEMS[part] ? ITEMS[part][cur] : 0), 0);
   return cur === "USD"
     ? Math.floor((sum * 0.9) / 100) * 100 - 1
     : Math.floor((sum * 0.9) / 1000) * 1000 - 100;
@@ -242,7 +293,18 @@ function isDeliverable(env, id) {
   );
 }
 
-/* One signed link per component, named so a receipt listing four of them is
+/* Display names for products with no ITEMS row -- the free tools, which are
+   never charged for but do appear in a receipt as parts of bundle-tools. Kept
+   here rather than given fake ₹0 ITEMS rows, because an ITEMS row is a licence
+   to charge and /checkout would happily try to raise a ₹0 Razorpay order. */
+const FREE_NAMES = {
+  "html-to-mp4": "HTML to MP4 Studio",
+  "fin-model":   "Interactive Excel Model Generator",
+  deck:          "The Indian Power Sector — Free Screen",
+  "ttl-preview": "Triveni Turbine — Dossier Preview",
+};
+
+/* One signed link per component, named so a receipt listing seven of them is
    still readable. Single-item products come back as a one-entry array, so
    callers never branch on whether they are handling a bundle. */
 async function downloadsFor(env, id, baseUrl) {
@@ -251,7 +313,7 @@ async function downloadsFor(env, id, baseUrl) {
     const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, part);
     links.push({
       id: part,
-      name: (ITEMS[part] && ITEMS[part].name) || part,
+      name: (ITEMS[part] && ITEMS[part].name) || FREE_NAMES[part] || part,
       url: new URL("/download?t=" + encodeURIComponent(token), baseUrl).toString(),
     });
   }

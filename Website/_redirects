@@ -19,3 +19,12 @@
 /checklist     /checklist.html     200
 /experience    /experience.html    200
 /cv            /cv.html            200
+
+# The AI tools and skills. Their canonical tags point at these short
+# addresses, so the 200s below are what make the canonical true.
+/special-situations    /special-situations.html    200
+/ipo-bot               /ipo-bot.html               200
+/transcriber           /transcriber.html           200
+/markdown-converter    /markdown-converter.html    200
+/html-to-mp4           /html-to-mp4.html           200
+/fin-model             /fin-model.html             200
