@@ -1106,6 +1106,22 @@ function initPaidCheckout() {
         return;
       }
       var cur = currentCurrency();
+      /* Ticking a product rebuilds the whole card, and a fresh .co-items
+         starts at the top -- so adding a fourth product threw the buyer back
+         up to the first one, every time. Remember how far down the list they
+         were, and which tile had the keyboard, and restore both after the
+         rewrite. */
+      var oldItems = card.querySelector(".co-items");
+      var keepScroll = oldItems ? oldItems.scrollTop : 0;
+      var active = document.activeElement;
+      var keepFocus = "";
+      if (active && card.contains(active)) {
+        if (active.getAttribute("data-item")) {
+          keepFocus = '[data-item="' + active.getAttribute("data-item") + '"]';
+        } else if (active.getAttribute("data-preset")) {
+          keepFocus = '[data-preset="' + active.getAttribute("data-preset") + '"]';
+        }
+      }
       /* Wide only while the builder is up. The email form that follows is four
          short fields and looks lost in a 52rem box. */
       card.classList.add("co-card--wide");
@@ -1151,6 +1167,15 @@ function initPaidCheckout() {
         document.removeEventListener("shop:currency", paint);
         renderForm(card, cartOrderId(parts), cartOrderName(parts));
       });
+
+      var newItems = card.querySelector(".co-items");
+      if (newItems && keepScroll) newItems.scrollTop = keepScroll;
+      if (keepFocus) {
+        /* preventScroll, or the browser would helpfully undo the line above by
+           scrolling the restored tile into view. */
+        var again = card.querySelector(keepFocus);
+        if (again && !again.disabled) again.focus({ preventScroll: true });
+      }
     }
 
     paint();
