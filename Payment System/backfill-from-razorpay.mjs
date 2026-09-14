@@ -404,22 +404,18 @@ if (!orders.length) {
    INSERT OR IGNORE, and review_asked = 1 on every row. These people bought
    months ago; the daily cron must not wake up and mail all of them at once
    as though they had just checked out. They get the one deliberate invite
-   you send by hand from review-invites.csv instead. */
+   you send by hand from review-invites.csv instead.
+
+   Not one comment goes in this file, and every statement sits on its own
+   single line. The Cloudflare D1 console is a one-line input: it flattens
+   whatever is pasted into it onto a single line, at which point the first
+   "--" comments out every statement that follows it and SQLite reports
+   "incomplete input". A file whose only purpose is to be pasted into that box
+   has to be comment-free. The explanation lives in the guide instead. */
 
 const sqlEscape = (v) => (v == null ? "NULL" : "'" + String(v).replace(/'/g, "''") + "'");
 
 const sql =
-  "-- Historic Razorpay payments, imported " + new Date().toISOString().slice(0, 10) + "\n" +
-  "-- Source: " + files.map((f) => path.basename(f.file)).join(" + ") +
-  " (" + orders.length + " paid orders)\n" +
-  "--\n" +
-  "-- Paste into the Cloudflare D1 console for iamgani-shop. Safe to run twice:\n" +
-  "-- every row uses INSERT OR IGNORE against a deterministic id, and\n" +
-  "-- rzp_order_id is UNIQUE, so anything shop-worker already recorded is\n" +
-  "-- skipped rather than duplicated.\n" +
-  "--\n" +
-  "-- review_asked is 1 on every row ON PURPOSE: these are old orders, and the\n" +
-  "-- daily cron must not treat them as fresh and email everyone at once.\n\n" +
   orders
     .map((o) =>
       "INSERT OR IGNORE INTO orders (id, email, product, kind, amount, currency, status, " +

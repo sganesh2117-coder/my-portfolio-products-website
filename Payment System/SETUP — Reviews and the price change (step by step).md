@@ -41,19 +41,44 @@ And have one thing to hand: your **Razorpay Key Secret**. It is in Razorpay unde
 Cloudflare → **Workers & Pages** → **D1 SQL Database** → **iamgani-shop** →
 **Console**.
 
-Open the file `Payment System/schema.sql` in Notepad. Scroll down until you see
-the line:
+The console box is **one line long**. Whatever you paste into it gets flattened
+onto a single line, which means the first `--` comment in the file silently
+comments out everything after it. That is what `incomplete input: SQLITE_ERROR`
+means if you see it — not a mistake on your part.
 
-    CREATE TABLE reviews (
+So do not paste the file. Paste these four lines instead, **one at a time**,
+clicking Execute after each.
 
-Select from **that line** to the **very end of the file**. Copy it. Paste it into
-the Cloudflare console box and click the button to run it.
+**1 of 4 — the table**
 
-**What good looks like:** it reports success, having made one table, two indexes,
-and added one column to `orders`.
+    CREATE TABLE reviews (id TEXT PRIMARY KEY, product TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, rating INTEGER NOT NULL, body TEXT, kind TEXT NOT NULL, status TEXT NOT NULL, featured INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, hidden_reason TEXT);
 
-**If it says `table reviews already exists`:** you have already done this. Move on
-to Part 2, nothing is broken.
+**2 of 4 — one review per person per product**
+
+    CREATE UNIQUE INDEX idx_reviews_one_per ON reviews(email, product);
+
+**3 of 4 — makes reading a product's reviews fast**
+
+    CREATE INDEX idx_reviews_product ON reviews(product, status);
+
+**4 of 4 — lets the daily email know who it has already asked**
+
+    ALTER TABLE orders ADD COLUMN review_asked INTEGER NOT NULL DEFAULT 0;
+
+**What good looks like:** each one reports success and returns no rows.
+
+**Check all four are there.** Run this fifth statement:
+
+    SELECT name FROM sqlite_master WHERE name LIKE 'reviews%' OR name LIKE 'idx_reviews%';
+
+It must list three things: `reviews`, `idx_reviews_one_per`, `idx_reviews_product`.
+
+**Two messages that are not errors.** `table reviews already exists` on the first,
+or `duplicate column name: review_asked` on the fourth, both mean that piece was
+already done. Carry on.
+
+> The same rule applies everywhere else in this guide that asks you to run SQL:
+> one statement per Execute, and never paste a comment into that box.
 
 ---
 
@@ -240,6 +265,10 @@ It writes three files next to the CSV:
 
 Open `backfill.sql` in Notepad, **Ctrl+A**, **Ctrl+C**, and paste it into the D1
 console — the same box you used in Part 1. Run it.
+
+This one you *can* paste whole. The file is deliberately written with one
+statement per line and not a single `--` comment in it, for exactly the reason
+Part 1 explains, so flattening it onto one line does it no harm.
 
 It is safe to run twice. Every row is written in a way that skips anything
 already there, so if you export a bigger file next month and run it again, only
