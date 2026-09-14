@@ -11,6 +11,7 @@ import worker, {
   readToken,
   mintDownloadToken,
   mintLibraryToken,
+  mintReviewToken,
 } from "./shop-worker.js";
 
 let pass = 0,
@@ -40,6 +41,9 @@ function eq(name, actual, expected) {
 function makeFakeD1() {
   const customers = new Map();
   const orders = [];
+  // reviews.(email, product) is UNIQUE in schema.sql; enforced on insert below
+  // so a worker that forgot to check for an existing row would fail here too.
+  const reviews = [];
 
   // Race-mode rendezvous: used ONLY by the deliberate concurrency test below
   // to make two "concurrent" readers of orders-by-rzp_order_id genuinely
@@ -71,8 +75,20 @@ function makeFakeD1() {
 
   function prepare(sql) {
     const s = sql.replace(/\s+/g, " ").trim();
-    return {
+    // Real D1 lets you call first()/all()/run() straight off prepare() when a
+    // statement has no placeholders -- the summary queries do exactly that.
+    // Exposing the same shape here keeps the fake honest about what the real
+    // driver accepts, rather than forcing the worker into a needless .bind().
+    return Object.assign(statement(s, []), {
       bind(...params) {
+        return statement(s, params);
+      },
+    });
+  }
+
+  function statement(s, params) {
+    {
+      {
         return {
           async first() {
             if (s.startsWith("SELECT * FROM customers WHERE email = ?")) {
@@ -92,6 +108,12 @@ function makeFakeD1() {
               // this fake exists to let tests prove is closed.
               return row ? { ...row } : null;
             }
+            if (s.startsWith("SELECT * FROM reviews WHERE email = ? AND product = ?") ||
+                s.startsWith("SELECT id FROM reviews WHERE email = ? AND product = ?")) {
+              const [email, product] = params;
+              const row = reviews.find((r) => r.email === email && r.product === product);
+              return row ? { ...row } : null;
+            }
             throw new Error("fake D1 first(): unrecognized SQL: " + s);
           },
           async all() {
@@ -100,6 +122,30 @@ function makeFakeD1() {
               const rows = orders.filter((o) => o.email === email && o.status === "paid");
               rows.sort((a, b) => b.created - a.created);
               return { results: rows };
+            }
+            if (s.startsWith("SELECT email, product FROM orders WHERE status = 'paid'")) {
+              return { results: orders.filter((o) => o.status === "paid").map((o) => ({ ...o })) };
+            }
+            if (s.startsWith("SELECT id, email, product FROM orders WHERE status = 'paid' AND review_asked = 0")) {
+              const [oldest, newest, limit] = params;
+              const rows = orders
+                .filter((o) => o.status === "paid" && !o.review_asked && o.paid_at >= oldest && o.paid_at <= newest)
+                .sort((a, b) => a.paid_at - b.paid_at)
+                .slice(0, limit);
+              return { results: rows.map((o) => ({ ...o })) };
+            }
+            if (s.startsWith("SELECT id, name, rating, body, kind, featured, created FROM reviews WHERE product = ?")) {
+              const [product] = params;
+              const rows = reviews
+                .filter((r) => r.product === product && r.status === "published")
+                .sort((a, b) => (b.featured - a.featured) || (b.created - a.created));
+              return { results: rows.map((r) => ({ ...r })) };
+            }
+            if (s.startsWith("SELECT product, name, rating, body, kind, featured, created FROM reviews WHERE status = 'published'")) {
+              return { results: reviews.filter((r) => r.status === "published").map((r) => ({ ...r })) };
+            }
+            if (s.startsWith("SELECT * FROM reviews ORDER BY created DESC")) {
+              return { results: reviews.slice().sort((a, b) => b.created - a.created).map((r) => ({ ...r })) };
             }
             throw new Error("fake D1 all(): unrecognized SQL: " + s);
           },
@@ -127,7 +173,59 @@ function makeFakeD1() {
               orders.push({
                 id, email, product, kind, amount, currency, status,
                 rzp_order_id, rzp_payment_id, created, paid_at, email_sent: 0,
+                review_asked: 0,
               });
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("INSERT INTO reviews")) {
+              const [id, product, email, name, rating, body, kind, status, created] = params;
+              if (reviews.some((r) => r.email === email && r.product === product))
+                throw new Error("UNIQUE constraint failed: reviews.email, reviews.product");
+              reviews.push({ id, product, email, name, rating, body, kind, status, featured: 0, created, hidden_reason: null });
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("UPDATE reviews SET name = ?")) {
+              const [name, rating, body, kind, status, created, id] = params;
+              const row = reviews.find((r) => r.id === id);
+              if (!row) return { success: true, meta: { changes: 0 } };
+              Object.assign(row, { name, rating, body, kind, status, created });
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("UPDATE reviews SET status = 'published' WHERE email = ?")) {
+              const [email, product] = params;
+              const row = reviews.find((r) => r.email === email && r.product === product && r.status === "pending");
+              if (!row) return { success: true, meta: { changes: 0 } };
+              row.status = "published";
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("UPDATE reviews SET status = 'hidden'")) {
+              const [reason, id] = params;
+              const row = reviews.find((r) => r.id === id);
+              if (!row) return { success: true, meta: { changes: 0 } };
+              row.status = "hidden";
+              row.hidden_reason = reason;
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("UPDATE reviews SET status = 'published', hidden_reason = NULL WHERE id = ?")) {
+              const [id] = params;
+              const row = reviews.find((r) => r.id === id);
+              if (!row) return { success: true, meta: { changes: 0 } };
+              row.status = "published";
+              row.hidden_reason = null;
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("UPDATE reviews SET featured = ?")) {
+              const [featured, id] = params;
+              const row = reviews.find((r) => r.id === id);
+              if (!row) return { success: true, meta: { changes: 0 } };
+              row.featured = featured;
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("UPDATE orders SET review_asked = 1")) {
+              const [id] = params;
+              const row = orders.find((o) => o.id === id);
+              if (!row) return { success: true, meta: { changes: 0 } };
+              row.review_asked = 1;
               return { success: true, meta: { changes: 1 } };
             }
             if (s.startsWith("UPDATE orders SET status = 'paid'")) {
@@ -148,14 +246,15 @@ function makeFakeD1() {
             throw new Error("fake D1 run(): unrecognized SQL: " + s);
           },
         };
-      },
-    };
+      }
+    }
   }
 
   return {
     prepare,
     _customers: customers,
     _orders: orders,
+    _reviews: reviews,
     _setRaceMode(v) {
       raceMode = v;
     },
@@ -467,7 +566,7 @@ console.log("\n-- worker: /checkout happy path creates a 'created' order keyed o
   const body = await res.json();
   eq("status 200", res.status, 200);
   eq("ok true", body.ok, true);
-  eq("amount matches server-side ITEMS table", body.amount, 39900);
+  eq("amount matches server-side ITEMS table", body.amount, 29900);
   eq("currency default INR", body.currency, "INR");
   check("orderId present", typeof body.orderId === "string" && body.orderId.length > 0);
   eq("keyId echoed", body.keyId, "rzp_test_key");
@@ -1020,17 +1119,17 @@ async function buyItem(env, product, email, paymentId) {
 }
 
 for (const [product, amount, label, external] of [
-  ["sss-playbook", 39900, "Special Situations Playbook"],
-  ["sss-bot", 59900, "Special Situations Playbook + Scanner"],
-  ["ipo-bot", 39900, "Auto IPO Analyser Bot"],
+  ["sss-playbook", 29900, "Special Situations Playbook"],
+  ["sss-bot", 49900, "Special Situations Playbook + Scanner"],
+  ["ipo-bot", 29900, "Auto IPO Analyser Bot"],
   // `external` marks a product delivered from Drive rather than R2: /download
   // answers with a 302 to the configured link instead of streaming bytes.
-  ["transcriber", 29900, "Offline Transcriber", "https://drive.example.com/transcriber"],
-  ["any2md", 29900, "Any2MD", "https://drive.example.com/any2md"],
-  ["bundle", 49900, "Complete Investor Bundle", "https://drive.example.com/bundle"],
-  ["ttl", 39900, "Triveni Turbine kit"],
-  ["checklist", 19900, "Master Investment Checklist"],
-  ["checklist-ai", 39900, "Checklist + AI skill"],
+  ["transcriber", 19900, "Offline Transcriber", "https://drive.example.com/transcriber"],
+  ["any2md", 19900, "Any2MD", "https://drive.example.com/any2md"],
+  ["bundle", 39900, "Complete Investor Bundle", "https://drive.example.com/bundle"],
+  ["ttl", 29900, "Triveni Turbine kit"],
+  ["checklist", 9900, "Master Investment Checklist"],
+  ["checklist-ai", 29900, "Checklist + AI skill"],
 ]) {
   console.log("\n-- worker: buying " + label + " delivers a working download and one receipt --");
   {
@@ -1065,12 +1164,12 @@ for (const [product, amount, label, external] of [
    fan-out is asserted file by file rather than just "a url came back".
 ================================================================== */
 for (const [bundle, parts, inr, usd] of [
-  ["bundle-ttl-checklist",  ["TTL-Full-Report-Kit.zip", "Master-Investment-Checklist.zip"], 52900, 1999],
-  ["bundle-book-ttl",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip"],       70900, 2199],
-  ["bundle-book-checklist", ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip"], 52900, 1599],
-  ["bundle-complete",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip", "Master-Investment-Checklist.zip"], 88900, 2899],
-  // ₹399 + ₹199 + ₹399 = ₹997, less 10% and floored = ₹889.
-  ["bundle-research",       ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf"], 88900, 2499],
+  ["bundle-ttl-checklist",  ["TTL-Full-Report-Kit.zip", "Master-Investment-Checklist.zip"], 34900, 1599],
+  ["bundle-book-ttl",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip"],       52900, 1699],
+  ["bundle-book-checklist", ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip"], 34900, 1199],
+  ["bundle-complete",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip", "Master-Investment-Checklist.zip"], 61900, 2299],
+  // ₹299 + ₹99 + ₹299 = ₹697 list; sold at the hand-set ₹599 / $17.99.
+  ["bundle-research",       ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf"], 59900, 1799],
 ]) {
   console.log("\n-- worker: " + bundle + " delivers every one of its " + parts.length + " files on one payment --");
   {
@@ -1280,7 +1379,7 @@ console.log("\n-- worker: bundle-tools delivers all seven parts, free ones inclu
   const { created, verified } = await buyItem(env, "bundle-tools", "tools@example.com", "pay_tools");
 
   // ₹599 + ₹399 + ₹299 + ₹299 + ₹399 = ₹1,995. The two free parts add nothing.
-  eq("₹ price ignores the free parts", created.amount, 178900);
+  eq("₹ price ignores the free parts", created.amount, 119900);
   eq("verify ok", verified.ok, true);
   eq("seven download links", (verified.downloads || []).length, 7);
 
@@ -1322,8 +1421,8 @@ console.log("\n-- worker: the two new bundles are priced exactly as advertised -
   resetFakes();
   const env = envWithProducts();
   for (const [bundle, inr, usd] of [
-    ["bundle-tools",    178900, 7099],
-    ["bundle-research",  88900, 2499],
+    ["bundle-tools",    119900, 5099],
+    ["bundle-research",  59900, 1799],
   ]) {
     for (const [currency, want] of [["INR", inr], ["USD", usd]]) {
       const price = (await call(env, {
@@ -1459,7 +1558,7 @@ console.log("\n-- worker: an order lost by a D1 failure at /checkout is healed b
   const payload = JSON.stringify({
     event: "payment.captured",
     payload: { payment: { entity: {
-      id: "pay_healed", order_id: created.orderId, amount: 39900, currency: "INR",
+      id: "pay_healed", order_id: created.orderId, amount: 29900, currency: "INR",
       email: "healed@example.com", notes: { kind: "product", id: "ttl", email: "healed@example.com" },
     } } },
   });
@@ -1495,7 +1594,7 @@ console.log("\n-- worker: healing runs at most once even if /verify and /webhook
   const payload = JSON.stringify({
     event: "payment.captured",
     payload: { payment: { entity: {
-      id: "pay_race", order_id: created.orderId, amount: 19900, currency: "INR",
+      id: "pay_race", order_id: created.orderId, amount: 9900, currency: "INR",
       email: "race@example.com", notes: { kind: "product", id: "checklist", email: "race@example.com" },
     } } },
   });
@@ -1510,6 +1609,355 @@ console.log("\n-- worker: healing runs at most once even if /verify and /webhook
 
   eq("exactly one order row exists", env.DB._orders.length, 1);
   eq("exactly one receipt was sent", emailCalls.length, 1);
+}
+
+/* ==================================================================
+   /pricing — moved here from worker.js, whose table knew two products
+   out of twelve. That gap was invisible in India and meant every
+   visitor abroad saw rupee prices on ten of the twelve products.
+================================================================== */
+console.log("\n-- worker: /pricing quotes every product, not just the two the old worker knew --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const res = await call(env, { path: "/pricing" });
+  const body = await res.json();
+  eq("status 200", res.status, 200);
+  for (const id of ["book", "bundle", "ttl", "checklist", "checklist-ai", "sss-playbook",
+                    "sss-bot", "ipo-bot", "transcriber", "any2md"])
+    check(id + " is priced", !!body.products[id], JSON.stringify(body.products[id]));
+  check("bundles are priced too", !!body.products["bundle-tools"]);
+  eq("rupees are formatted for display", body.products.checklist.INR, "₹99");
+  eq("dollars keep their cents", body.products.checklist.USD, "$5.99");
+  eq("the hand-set bundle price is what's quoted", body.products["bundle-research"].INR, "₹599");
+  eq("no country header means rupees", body.currency, "INR");
+}
+
+/* ==================================================================
+   A hand-built cart that IS a bundle.
+
+   The three advertised bundles carry hand-set prices below what the
+   10% formula produces, so without canonicalisation the popup would
+   quote ₹619 for the basket the bundle card beside it sells at ₹599.
+================================================================== */
+console.log("\n-- worker: a cart matching a bundle is charged as that bundle --");
+{
+  resetFakes();
+  const env = envWithProducts();
+
+  const research = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "canon@example.com", phone: "9999999999", product: "mix:book+checklist+sss-playbook" },
+  }).then((r) => r.json());
+  eq("charged the bundle price, not the derived ₹619", research.amount, 59900);
+  eq("recorded under the bundle id", env.DB._orders[0].product, "bundle-research");
+
+  // Order-insensitive on the way in, exactly like a plain mix.
+  const reordered = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "canon2@example.com", phone: "9999999999", product: "mix:sss-playbook+book+checklist" },
+  }).then((r) => r.json());
+  eq("same basket, same price whatever order it was clicked", reordered.amount, 59900);
+
+  // The tools cart is the interesting one: matching it also hands over the two
+  // free tools, which a "mix:" id has no way to name.
+  const tools = await buyItem(env, "mix:checklist-ai+sss-bot+ipo-bot+transcriber+any2md",
+                              "tools-cart@example.com", "pay_tools_cart");
+  eq("charged the bundle price", tools.created.amount, 119900);
+  eq("and delivers all seven files", tools.verified.downloads.length, 7);
+
+  // A basket that is NOT a bundle still prices from the formula.
+  const plain = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "plain@example.com", phone: "9999999999", product: "mix:book+ttl" },
+  }).then((r) => r.json());
+  eq("an ordinary cart is unaffected", plain.amount, 52900);
+  eq("and keeps its mix id", env.DB._orders[env.DB._orders.length - 1].product, "mix:ttl+book");
+}
+
+/* ==================================================================
+   Reviews.
+
+   The rule that makes the stars worth printing: you can only rate
+   what you own. Everything else here exists to stop someone who
+   merely KNOWS an address from posting under it.
+================================================================== */
+console.log("\n-- worker: only someone who owns a product can review it --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await buyItem(env, "ttl", "owner@example.com", "pay_rev_1");
+
+  const stranger = await call(env, {
+    method: "POST", path: "/review",
+    body: { email: "stranger@example.com", product: "ttl", rating: 5, name: "Nobody" },
+  });
+  eq("a non-buyer is refused", stranger.status, 403);
+  eq("and nothing is written", env.DB._reviews.length, 0);
+
+  const unknown = await call(env, {
+    method: "POST", path: "/review",
+    body: { email: "owner@example.com", product: "no-such-thing", rating: 5, name: "A" },
+  });
+  eq("an unknown product is refused", unknown.status, 400);
+
+  const bundleId = await call(env, {
+    method: "POST", path: "/review",
+    body: { email: "owner@example.com", product: "bundle-research", rating: 5, name: "A" },
+  });
+  eq("a bundle itself is not reviewable", bundleId.status, 400);
+
+  for (const bad of [0, 6, "five", null]) {
+    const res = await call(env, {
+      method: "POST", path: "/review",
+      body: { email: "owner@example.com", product: "ttl", rating: bad, name: "A" },
+    });
+    eq("rating " + JSON.stringify(bad) + " is refused", res.status, 400);
+  }
+
+  const noName = await call(env, {
+    method: "POST", path: "/review",
+    body: { email: "owner@example.com", product: "ttl", rating: 5, name: "  " },
+  });
+  eq("a blank name is refused", noName.status, 400);
+}
+
+console.log("\n-- worker: a review typed on the site is held until the email is confirmed --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await buyItem(env, "ttl", "owner@example.com", "pay_rev_2");
+  emailCalls.length = 0;
+
+  const posted = await call(env, {
+    method: "POST", path: "/review",
+    body: { email: "Owner@Example.com", product: "ttl", rating: 5, name: "Ganesh S", body: "Worth it." },
+  }).then((r) => r.json());
+  eq("accepted", posted.ok, true);
+  eq("but not published yet", posted.published, false);
+  eq("one row, pending", env.DB._reviews.length, 1);
+  eq("status pending", env.DB._reviews[0].status, "pending");
+  eq("email normalised to lower case", env.DB._reviews[0].email, "owner@example.com");
+  eq("tagged as a buyer", env.DB._reviews[0].kind, "buyer");
+  eq("a confirmation email was sent", emailCalls.length, 1);
+
+  const listed = await call(env, { path: "/reviews?product=ttl" }).then((r) => r.json());
+  eq("a pending review is not public", listed.reviews.length, 0);
+
+  // The link in that email.
+  const link = /https:\/\/[^"]*\/review\/confirm[^"]*/.exec(emailCalls[0].htmlContent)[0];
+  const confirmed = await call(env, { path: new URL(link).pathname + new URL(link).search });
+  eq("confirming redirects back to the site", confirmed.status, 302);
+  eq("now published", env.DB._reviews[0].status, "published");
+
+  const live = await call(env, { path: "/reviews?product=ttl" }).then((r) => r.json());
+  eq("and it is public", live.reviews.length, 1);
+  eq("with the name as typed", live.reviews[0].name, "Ganesh S");
+  eq("marked verified", live.reviews[0].verified, true);
+  check("and no email address is exposed",
+        !JSON.stringify(live).includes("owner@example.com"), JSON.stringify(live));
+}
+
+console.log("\n-- worker: a published review cannot be rewritten by someone who only knows the address --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await buyItem(env, "ttl", "owner@example.com", "pay_rev_3");
+  const token = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "owner@example.com");
+
+  await call(env, {
+    method: "POST", path: "/review",
+    body: { t: token, product: "ttl", rating: 5, name: "Ganesh S", body: "Excellent." },
+  });
+  eq("a token publishes immediately", env.DB._reviews[0].status, "published");
+  eq("exactly one row", env.DB._reviews.length, 1);
+
+  emailCalls.length = 0;
+  const hijack = await call(env, {
+    method: "POST", path: "/review",
+    body: { email: "owner@example.com", product: "ttl", rating: 1, name: "Ganesh S", body: "Terrible." },
+  }).then((r) => r.json());
+  eq("the edit is not applied", env.DB._reviews[0].rating, 5);
+  eq("the text is untouched", env.DB._reviews[0].body, "Excellent.");
+  eq("still one row", env.DB._reviews.length, 1);
+  eq("the real owner is emailed a link instead", hijack.emailed, true);
+  eq("and that is the only email sent", emailCalls.length, 1);
+
+  // The owner, holding a token, CAN change their mind.
+  await call(env, {
+    method: "POST", path: "/review",
+    body: { t: token, product: "ttl", rating: 3, name: "Ganesh S", body: "On reflection, fine." },
+  });
+  eq("an edit with a token is applied", env.DB._reviews[0].rating, 3);
+  eq("and still does not duplicate", env.DB._reviews.length, 1);
+}
+
+console.log("\n-- worker: a review token is not a library key --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await buyItem(env, "ttl", "owner@example.com", "pay_rev_4");
+  const reviewToken = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "owner@example.com");
+  const res = await call(env, { path: "/library?t=" + encodeURIComponent(reviewToken) });
+  eq("the 90-day review token cannot open the purchase library", res.status, 403);
+}
+
+console.log("\n-- worker: buying a bundle earns the right to review each part --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await buyItem(env, "bundle-research", "bundler@example.com", "pay_rev_5");
+  const token = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "bundler@example.com");
+
+  for (const part of ["book", "checklist", "sss-playbook"]) {
+    const res = await call(env, {
+      method: "POST", path: "/review",
+      body: { t: token, product: part, rating: 4, name: "B" },
+    });
+    eq("can review " + part, res.status, 200);
+  }
+  const notOwned = await call(env, {
+    method: "POST", path: "/review",
+    body: { t: token, product: "ttl", rating: 4, name: "B" },
+  });
+  eq("but not something the bundle never contained", notOwned.status, 403);
+}
+
+console.log("\n-- worker: a free download is reviewable, and honestly labelled --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await call(env, { method: "POST", path: "/lead", body: { email: "reader@example.com", product: "deck" } });
+  const token = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "reader@example.com");
+  const res = await call(env, {
+    method: "POST", path: "/review",
+    body: { t: token, product: "deck", rating: 5, name: "R" },
+  });
+  eq("accepted", res.status, 200);
+  eq("but tagged a download, not a purchase", env.DB._reviews[0].kind, "download");
+  const live = await call(env, { path: "/reviews?product=deck" }).then((r) => r.json());
+  eq("and it does not claim to be a verified buyer", live.reviews[0].verified, false);
+
+  // A notify-only lead is interest, not a delivery -- there is nothing to rate.
+  await call(env, { method: "POST", path: "/lead", body: { email: "waiting@example.com", product: "notify-single-company" } });
+  const t2 = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "waiting@example.com");
+  const notify = await call(env, {
+    method: "POST", path: "/review",
+    body: { t: t2, product: "notify-single-company", rating: 5, name: "W" },
+  });
+  eq("a notify-only signup cannot review", notify.status, 400);
+}
+
+console.log("\n-- worker: /reviews/summary counts owners and averages ratings --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await buyItem(env, "ttl", "a@example.com", "pay_sum_1");
+  await buyItem(env, "ttl", "b@example.com", "pay_sum_2");
+  // Same buyer, twice: one person, not two.
+  await buyItem(env, "ttl", "b@example.com", "pay_sum_3");
+  await buyItem(env, "bundle-research", "c@example.com", "pay_sum_4");
+
+  for (const [email, rating] of [["a@example.com", 5], ["b@example.com", 4]]) {
+    const t = await mintReviewToken(env.RAZORPAY_KEY_SECRET, email);
+    await call(env, { method: "POST", path: "/review",
+      body: { t, product: "ttl", rating, name: email[0], body: rating === 4 ? "A longer, more considered note." : "Good" } });
+  }
+
+  const sum = await call(env, { path: "/reviews/summary" }).then((r) => r.json());
+  eq("ttl has two distinct owners", sum.products.ttl.owners, 2);
+  eq("two reviews", sum.products.ttl.count, 2);
+  eq("averaged to one decimal", sum.products.ttl.avg, 4.5);
+  eq("the best review is the 5", sum.products.ttl.best.rating, 5);
+  eq("a bundle buyer counts toward each part", sum.products.book.owners, 1);
+  eq("a part nobody reviewed has no rating", sum.products.book.count, 0);
+  check("and bundles are not listed as reviewable things", !sum.products["bundle-research"]);
+}
+
+console.log("\n-- worker: /admin/reviews is the only way a review comes down --");
+{
+  resetFakes();
+  const env = envWithProducts({ ADMIN_KEY: "let-me-in" });
+  await buyItem(env, "ttl", "owner@example.com", "pay_admin_1");
+  const t = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "owner@example.com");
+  await call(env, { method: "POST", path: "/review", body: { t, product: "ttl", rating: 1, name: "Cross" } });
+
+  eq("a wrong key is a 404, not a 403 that confirms the route exists",
+     (await call(env, { path: "/admin/reviews?key=wrong" })).status, 404);
+  eq("and so is no key at all", (await call(env, { path: "/admin/reviews" })).status, 404);
+
+  const id = env.DB._reviews[0].id;
+  const page = await call(env, { path: "/admin/reviews?key=let-me-in" });
+  eq("the right key renders the page", page.status, 200);
+  check("as HTML, not JSON", (page.headers.get("Content-Type") || "").includes("text/html"));
+
+  await call(env, { path: "/admin/reviews?key=let-me-in&action=hide&id=" + id + "&reason=spam" });
+  eq("hidden", env.DB._reviews[0].status, "hidden");
+  eq("with a reason on the record", env.DB._reviews[0].hidden_reason, "spam");
+  eq("and gone from the public list",
+     (await call(env, { path: "/reviews?product=ttl" }).then((r) => r.json())).reviews.length, 0);
+
+  await call(env, { path: "/admin/reviews?key=let-me-in&action=show&id=" + id });
+  eq("un-hiding puts it back", env.DB._reviews[0].status, "published");
+
+  await call(env, { path: "/admin/reviews?key=let-me-in&action=feature&id=" + id });
+  eq("pinning is recorded", env.DB._reviews[0].featured, 1);
+}
+
+console.log("\n-- worker: the weekly cron asks for a review exactly once --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await buyItem(env, "ttl", "week-old@example.com", "pay_cron_1");
+  await buyItem(env, "book", "brand-new@example.com", "pay_cron_2");
+
+  const DAY = 86400000;
+  env.DB._orders.find((o) => o.email === "week-old@example.com").paid_at = Date.now() - 7.5 * DAY;
+  // brand-new keeps today's timestamp and must not be mailed.
+
+  emailCalls.length = 0;
+  await worker.scheduled({}, env, ctx);
+  await Promise.all(waited.splice(0));
+  eq("exactly one buyer was asked", emailCalls.length, 1);
+  eq("the right one", emailCalls[0].to[0].email, "week-old@example.com");
+  check("and it is the follow-up, not a receipt",
+        emailCalls[0].subject.startsWith("How was"), emailCalls[0].subject);
+  eq("the order is flagged asked",
+     env.DB._orders.find((o) => o.email === "week-old@example.com").review_asked, 1);
+
+  // Running again the next day must not mail the same person twice.
+  emailCalls.length = 0;
+  await worker.scheduled({}, env, ctx);
+  await Promise.all(waited.splice(0));
+  eq("a second run sends nothing", emailCalls.length, 0);
+}
+
+console.log("\n-- worker: someone who already reviewed is not nagged a week later --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await buyItem(env, "ttl", "quick@example.com", "pay_cron_3");
+  const t = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "quick@example.com");
+  await call(env, { method: "POST", path: "/review", body: { t, product: "ttl", rating: 5, name: "Q" } });
+
+  env.DB._orders[0].paid_at = Date.now() - 7.5 * 86400000;
+  emailCalls.length = 0;
+  await worker.scheduled({}, env, ctx);
+  await Promise.all(waited.splice(0));
+  eq("no follow-up sent", emailCalls.length, 0);
+  eq("but the order is still marked asked, so it never comes round again",
+     env.DB._orders[0].review_asked, 1);
+}
+
+console.log("\n-- worker: the receipt carries a review link --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  emailCalls.length = 0;
+  await buyItem(env, "ttl", "receipt@example.com", "pay_receipt_rev");
+  eq("one receipt", emailCalls.length, 1);
+  check("with a rate-it link in it",
+        /\/review\/confirm\?t=/.test(emailCalls[0].htmlContent), emailCalls[0].htmlContent.slice(0, 200));
 }
 
 console.log("\n" + (fail === 0 ? "ALL " + pass + " CHECKS PASSED" : pass + " passed, " + fail + " FAILED") + "\n");

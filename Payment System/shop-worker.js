@@ -39,6 +39,15 @@
                              doesn't fire. Ships false until Brevo is ready.
      SITE_URL               your site origin, used to build links in emails
      ALLOWED_ORIGIN          your site URL. Unset allows all origins.
+     ADMIN_KEY              (secret) the password on /admin/reviews, which is
+                             how an abusive review comes down. Unset means that
+                             route 404s for everyone, including you.
+     WORKER_URL             this worker's own origin. Only the daily cron needs
+                             it — every other route reads the request it is
+                             handling. Defaults to the shop-worker.winxyz URL.
+
+   Cron: Settings -> Triggers -> Cron Triggers -> "0 4 * * *". Without it the
+   7-day "how was it?" email never sends, which is where reviews come from.
    ============================================================================ */
 
 /* ---- What can be bought here. Free products (the pitch deck, the TTL
@@ -53,28 +62,28 @@
         Every paid product is now served by this worker. The old worker.js
         stays deployed as a rollback path but has no caller. ---- */
 const ITEMS = {
-  book:           { name: "The Field Guide (Book)",                  INR: 39900, USD:  999 }, // ₹399 / $9.99
-  bundle:         { name: "Complete Investor Bundle",                 INR: 49900, USD: 1299 }, // ₹499 / $12.99
+  book:           { name: "The Field Guide (Book)",                  INR: 29900, USD:  799 }, // ₹299 / $7.99
+  bundle:         { name: "Complete Investor Bundle",                 INR: 39900, USD:  999 }, // ₹399 / $9.99
   /* ^ NOT one of the BUNDLES defined below: this is the Field Guide plus its
      own source dataset -- a deluxe edition of ONE product, delivered from
      Drive (see EXTERNAL). It keeps the name it has always been sold under;
      a 2026 rename to "Field Guide — Complete Edition" was reverted because
      buyers already know it by this one. It is not in MIXABLE, so it can never
      end up in a cart beside "book" -- the only collision that mattered. */
-  ttl:            { name: "Triveni Turbine — Full Report Kit",       INR: 39900, USD: 1499 }, // ₹399 / $14.99
-  checklist:      { name: "The Master Investment Checklist",         INR: 19900, USD:  799 }, // ₹199 / $7.99
-  "checklist-ai": { name: "Master Investment Checklist + AI Skill",  INR: 39900, USD: 1499 }, // ₹399 / $14.99
+  ttl:            { name: "Triveni Turbine — Full Report Kit",       INR: 29900, USD: 1199 }, // ₹299 / $11.99
+  checklist:      { name: "The Master Investment Checklist",         INR:  9900, USD:  599 }, // ₹99  / $5.99
+  "checklist-ai": { name: "Master Investment Checklist + AI Skill",  INR: 29900, USD: 1199 }, // ₹299 / $11.99
 
   /* ---- AI tools & skills, added 2026. Windows software and AI skills
      rather than documents, which is why the USD side is priced nearer a
      Western software rate than a straight rupee conversion: a ₹299 desktop
      app at $3.50 would read as abandonware abroad. The two Special
      Situations rows are TIERS of one product -- see MIX_EXCLUSIVE. ---- */
-  "sss-playbook": { name: "The Special Situations Playbook",         INR: 39900, USD:  999 }, // ₹399 / $9.99
-  "sss-bot":      { name: "Special Situations Playbook + Scanner",   INR: 59900, USD: 1499 }, // ₹599 / $14.99
-  "ipo-bot":      { name: "Auto IPO Analyser Bot",                   INR: 39900, USD:  999 }, // ₹399 / $9.99
-  transcriber:    { name: "Offline Transcriber",                     INR: 29900, USD: 1999 }, // ₹299 / $19.99
-  any2md:         { name: "Any2MD — Markdown Converter",             INR: 29900, USD: 1999 }, // ₹299 / $19.99
+  "sss-playbook": { name: "The Special Situations Playbook",         INR: 29900, USD:  799 }, // ₹299 / $7.99
+  "sss-bot":      { name: "Special Situations Playbook + Scanner",   INR: 49900, USD: 1199 }, // ₹499 / $11.99
+  "ipo-bot":      { name: "Auto IPO Analyser Bot",                   INR: 29900, USD:  799 }, // ₹299 / $7.99
+  transcriber:    { name: "Offline Transcriber",                     INR: 19900, USD: 1599 }, // ₹199 / $15.99
+  any2md:         { name: "Any2MD — Markdown Converter",             INR: 19900, USD: 1599 }, // ₹199 / $15.99
   /* The paid blog post is deliberately NOT here yet. Its unlock page has a
      bespoke paywall (live geo-priced render, its own unlock state) that the
      shared checkout modal does not reproduce, and it is the lowest-value
@@ -146,37 +155,52 @@ const BUNDLES = {
      superseded by bundle-ultimate below, which is the same idea built from the
      top tier of each product instead of the base tier. Do not delete it. */
   "bundle-ultimate":       { name: "The Complete Research Library",
-                             parts: ["bundle", "ttl", "checklist-ai"] },
+                             parts: ["bundle", "ttl", "checklist-ai"],
+                             INR: 79900, USD: 2699 },
   /* ^ The flagship: the Complete Investor Bundle (Field Guide + its 2 GB source
      dataset), the Triveni Turbine kit and the checklist with the AI skill.
-     ₹499 + ₹399 + ₹399 = ₹1,297, less 10% and floored = ₹1,159.
+     ₹399 + ₹299 + ₹299 = ₹997 list; sold at ₹799, which is 19.9% off rather
+     than the formula's 10% (see the override note below).
      Note "bundle" as a PART: it is an ITEMS row delivered from Drive, not one
      of the BUNDLES, so componentsFor() does not recurse and downloadsFor()
      mints one token for it exactly as it would for any single product. */
   "bundle-tools":          { name: "Every Tool & Skill",
                              parts: ["sss-bot", "ipo-bot", "transcriber", "any2md",
-                                     "checklist-ai", "html-to-mp4", "fin-model"] },
+                                     "checklist-ai", "html-to-mp4", "fin-model"],
+                             INR: 119900, USD: 5099 },
   /* ^ Every piece of software published here. The last two parts are the FREE
      tools: they contribute nothing to the price (see discounted() below) but
      are delivered with the rest, so the buyer gets seven download links from
-     one payment. ₹599 + ₹399 + ₹299 + ₹299 + ₹399 = ₹1,995, less 10% and
-     floored = ₹1,789. Listing the free tools explicitly is the point -- a
+     one payment. ₹499 + ₹299 + ₹199 + ₹199 + ₹299 = ₹1,495 list; sold at
+     ₹1,199, 19.8% off. Listing the free tools explicitly is the point -- a
      bundle that quietly threw them in would be worth less to the buyer. */
   "bundle-research":       { name: "The Research Starter",
-                             parts: ["book", "checklist", "sss-playbook"] },
+                             parts: ["book", "checklist", "sss-playbook"],
+                             INR: 59900, USD: 1799 },
   /* ^ The reading, without the software: the sector Field Guide, the base
-     checklist and the Playbook. ₹399 + ₹199 + ₹399 = ₹997, less 10% and
-     floored = ₹889. Note sss-playbook here and sss-bot above: the two tiers
-     never appear in the same order. */
+     checklist and the Playbook. ₹299 + ₹99 + ₹299 = ₹697 list; sold at ₹599,
+     14.1% off. Note sss-playbook here and sss-bot above: the two tiers never
+     appear in the same order. */
 };
 
+/* ---- Bundle price overrides ----------------------------------------------
+   Until 2026-09 every bundle price was derived: discounted() took 10% off the
+   sum of the parts and that was that. The three ADVERTISED bundles now carry
+   an explicit INR/USD instead, because a flat 10% was not a big enough reason
+   to buy three things at once. The four legacy bundles below them have no
+   override and keep deriving exactly as they always did.
+
+   An override is only ever allowed to be CHEAPER than the derived price. If
+   it were dearer, a buyer could assemble the identical basket in the cart
+   popup and pay less than the bundle card asks -- which is why canonicalId()
+   further down rewrites such a cart to the bundle id, and why the assertion
+   here exists to catch the mistake at load time rather than at checkout. */
 for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
+  const derived = { INR: discounted(bundle.parts, "INR"), USD: discounted(bundle.parts, "USD") };
   ITEMS[bundleId] = {
     name: bundle.name,
-    // discounted() is defined below and shared with the "mix:" carts, so a
-    // named bundle and a hand-built one of the same parts cost the same.
-    INR: discounted(bundle.parts, "INR"),
-    USD: discounted(bundle.parts, "USD"),
+    INR: bundle.INR != null ? Math.min(bundle.INR, derived.INR) : derived.INR,
+    USD: bundle.USD != null ? Math.min(bundle.USD, derived.USD) : derived.USD,
   };
 }
 
@@ -238,10 +262,39 @@ function mixId(parts) {
 }
 
 /* One basket, one id. A mix is rewritten into MIXABLE order; anything else is
-   passed through untouched. */
+   passed through untouched.
+
+   Since the three advertised bundles started carrying hand-set prices, a mix
+   can also BE a bundle: tick the Field Guide, the checklist and the Playbook
+   and you have assembled bundle-research by hand. The formula would charge
+   ₹619 for that basket and the bundle card next to it advertises ₹599, so
+   without this the careful shopper is punished for doing our filing for us.
+   Folding the cart into the bundle id fixes the price and, for bundle-tools,
+   also hands over the two free tools the mix could never have named. */
 function canonicalProductId(id) {
   const parts = parseMix(id);
-  return parts ? mixId(parts) : id;
+  if (!parts) return id;
+  return bundleMatching(parts) || mixId(parts);
+}
+
+/* The advertised bundle a hand-built cart is equivalent to, or null.
+
+   Only bundles with an explicit price override are considered. The four
+   legacy bundles still derive from discounted(), so a cart of their parts
+   already costs exactly what they cost -- rewriting it would put a retired
+   SKU (bundle-complete) on new orders for no gain. And because the ITEMS
+   loop above takes Math.min of the override and the derived price, a matched
+   bundle can never be the dearer of the two. */
+function bundleMatching(parts) {
+  const want = parts.slice().sort().join("+");
+  for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
+    if (bundle.INR == null && bundle.USD == null) continue;
+    // Free parts (bundle-tools carries two) are not in MIXABLE, so they can
+    // never appear in a cart and must not be compared against one.
+    const paid = bundle.parts.filter((part) => ITEMS[part] && !BUNDLES[part]);
+    if (paid.slice().sort().join("+") === want) return bundleId;
+  }
+  return null;
 }
 
 /* Priced by exactly the derivation the fixed bundles use above — 10% off the
@@ -313,7 +366,7 @@ async function downloadsFor(env, id, baseUrl) {
     const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, part);
     links.push({
       id: part,
-      name: (ITEMS[part] && ITEMS[part].name) || FREE_NAMES[part] || part,
+      name: productName(part),
       url: new URL("/download?t=" + encodeURIComponent(token), baseUrl).toString(),
     });
   }
@@ -336,6 +389,11 @@ function mimeFor(key) {
 
 const DOWNLOAD_TOKEN_DAYS = 365;   // how long a buyer's download link keeps working
 const LIBRARY_TOKEN_MINUTES = 30;  // magic-link window for the purchase library
+const REVIEW_TOKEN_DAYS = 90;      // how long a mailed "rate this" link stays live
+const REVIEW_MAX_NAME = 60;
+const REVIEW_MAX_BODY = 1200;
+const REVIEW_FOLLOWUP_DAYS = 7;    // the cron asks this long after a purchase
+const REVIEW_FOLLOWUP_CAP = 50;    // most emails one cron run may send
 
 const ROUTES = {
   "/lead": ["POST"],
@@ -344,6 +402,17 @@ const ROUTES = {
   "/webhook": ["POST"],
   "/download": ["GET"],
   "/library": ["GET", "POST"],
+  /* Served here since 2026-09. It used to live on worker.js, whose price table
+     only ever knew "book" and "bundle" -- so a visitor outside India saw
+     dollars on the Field Guide and rupees on the other ten products. Built
+     from ITEMS, this one knows every product and every bundle. worker.js keeps
+     its own copy for the paid blog post; nothing there changed. */
+  "/pricing": ["GET"],
+  "/review": ["POST"],
+  "/review/confirm": ["GET"],
+  "/reviews": ["GET"],
+  "/reviews/summary": ["GET"],
+  "/admin/reviews": ["GET"],
 };
 
 export default {
@@ -381,10 +450,65 @@ export default {
       if (path === "/download") return await handleDownload(env, cors, url);
       if (path === "/library" && request.method === "POST") return await handleLibraryPost(request, env, ctx, cors, url);
       if (path === "/library" && request.method === "GET") return await handleLibraryGet(env, cors, url);
+      if (path === "/pricing") return handlePricing(request, cors);
+      if (path === "/review") return await handleReviewPost(request, env, ctx, cors, url);
+      if (path === "/review/confirm") return await handleReviewConfirm(env, cors, url);
+      if (path === "/reviews") return await handleReviewsGet(env, cors, url);
+      if (path === "/reviews/summary") return await handleReviewSummary(env, cors);
+      if (path === "/admin/reviews") return await handleAdminReviews(env, cors, url);
 
       return json({ ok: false, error: "Not found" }, 404, cors);
     } catch (err) {
       return json({ ok: false, error: "Server error", detail: scrub(err, env) }, 500, cors);
+    }
+  },
+
+  /* Daily cron (dashboard → Settings → Triggers → "0 4 * * *").
+
+     Reviews only exist if you ask for them, and the receipt is the wrong
+     moment to ask — nobody has read anything yet. So a week after each order
+     this sends exactly one "how was it?" email, and sets review_asked so it
+     can never send a second. The window is deliberately a day wide rather
+     than "older than 7 days": a missed run should skip a day's buyers, not
+     wake up and mail every customer you have ever had.
+
+     Capped per run, and every failure is swallowed per-order — one bad
+     address must not stop the other forty-nine. */
+  async scheduled(event, env, ctx) {
+    if (!env.DB) return;
+    const now = Date.now();
+    const newest = now - REVIEW_FOLLOWUP_DAYS * 86400000;
+    const oldest = newest - 86400000;
+
+    const res = await env.DB.prepare(
+      "SELECT id, email, product FROM orders " +
+        "WHERE status = 'paid' AND review_asked = 0 AND paid_at BETWEEN ? AND ? " +
+        "ORDER BY paid_at ASC LIMIT ?"
+    )
+      .bind(oldest, newest, REVIEW_FOLLOWUP_CAP)
+      .all();
+
+    for (const order of (res && res.results) || []) {
+      const product = componentsFor(order.product).find(isReviewable);
+      try {
+        // Someone who already reviewed off the receipt link should not then be
+        // asked to review the same thing a week later.
+        const already = product
+          ? await env.DB.prepare("SELECT id FROM reviews WHERE email = ? AND product = ?")
+              .bind(order.email, product)
+              .first()
+          : true;
+        if (!already) {
+          // WORKER_URL, not SITE_URL: /review/confirm is a route on THIS
+          // worker. Every other caller has a real request to take its origin
+          // from; a cron has none, so it has to be told.
+          await sendReviewInvite(env, ctx, workerOrigin(env), order.email, product, false);
+        }
+      } catch (e) {
+        // fall through — marking it asked below is still the right outcome,
+        // since a retry loop on a broken address helps nobody
+      }
+      await env.DB.prepare("UPDATE orders SET review_asked = 1 WHERE id = ?").bind(order.id).run();
     }
   },
 };
@@ -582,7 +706,12 @@ async function handleVerify(request, env, ctx, cors, url) {
     await maybeSendEmail(env, ctx, {
       to: result.order.email,
       subject: "Your purchase: " + item.name,
-      html: receiptEmailHtml(item.name, downloads, libraryUrl),
+      html: receiptEmailHtml(
+        item.name,
+        downloads,
+        libraryUrl,
+        await reviewLinkFor(env, url, result.order.email, id)
+      ),
     });
   }
 
@@ -647,7 +776,12 @@ async function handleWebhook(request, env, ctx, cors) {
     await maybeSendEmail(env, ctx, {
       to: result.order.email,
       subject: "Your purchase: " + (item ? item.name : result.order.product),
-      html: receiptEmailHtml(item ? item.name : result.order.product, downloads, libraryUrl),
+      html: receiptEmailHtml(
+        item ? item.name : result.order.product,
+        downloads,
+        libraryUrl,
+        await reviewLinkFor(env, request.url, result.order.email, result.order.product)
+      ),
     });
   }
 
@@ -716,7 +850,10 @@ async function handleLibraryPost(request, env, ctx, cors, url) {
 async function handleLibraryGet(env, cors, url) {
   const token = url.searchParams.get("t") || "";
   const claim = await readToken(env.RAZORPAY_KEY_SECRET, token);
-  if (!claim || !claim.email) return json({ ok: false, error: "This link is invalid or has expired." }, 403, cors);
+  // scope:"review" tokens live for 90 days and travel in marketing email. They
+  // prove an address, not an entitlement, so they must never open the library.
+  if (!claim || !claim.email || claim.scope === "review")
+    return json({ ok: false, error: "This link is invalid or has expired." }, 403, cors);
 
   const rows = await ordersForEmail(env, claim.email);
   const orders = await Promise.all(
@@ -746,6 +883,383 @@ async function handleLibraryGet(env, cors, url) {
   );
 
   return json({ ok: true, orders }, 200, cors);
+}
+
+/* ---------------------------------------------------------------------------
+   Pricing
+
+   The website asks one question on load — "which currency am I looking at?" —
+   and gets back every price already formatted, so no arithmetic crosses the
+   wire. This used to be answered by worker.js, whose table knew two products
+   out of twelve; built from ITEMS it now knows all of them plus every bundle.
+--------------------------------------------------------------------------- */
+
+function handlePricing(request, cors) {
+  const country =
+    (request.cf && request.cf.country) || request.headers.get("cf-ipcountry") || "";
+  const products = {};
+  for (const [id, item] of Object.entries(ITEMS)) {
+    products[id] = { name: item.name, INR: money("INR", item.INR), USD: money("USD", item.USD) };
+  }
+  // no-store: geo-dependent, and a cached answer would show one visitor the
+  // other's currency. Same reasoning as worker.js's own /pricing.
+  return json({ country, currency: currencyFor(country), products, posts: {} }, 200, cors, {
+    "Cache-Control": "no-store",
+  });
+}
+
+/* ---------------------------------------------------------------------------
+   Reviews
+
+   Only people who own a thing may rate it, which is what makes the stars worth
+   printing. Ownership is read from the orders table — the same rows that drive
+   the purchase library — so there is no separate notion of a customer to keep
+   in step, and a bundle buyer is automatically entitled to review each of the
+   parts the bundle actually delivered.
+--------------------------------------------------------------------------- */
+
+/* Reviewable = a real thing someone received. Bundles are excluded because a
+   bundle's rating is its components' ratings, and so are the notify-only lead
+   keys ("notify-single-company"), which have neither a price nor a file — an
+   order row for one records interest, not a delivery. */
+function isReviewable(id) {
+  if (!id || BUNDLES[id] || String(id).startsWith("mix:")) return false;
+  return !!ITEMS[id] || !!FILES[id];
+}
+
+function productName(id) {
+  return (ITEMS[id] && ITEMS[id].name) || FREE_NAMES[id] || id;
+}
+
+/* Everything this address may review, mapped to how it was acquired. A paid
+   order outranks a free one for the same product, so somebody who took the
+   dossier preview and later bought the kit is tagged "buyer", not "download". */
+async function reviewableFor(env, email) {
+  const rows = await ordersForEmail(env, email);
+  const out = new Map();
+  for (const row of rows) {
+    const kind = row.kind === "free" ? "download" : "buyer";
+    for (const part of componentsFor(row.product)) {
+      if (!isReviewable(part)) continue;
+      if (out.get(part) !== "buyer") out.set(part, kind);
+    }
+  }
+  return out;
+}
+
+function newReviewId() {
+  return "rev_" + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+}
+
+async function handleReviewPost(request, env, ctx, cors, url) {
+  const body = await safeJson(request);
+  const product = String(body.product || "").trim();
+  const rating = Math.trunc(Number(body.rating));
+  const name = String(body.name || "").trim().slice(0, REVIEW_MAX_NAME);
+  const text = String(body.body || "").trim().slice(0, REVIEW_MAX_BODY);
+
+  if (!isReviewable(product)) return json({ ok: false, error: "Unknown product" }, 400, cors);
+  if (!(rating >= 1 && rating <= 5))
+    return json({ ok: false, error: "Choose a rating from 1 to 5 stars" }, 400, cors);
+  if (!name) return json({ ok: false, error: "Please add the name to show with your review" }, 400, cors);
+
+  /* Two ways in. A token — from a review email, or from the library page the
+     visitor already opened with one — proves the address outright, so the
+     review publishes immediately. A typed email proves nothing: knowing
+     someone's address would otherwise be enough to post in their name. So
+     that review is held and a one-click confirm link goes to the address. */
+  const claim = body.t ? await readToken(env.RAZORPAY_KEY_SECRET, String(body.t)) : null;
+  const verified = !!(claim && claim.email);
+  const email = normalizeEmail(verified ? claim.email : body.email);
+  if (!isValidEmail(email)) return json({ ok: false, error: "Valid email required" }, 400, cors);
+
+  const owned = await reviewableFor(env, email);
+  if (!owned.has(product))
+    return json(
+      { ok: false, error: "No purchase found under that email address. Reviews are open to buyers only." },
+      403,
+      cors
+    );
+
+  const existing = await env.DB.prepare("SELECT * FROM reviews WHERE email = ? AND product = ?")
+    .bind(email, product)
+    .first();
+
+  /* An unverified caller may create a pending review, and may correct one that
+     is still pending — the confirmation email might not have arrived. What it
+     may NOT do is edit a review that is already live, because that would let
+     anyone who knows the address rewrite a published review into anything they
+     liked, instantly. Those callers are sent a fresh token instead. */
+  if (existing && !verified && existing.status !== "pending") {
+    await sendReviewInvite(env, ctx, url, email, product);
+    return json(
+      { ok: true, published: false, emailed: true,
+        message: "You've already reviewed this. We've emailed you a link to change it." },
+      200,
+      cors
+    );
+  }
+
+  const now = Date.now();
+  const status = verified ? "published" : "pending";
+  if (existing) {
+    await env.DB.prepare(
+      "UPDATE reviews SET name = ?, rating = ?, body = ?, kind = ?, status = ?, created = ? WHERE id = ?"
+    )
+      .bind(name, rating, text || null, owned.get(product), status, now, existing.id)
+      .run();
+  } else {
+    await env.DB.prepare(
+      "INSERT INTO reviews (id, product, email, name, rating, body, kind, status, featured, created) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)"
+    )
+      .bind(newReviewId(), product, email, name, rating, text || null, owned.get(product), status, now)
+      .run();
+  }
+
+  if (verified) return json({ ok: true, published: true }, 200, cors);
+
+  await sendReviewInvite(env, ctx, url, email, product, true);
+  return json({ ok: true, published: false, confirm: true }, 200, cors);
+}
+
+/* A signed "rate this" link for one person and one product, or "" when there
+   is nothing to rate. One builder for all three senders — the receipt, the
+   confirm step and the weekly cron — so the 90-day scope can never be
+   accidentally left off one of them.
+
+   Given a bundle or a mix, it points at the first component worth reviewing:
+   a receipt for seven files should not carry seven separate asks. */
+async function reviewLinkFor(env, baseUrl, email, orderProduct) {
+  if (!env.RAZORPAY_KEY_SECRET) return "";
+  const product = componentsFor(orderProduct).find(isReviewable);
+  if (!product) return "";
+  const token = await mintReviewToken(env.RAZORPAY_KEY_SECRET, email);
+  const target = new URL("/review/confirm", baseUrl);
+  target.searchParams.set("t", token);
+  target.searchParams.set("p", product);
+  return target.toString();
+}
+
+/* Mails that link. `confirming` distinguishes the second step of a review
+   typed into the site from the cold ask a week after purchase. */
+async function sendReviewInvite(env, ctx, url, email, product, confirming) {
+  const link = await reviewLinkFor(env, url, email, product);
+  if (!link) return;
+  await maybeSendEmail(env, ctx, {
+    to: email,
+    subject: confirming ? "Confirm your review" : "How was " + productName(product) + "?",
+    html: reviewInviteEmailHtml(link, productName(product), !!confirming),
+  });
+}
+
+/* Clicking the emailed link. Publishes a pending review if there is one;
+   otherwise hands the visitor to the product page with a live token in the URL
+   so the form there can submit straight through without a second round trip. */
+async function handleReviewConfirm(env, cors, url) {
+  const claim = await readToken(env.RAZORPAY_KEY_SECRET, url.searchParams.get("t") || "");
+  const product = String(url.searchParams.get("p") || "").trim();
+  if (!claim || !claim.email || !isReviewable(product))
+    return json({ ok: false, error: "This link is invalid or has expired." }, 403, cors);
+
+  const email = normalizeEmail(claim.email);
+  // 'hidden' is deliberately not revivable here — un-hiding is the admin's
+  // decision, not the reviewer's.
+  await env.DB.prepare(
+    "UPDATE reviews SET status = 'published' WHERE email = ? AND product = ? AND status = 'pending'"
+  )
+    .bind(email, product)
+    .run();
+
+  const site = (env.SITE_URL || url.origin).replace(/\/+$/, "");
+  const back = site + "/" + (REVIEW_PAGES[product] || "products.html") +
+    "?review=" + encodeURIComponent(product) + "&t=" + encodeURIComponent(url.searchParams.get("t") || "");
+  return new Response(null, { status: 302, headers: { ...cors, Location: back } });
+}
+
+/* Which page on the site shows a given product's reviews. Used only to send a
+   confirming reviewer somewhere sensible; an id missing from here lands on the
+   products page, which is the wrong page but never a broken one.
+
+   These are paths, and they are NOT all the same shape on purpose: the short
+   ones each have a 200 rewrite in Website/_redirects, and the two ending
+   .html do not. Writing /field-guide here would work only for as long as
+   Netlify's "pretty URLs" default stays on, and a 404 at the end of a review
+   link is the one place the whole flow cannot afford one. */
+const REVIEW_PAGES = {
+  book: "field-guide.html",
+  bundle: "field-guide.html",
+  ttl: "ttl",
+  "ttl-preview": "ttl",
+  checklist: "checklist",
+  "checklist-ai": "checklist",
+  "sss-playbook": "special-situations",
+  "sss-bot": "special-situations",
+  "ipo-bot": "ipo-bot",
+  transcriber: "transcriber",
+  any2md: "markdown-converter",
+  "html-to-mp4": "html-to-mp4",
+  "fin-model": "fin-model",
+  deck: "deck",
+};
+
+/* Published reviews for one product, newest first. Public, so it returns a
+   display name and never an email address. */
+async function handleReviewsGet(env, cors, url) {
+  const product = String(url.searchParams.get("product") || "").trim();
+  if (!isReviewable(product)) return json({ ok: false, error: "Unknown product" }, 400, cors);
+
+  const res = await env.DB.prepare(
+    "SELECT id, name, rating, body, kind, featured, created FROM reviews " +
+      "WHERE product = ? AND status = 'published' ORDER BY featured DESC, created DESC"
+  )
+    .bind(product)
+    .all();
+  const reviews = ((res && res.results) || []).map((r) => ({
+    id: r.id,
+    name: r.name,
+    rating: r.rating,
+    body: r.body || "",
+    verified: r.kind === "buyer",
+    featured: !!r.featured,
+    created: r.created,
+  }));
+
+  return json({ ok: true, product, reviews }, 200, cors, {
+    "Cache-Control": "public, max-age=300",
+  });
+}
+
+/* One call that paints the whole catalogue: average, review count, owner count
+   and the single best review per product. The card grid would otherwise make
+   twelve requests to draw one screen.
+
+   Both queries read every row rather than aggregating in SQL, because a bundle
+   order has to be fanned out through componentsFor() before it can be counted
+   against anything — and SQLite cannot do that. The orders table is small and
+   the response is cached for five minutes at the edge; if it ever stops being
+   small, this is the thing to replace with a rollup table. */
+async function handleReviewSummary(env, cors) {
+  const owners = new Map();   // product -> Set(email)
+  const orderRows = await env.DB.prepare(
+    "SELECT email, product FROM orders WHERE status = 'paid'"
+  ).all();
+  for (const row of (orderRows && orderRows.results) || []) {
+    for (const part of componentsFor(row.product)) {
+      if (!isReviewable(part)) continue;
+      if (!owners.has(part)) owners.set(part, new Set());
+      owners.get(part).add(row.email);
+    }
+  }
+
+  const reviewRows = await env.DB.prepare(
+    "SELECT product, name, rating, body, kind, featured, created FROM reviews WHERE status = 'published'"
+  ).all();
+
+  const out = {};
+  for (const part of owners.keys()) out[part] = { avg: 0, count: 0, owners: owners.get(part).size, best: null };
+
+  for (const r of (reviewRows && reviewRows.results) || []) {
+    const row = out[r.product] || (out[r.product] = { avg: 0, count: 0, owners: 0, best: null });
+    row.count += 1;
+    row.avg += r.rating;
+    const candidate = {
+      name: r.name,
+      rating: r.rating,
+      body: r.body || "",
+      verified: r.kind === "buyer",
+      featured: !!r.featured,
+      created: r.created,
+    };
+    if (isBetterReview(candidate, row.best)) row.best = candidate;
+  }
+  for (const key of Object.keys(out)) {
+    out[key].avg = out[key].count ? Math.round((out[key].avg / out[key].count) * 10) / 10 : 0;
+  }
+
+  return json({ ok: true, products: out }, 200, cors, { "Cache-Control": "public, max-age=300" });
+}
+
+/* "Best" means: one you pinned, then the highest rating, then the one that
+   actually says something, then the most recent. Length is a proxy for effort,
+   not for quality, but it beats showing a five-star review that reads "good". */
+function isBetterReview(a, b) {
+  if (!b) return true;
+  if (!!a.featured !== !!b.featured) return a.featured;
+  if (a.rating !== b.rating) return a.rating > b.rating;
+  if (a.body.length !== b.body.length) return a.body.length > b.body.length;
+  return a.created > b.created;
+}
+
+/* The moderation escape hatch. Reviews publish without approval, so this is
+   how an abusive or spam one comes down — and it can only hide or pin, never
+   reword. Editing someone else's review into something nicer is exactly the
+   thing that makes a review section worthless. */
+async function handleAdminReviews(env, cors, url) {
+  const key = url.searchParams.get("key") || "";
+  if (!env.ADMIN_KEY || !timingSafeEqual(key, env.ADMIN_KEY))
+    return json({ ok: false, error: "Not found" }, 404, cors);
+
+  const action = String(url.searchParams.get("action") || "").trim();
+  const id = String(url.searchParams.get("id") || "").trim();
+  if (action && id) {
+    if (action === "hide") {
+      await env.DB.prepare("UPDATE reviews SET status = 'hidden', hidden_reason = ? WHERE id = ?")
+        .bind(String(url.searchParams.get("reason") || "").slice(0, 200) || "unspecified", id)
+        .run();
+    } else if (action === "show") {
+      await env.DB.prepare("UPDATE reviews SET status = 'published', hidden_reason = NULL WHERE id = ?")
+        .bind(id)
+        .run();
+    } else if (action === "feature" || action === "unfeature") {
+      await env.DB.prepare("UPDATE reviews SET featured = ? WHERE id = ?")
+        .bind(action === "feature" ? 1 : 0, id)
+        .run();
+    } else {
+      return json({ ok: false, error: "Unknown action" }, 400, cors);
+    }
+  }
+
+  const res = await env.DB.prepare("SELECT * FROM reviews ORDER BY created DESC").all();
+  const rows = (res && res.results) || [];
+
+  // Rendered as a page rather than JSON: the person who uses this is not going
+  // to read a wall of braces to decide whether a review is spam.
+  const link = (act, row, label) =>
+    '<a href="?key=' + encodeURIComponent(key) + "&action=" + act + "&id=" + encodeURIComponent(row.id) +
+    '" style="margin-right:10px;">' + label + "</a>";
+  const body = rows.length
+    ? rows
+        .map(
+          (r) =>
+            '<tr style="border-top:1px solid #E7E4DA;">' +
+            "<td>" + "★".repeat(r.rating) + "</td>" +
+            "<td>" + escapeHtml(productName(r.product)) + "</td>" +
+            "<td>" + escapeHtml(r.name) + "<br><small>" + escapeHtml(r.email) + "</small></td>" +
+            "<td>" + escapeHtml(r.body || "") + "</td>" +
+            "<td>" + r.status + (r.featured ? " · pinned" : "") + "</td>" +
+            "<td>" +
+            (r.status === "hidden" ? link("show", r, "Un-hide") : link("hide", r, "Hide")) +
+            (r.featured ? link("unfeature", r, "Unpin") : link("feature", r, "Pin")) +
+            "</td></tr>"
+        )
+        .join("")
+    : '<tr><td colspan="6" style="padding:24px 0;">No reviews yet.</td></tr>';
+
+  const html =
+    '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">' +
+    "<title>Reviews</title>" +
+    "<style>body{font:14px/1.5 system-ui,sans-serif;margin:24px;color:#211F1B;}" +
+    "table{border-collapse:collapse;width:100%;}td,th{padding:8px;vertical-align:top;text-align:left;}" +
+    "small{color:#6B675E;}</style>" +
+    "<h1>Reviews</h1><p>Hiding takes a review off the site. There is deliberately no way to edit one.</p>" +
+    "<table><tr><th>Rating</th><th>Product</th><th>Who</th><th>Said</th><th>Status</th><th></th></tr>" +
+    body +
+    "</table>";
+  return new Response(html, {
+    status: 200,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...cors },
+  });
 }
 
 /* ---------------------------------------------------------------------------
@@ -977,7 +1491,7 @@ export function notifyEmailHtml() {
    bundle receipt with a single link is exactly the "I paid and never got the
    rest" support thread this worker exists to prevent. A bare URL string is
    still accepted so any older caller keeps working. */
-export function receiptEmailHtml(itemName, downloads, libraryUrl) {
+export function receiptEmailHtml(itemName, downloads, libraryUrl, reviewUrl) {
   // itemName is developer-controlled today (it comes from the ITEMS table
   // above, keyed by a product slug the server itself chose at /checkout
   // time) -- but it's escaped anyway on the assumption that a future task
@@ -1000,7 +1514,17 @@ export function receiptEmailHtml(itemName, downloads, libraryUrl) {
     body +
     '<p style="margin: 0; font-size: 13px; color: ' + EMAIL_MUTED + ';">This is your order confirmation — keep it for your records. Lost ' +
     (links.length > 1 ? "these links" : "this link") +
-    ' later? Recover ' + (links.length > 1 ? "them" : "it") + ' any time at <a href="' + libraryUrl + '" style="color: ' + EMAIL_INK + ';">your purchase library</a>.</p>'
+    ' later? Recover ' + (links.length > 1 ? "them" : "it") + ' any time at <a href="' + libraryUrl + '" style="color: ' + EMAIL_INK + ';">your purchase library</a>.</p>' +
+    /* The ask, kept deliberately small and at the bottom. Nobody has read
+       anything yet at the moment this email arrives, so the real request is
+       the follow-up a week later -- this line is only here for the buyer who
+       already knows what they think and would otherwise have nowhere to say
+       it. Omitted entirely when there is no token to link to. */
+    (reviewUrl
+      ? '<p style="margin: 12px 0 0 0; font-size: 13px; color: ' + EMAIL_MUTED +
+        ';">Once you\'ve had a look — <a href="' + reviewUrl + '" style="color: ' + EMAIL_INK +
+        ';">rate it ★★★★★</a>. Honest ratings only, please; they\'re the only thing a new reader has to go on.</p>'
+      : "")
   );
 }
 
@@ -1012,6 +1536,24 @@ export function magicLinkEmailHtml(libraryUrl) {
     " minutes.</p>" +
     emailButton("View my purchases", libraryUrl) +
     '<p style="margin: 0; font-size: 13px; color: ' + EMAIL_MUTED + ';">If you didn\'t request this, you can safely ignore this email.</p>'
+  );
+}
+
+/* Two jobs, one template. `confirming` is the second step of a review typed
+   into the website — the reviewer has already written it and only has to prove
+   the address. Otherwise this is the ask itself, sent a week after purchase. */
+export function reviewInviteEmailHtml(reviewUrl, name, confirming) {
+  const heading = confirming ? "One click to post your review" : "How was " + escapeHtml(name) + "?";
+  const lead = confirming
+    ? "Your review of <b>" + escapeHtml(name) + "</b> is written and waiting. Confirming just proves this address is yours — nobody can post a review in your name."
+    : "You picked up <b>" + escapeHtml(name) + "</b> a week ago. If it was useful — or if it wasn't — a rating helps the next person decide. It takes about thirty seconds.";
+  return emailShell(
+    '<h1 style="margin: 0 0 12px 0; font-family: ' + EMAIL_FONT + '; font-size: 22px; color: ' + EMAIL_INK + ';">' + heading + "</h1>" +
+    '<p style="margin: 0;">' + lead + "</p>" +
+    emailButton(confirming ? "Post my review" : "Rate it ★★★★★", reviewUrl) +
+    '<p style="margin: 0; font-size: 13px; color: ' + EMAIL_MUTED + ';">Please be honest — a page of nothing but five stars helps nobody. ' +
+    (confirming ? "If you didn't write this, ignore this email and it will never appear." : "Don't want these? Just reply with \"no thanks\" and I won't ask again.") +
+    "</p>"
   );
 }
 
@@ -1029,6 +1571,21 @@ export async function mintDownloadToken(secret, id) {
 
 export async function mintLibraryToken(secret, email) {
   return makeToken(secret, { email, exp: Date.now() + LIBRARY_TOKEN_MINUTES * 60000 });
+}
+
+/* Proves someone owns the address a review is posted under, and nothing else.
+
+   It has to live far longer than the library's 30 minutes -- it is mailed out
+   with a receipt and again a week later, and people reply to email when they
+   get round to it. That long life is exactly why it carries scope:"review":
+   handleLibraryGet refuses it, so a review link forwarded to a friend cannot
+   be turned into a download link for everything its owner has ever bought. */
+export async function mintReviewToken(secret, email) {
+  return makeToken(secret, {
+    email,
+    scope: "review",
+    exp: Date.now() + REVIEW_TOKEN_DAYS * 86400000,
+  });
 }
 
 export async function makeToken(secret, payload) {
@@ -1093,6 +1650,22 @@ function normaliseCurrency(c) {
   c = String(c || "").toUpperCase();
   return c === "INR" || c === "USD" ? c : "";
 }
+/* Smallest units -> the string the website prints. Rupees drop a trailing
+   ".00" because nobody writes ₹299.00; dollars never do, because $7.99 with
+   the cents lopped off would read as a different price. Copied verbatim from
+   worker.js so the two /pricing responses format identically. */
+function money(currency, amount) {
+  const v = (amount / 100).toFixed(2).replace(/\.00$/, "");
+  return currency === "INR" ? "₹" + v : "$" + (amount / 100).toFixed(2);
+}
+/* Where this worker answers. Only the cron needs it — everything else derives
+   the origin from the request it is already handling. The fallback is the
+   address the website's CONFIG.shopWorkerUrl already points at, so the cron
+   works before anyone thinks to set the variable. */
+function workerOrigin(env) {
+  return (env.WORKER_URL || "https://shop-worker.winxyz.workers.dev").replace(/\/+$/, "");
+}
+
 function normalizeEmail(e) {
   return String(e || "").trim().toLowerCase();
 }
@@ -1119,7 +1692,7 @@ function json(obj, status, cors, extra) {
    along inside an error message. */
 function scrub(err, env) {
   let msg = String(err && err.message ? err.message : err);
-  for (const secret of [env.RAZORPAY_KEY_SECRET, env.RAZORPAY_WEBHOOK_SECRET, env.BREVO_API_KEY]) {
+  for (const secret of [env.RAZORPAY_KEY_SECRET, env.RAZORPAY_WEBHOOK_SECRET, env.BREVO_API_KEY, env.ADMIN_KEY]) {
     if (secret) msg = msg.split(secret).join("***");
   }
   return msg;

@@ -2372,3 +2372,299 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   font-size: 0.95rem;
   line-height: 1.4;
 }
+
+/* ============================================================
+   REVIEWS (.rv-*)
+
+   Every element here is written by REVIEWS in js/main.js, so nothing
+   in the HTML depends on these class names except the three mount
+   points (data-reviews, data-rv-chip, data-reviews-strip).
+
+   The stars are two stacked copies of the same five glyphs: a faint
+   one underneath and a gold one on top, clipped to a percentage. That
+   draws 4.6 as 4.6 rather than rounding it up to five, which matters
+   on a page whose whole job is to be believed.
+   ============================================================ */
+
+/* Visually hidden but still read aloud. The rating radios are stars to
+   the eye and "4 stars" to a screen reader; without this they are five
+   unlabelled controls. */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.rv-stars {
+  position: relative;
+  display: inline-block;
+  color: var(--faint);
+  font-size: 1em;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  white-space: nowrap;
+  /* The glyphs are the layout; the gold layer is clipped over the top. */
+}
+.rv-stars::before { content: "★★★★★"; }
+.rv-stars-on {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* ---- the compact chip under a product card ---- */
+.rv-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--size-small);
+  color: var(--muted);
+}
+/* A product with nothing to say leaves no gap in the card's flex column. */
+.rv-chip:empty { display: none; }
+.rv-chip b { color: var(--ink); font-weight: 600; }
+.rv-count { color: var(--faint); }
+.rv-owners { color: var(--faint); }
+.rv-dot { color: var(--faint); opacity: 0.6; }
+
+/* ---- the full section on a product page ---- */
+.rv-section {
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-3);
+  margin-top: var(--space-4);
+}
+.rv-head h2 { font-size: var(--size-h2); margin: 0 0 0.5rem; }
+.rv-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: var(--size-small);
+  margin: 0;
+}
+.rv-summary .rv-stars { font-size: 1.25rem; }
+.rv-summary b { color: var(--ink); font-size: 1.05rem; }
+
+.rv-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: var(--space-2) 0;
+  max-width: 22rem;
+}
+.rv-bar-row {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 2rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--size-small);
+  color: var(--faint);
+}
+.rv-bar {
+  height: 6px;
+  border-radius: 100px;
+  background: var(--hairline-soft);
+  overflow: hidden;
+}
+.rv-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 100px;
+}
+
+.rv-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+}
+.rv-item {
+  background: var(--bg-raise);
+  border: 1px solid var(--hairline-soft);
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem;
+}
+.rv-item-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.rv-who { color: var(--ink); font-weight: 600; font-size: var(--size-small); }
+.rv-body {
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: 1.7;
+  margin: 0;
+  /* Reviews are typed by strangers into a free-text box; a pasted URL or a
+     200-character word must not push the card wider than the grid. */
+  overflow-wrap: anywhere;
+}
+.rv-tag {
+  font-size: var(--size-micro);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 100px;
+  padding: 0.15rem 0.55rem;
+}
+/* Someone who took a free download is verified too, just not as a buyer. */
+.rv-tag--soft {
+  color: var(--faint);
+  background: transparent;
+  border-color: var(--hairline);
+}
+
+/* ---- the write-a-review form ---- */
+.rv-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hairline-soft);
+  max-width: 34rem;
+}
+.rv-rate {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: row-reverse;      /* so :hover can reach the stars before it */
+  justify-content: flex-end;
+  gap: 0.15rem;
+}
+.rv-rate-star { cursor: pointer; line-height: 1; }
+.rv-rate-star input {
+  position: absolute;
+  opacity: 0;
+  width: 1px; height: 1px;
+}
+.rv-rate-star span[aria-hidden] {
+  display: inline-block;
+  font-size: 1.9rem;
+  color: var(--faint);
+  transition: color 0.12s ease;
+}
+/* Reversed row: hovering a star lights it and every star drawn after it in
+   the DOM, which is every LOWER star on screen. */
+.rv-rate-star:hover span[aria-hidden],
+.rv-rate-star:hover ~ .rv-rate-star span[aria-hidden],
+.rv-rate-star input:checked ~ span[aria-hidden],
+.rv-rate-star:has(input:checked) ~ .rv-rate-star span[aria-hidden] {
+  color: var(--accent);
+}
+.rv-rate-star input:focus-visible ~ span[aria-hidden] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.rv-input {
+  width: 100%;
+  background: var(--bg-raise);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--size-small);
+  padding: 0.7rem 0.9rem;
+}
+.rv-input::placeholder { color: var(--faint); }
+.rv-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rv-textarea { resize: vertical; min-height: 5.5rem; }
+.rv-note { color: var(--muted); font-size: var(--size-small); margin: 0; }
+
+/* ---- the homepage strip ---- */
+.rv-strip-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+.rv-strip-item {
+  background: var(--bg-raise);
+  border: 1px solid var(--hairline-soft);
+  border-radius: 14px;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+@media (max-width: 560px) {
+  .rv-list, .rv-strip-list { grid-template-columns: 1fr; }
+  .rv-rate-star span[aria-hidden] { font-size: 2.2rem; }  /* a real tap target */
+}
+
+/* The per-order rating row on the purchase library. Its own classes rather
+   than the .rv-* form above: this is five buttons and a name, not a review
+   form, and the token in the page URL means it posts straight through. */
+.lib-rate {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hairline-soft);
+}
+.lib-stars { display: inline-flex; gap: 0.1rem; }
+.lib-star {
+  background: none;
+  border: 0;
+  padding: 0 0.1rem;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--faint);
+  cursor: pointer;
+  transition: color 0.12s ease;
+}
+.lib-star:hover, .lib-star.is-on { color: var(--accent); }
+.lib-star:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.lib-name { max-width: 12rem; padding: 0.45rem 0.7rem; }
+.lib-rate-note { color: var(--muted); font-size: var(--size-small); flex-basis: 100%; }
+
+/* The one review shown on the email step of checkout — the last screen before
+   money changes hands, and the point at which "has anyone else actually bought
+   this?" is the question standing in the way. */
+.co-quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--bg-raise);
+  border: 1px solid var(--hairline-soft);
+  border-left: 2px solid var(--accent);
+  border-radius: 10px;
+}
+.co-quote q {
+  color: var(--ink);
+  font-size: var(--size-small);
+  line-height: 1.6;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.co-quote .rv-who { color: var(--muted); font-weight: 500; }

@@ -8,8 +8,8 @@
   <link rel="canonical" href="https://iamgani.com/my-library">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=16">
-  <script src="js/main.js?v=16" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=17">
+  <script src="js/main.js?v=17" defer></script>
 </head>
 <body>
 
@@ -223,6 +223,26 @@
       return '<a class="link-arrow" href="' + mailto + '">Email us for a fresh copy <span class="arrow">→</span></a>';
     }
 
+    /* The lowest-friction place on the whole site to ask for a review: the
+       visitor is holding a valid library token, so the worker takes the rating
+       as proven and publishes it at once — no email round trip, no second
+       click. A bundle is rated by its first component, because "Every Tool &
+       Skill" is not a thing anyone has an opinion about; the tools are. */
+    function reviewMarkup(o) {
+      var target = (o.downloads && o.downloads.length && o.downloads[0].id) || o.product;
+      var stars = "";
+      for (var n = 1; n <= 5; n++) {
+        stars += '<button type="button" class="lib-star" data-rate="' + n + '" ' +
+                 'aria-label="' + n + ' star' + (n > 1 ? "s" : "") + '">★</button>';
+      }
+      return '<div class="lib-rate" data-rate-product="' + escapeHtml(target) + '">' +
+               '<span class="micro-label">Rate it</span>' +
+               '<span class="lib-stars">' + stars + "</span>" +
+               '<input type="text" class="lib-name rv-input" maxlength="60" placeholder="Name to show" aria-label="Name to show with your review">' +
+               '<span class="lib-rate-note" aria-live="polite"></span>' +
+             "</div>";
+    }
+
     function orderCard(o) {
       return (
         '<div class="card">' +
@@ -232,9 +252,61 @@
             '<span class="price-tag">' + escapeHtml(formatMoney(o.amount, o.currency)) + '</span>' +
             downloadMarkup(o) +
           '</div>' +
+          reviewMarkup(o) +
         '</div>'
       );
     }
+
+    /* One delegated handler for every star on the page. A rating alone is a
+       complete review -- asking for prose before accepting a click is how you
+       end up with no ratings at all -- so the note afterwards invites a
+       comment on the product page rather than demanding one up front. */
+    document.addEventListener("click", function (e) {
+      var star = e.target.closest ? e.target.closest(".lib-star") : null;
+      if (!star) return;
+      var box = star.closest(".lib-rate");
+      var nameEl = box.querySelector(".lib-name");
+      var note = box.querySelector(".lib-rate-note");
+      var rating = Number(star.getAttribute("data-rate"));
+
+      // Light the stars first, whatever happens next: the click must feel
+      // like it landed even if the name is still missing.
+      box.querySelectorAll(".lib-star").forEach(function (s, i) {
+        s.classList.toggle("is-on", i < rating);
+      });
+
+      // Remembered across cards, so rating four things is four clicks and one
+      // bit of typing rather than four.
+      try {
+        if (!nameEl.value) nameEl.value = localStorage.getItem("reviewName") || "";
+      } catch (err) { /* private mode */ }
+
+      if (!nameEl.value.trim()) {
+        note.textContent = "Add the name to show, then tap a star.";
+        nameEl.focus();
+        return;
+      }
+      try { localStorage.setItem("reviewName", nameEl.value.trim()); } catch (err) {}
+
+      note.textContent = "Saving…";
+      fetch(api + "/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          t: token,
+          product: box.getAttribute("data-rate-product"),
+          rating: rating,
+          name: nameEl.value.trim()
+        })
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          note.textContent = res.ok
+            ? "Thanks — posted. Add a few words on the product page if you have them."
+            : (res.d.error || "That didn't save.");
+        })
+        .catch(function () { note.textContent = "Couldn't reach the server."; });
+    });
 
     function renderOrders(orders) {
       if (!orders || !orders.length) {

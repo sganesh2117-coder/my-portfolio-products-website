@@ -114,8 +114,8 @@ const PRODUCTS = [
     badge:        "Digital book + dataset · 2026 Edition",
     title:        "The Indian Power Sector — A Value Investor's Field Guide",
     blurb:        "419 pages mapping all 194 listed companies across India's power value chain — from first principles, for investors with zero energy background. Built from 162 primary filings, not headlines.",
-    priceDisplay: "₹399",
-    priceWas:     "₹799",
+    priceDisplay: "₹299",
+    priceWas:     "₹599",
     cartId:       "book",
     image:        "assets/covers/field-guide-3d.webp",
     url:          "field-guide.html",
@@ -143,7 +143,7 @@ const PRODUCTS = [
     badge:        "Deep dive · 4 files",
     title:        "Triveni Turbine — Full Report Kit",
     blurb:        "1,200+ primary sources synthesised into a 172-page dossier, a management report card, a working financial model and an answered checklist. Everything needed to form your own view.",
-    priceDisplay: "₹399",
+    priceDisplay: "₹299",
     cartId:       "ttl",
     image:        "assets/covers/ttl-3d.webp",
     url:          "ttl.html",
@@ -185,7 +185,7 @@ const PRODUCTS = [
     badge:        "Framework · 2026 Edition",
     title:        "The Master Investment Checklist",
     blurb:        "594 questions across 13 parts, in the order they actually have to be asked — the working discipline of Munger, Buffett and Li Lu, with a genuine India layer. Ships with an 18-sheet tracker, and an AI-skill tier that gathers the source material for you.",
-    priceDisplay: "₹199",
+    priceDisplay: "₹99",
     priceFrom:    true,
     cartId:       "checklist",
     image:        "assets/covers/checklist-3d.webp",
@@ -199,7 +199,7 @@ const PRODUCTS = [
     badge:        "Playbook + scanner bot · 2026",
     title:        "Special Situations — Playbook & Scanner",
     blurb:        "Twenty-two chapters on how buybacks, open offers, delistings, demergers and ten other deal types actually pay, costs and tax worked in full. The scanner tier reads both exchanges every morning and prices every live situation to your phone.",
-    priceDisplay: "₹399",
+    priceDisplay: "₹299",
     priceFrom:    true,
     cartId:       "sss-playbook",
     image:        "assets/covers/special-situations-3d.webp",
@@ -213,7 +213,7 @@ const PRODUCTS = [
     badge:        "Automated research · SEBI + NSE + BSE",
     title:        "Auto IPO Analyser Bot",
     blurb:        "It sweeps SEBI, the NSE and the BSE each morning for new offer documents and turns the one you tick into a real research note — 500+ pages read, all 39 statements re-added by arithmetic, every figure traced back to a page in the filing.",
-    priceDisplay: "₹399",
+    priceDisplay: "₹299",
     cartId:       "ipo-bot",
     image:        "assets/covers/ipo-bot-3d.webp",
     url:          "ipo-bot.html",
@@ -226,7 +226,7 @@ const PRODUCTS = [
     badge:        "Windows app · 100% offline",
     title:        "Offline Transcriber",
     blurb:        "Drag in audio or video and get clean text back, with speakers told apart and word-level subtitles — on your own CPU, with the network cable out. Eight export formats, and re-exporting an hour-long recording never costs a second run.",
-    priceDisplay: "₹299",
+    priceDisplay: "₹199",
     cartId:       "transcriber",
     image:        "assets/covers/transcriber-3d.webp",
     url:          "transcriber.html",
@@ -239,7 +239,7 @@ const PRODUCTS = [
     badge:        "Windows app · 100% offline",
     title:        "Any2MD — Markdown Converter",
     blurb:        "Point it at a folder and get the whole tree back as clean Markdown in seconds. Twelve families of input, OCR built in, nothing uploaded — and a 571-page prospectus costs an AI 3.7× fewer tokens to read.",
-    priceDisplay: "₹299",
+    priceDisplay: "₹199",
     cartId:       "any2md",
     image:        "assets/covers/any2md-3d.webp",
     url:          "markdown-converter.html",
@@ -606,8 +606,8 @@ const BUNDLES = [
     name:  "The Complete Research Library",
     blurb: "The top tier of everything published here, in one order.",
     parts: ["bundle", "ttl", "checklist-ai"],
-    price: { INR: 115900, USD: 3799 },
-    list:  { INR: 129700, USD: 4297 }
+    price: { INR: 79900, USD: 2699 },
+    list:  { INR: 99700, USD: 3397 }
   },
   {
     id:    "bundle-tools",
@@ -618,16 +618,16 @@ const BUNDLES = [
        they must be visible (a buyer should know what they are getting) without
        inflating the struck-through "list" price into a claim we can't stand up. */
     freeParts: ["html-to-mp4", "fin-model"],
-    price: { INR: 178900, USD: 7099 },
-    list:  { INR: 199500, USD: 7995 }
+    price: { INR: 119900, USD: 5099 },
+    list:  { INR: 149500, USD: 6395 }
   },
   {
     id:    "bundle-research",
     name:  "The Research Starter",
     blurb: "The reading, without the software: a sector, a discipline and a strategy.",
     parts: ["book", "checklist", "sss-playbook"],
-    price: { INR: 88900, USD: 2499 },
-    list:  { INR: 99700, USD: 2797 }
+    price: { INR: 59900, USD: 1799 },
+    list:  { INR: 69700, USD: 2197 }
   }
 ];
 
@@ -687,7 +687,7 @@ const CART_ITEMS = [
     name:  "Triveni Turbine — Full Report Kit",
     note:  "172-page dossier, report card, model, answered checklist",
     cover: "assets/covers/ttl-3d.webp",
-    price: { INR: 39900, USD: 1499 }
+    price: { INR: 29900, USD: 1199 }
   },
   {
     id:    "book",
@@ -695,7 +695,7 @@ const CART_ITEMS = [
     name:  "The Power Sector Field Guide",
     note:  "419 pages · all 194 listed companies in India's power chain",
     cover: "assets/covers/field-guide-3d.webp",
-    price: { INR: 39900, USD: 999 }
+    price: { INR: 29900, USD: 799 }
   },
   {
     id:    "bundle",
@@ -703,7 +703,7 @@ const CART_ITEMS = [
     name:  "Complete Investor Bundle",
     note:  "The Field Guide, plus the 194-company dataset and 162 filings (~2 GB)",
     cover: "assets/covers/field-guide-3d.webp",
-    price: { INR: 49900, USD: 1299 }
+    price: { INR: 39900, USD: 999 }
   },
   {
     id:    "checklist",
@@ -711,7 +711,7 @@ const CART_ITEMS = [
     name:  "The Master Investment Checklist",
     note:  "594 questions · 13 parts · 18-sheet tracker",
     cover: "assets/covers/checklist-3d.webp",
-    price: { INR: 19900, USD: 799 }
+    price: { INR: 9900, USD: 599 }
   },
   {
     id:    "checklist-ai",
@@ -719,7 +719,7 @@ const CART_ITEMS = [
     name:  "Master Investment Checklist + AI Skill",
     note:  "The checklist, plus the AI skill that gathers the source material",
     cover: "assets/covers/checklist-3d.webp",
-    price: { INR: 39900, USD: 1499 }
+    price: { INR: 29900, USD: 1199 }
   },
   {
     id:    "sss-playbook",
@@ -727,7 +727,7 @@ const CART_ITEMS = [
     name:  "The Special Situations Playbook",
     note:  "22 chapters · 14 deal types · costs and tax worked in full",
     cover: "assets/covers/special-situations-3d.webp",
-    price: { INR: 39900, USD: 999 }
+    price: { INR: 29900, USD: 799 }
   },
   {
     id:    "sss-bot",
@@ -735,7 +735,7 @@ const CART_ITEMS = [
     name:  "Special Situations Playbook + Scanner Bot",
     note:  "The Playbook, plus the bot that prices both exchanges each morning",
     cover: "assets/covers/special-situations-3d.webp",
-    price: { INR: 59900, USD: 1499 }
+    price: { INR: 49900, USD: 1199 }
   },
   {
     id:    "ipo-bot",
@@ -743,7 +743,7 @@ const CART_ITEMS = [
     name:  "Auto IPO Analyser Bot",
     note:  "Every new SEBI, NSE and BSE filing, read and reconciled for you",
     cover: "assets/covers/ipo-bot-3d.webp",
-    price: { INR: 39900, USD: 999 }
+    price: { INR: 29900, USD: 799 }
   },
   {
     id:    "transcriber",
@@ -751,7 +751,7 @@ const CART_ITEMS = [
     name:  "Offline Transcriber",
     note:  "Speech to text on your own CPU · speakers labelled · 8 formats out",
     cover: "assets/covers/transcriber-3d.webp",
-    price: { INR: 29900, USD: 1999 }
+    price: { INR: 19900, USD: 1599 }
   },
   {
     id:    "any2md",
@@ -759,7 +759,7 @@ const CART_ITEMS = [
     name:  "Any2MD — Markdown Converter",
     note:  "Any file, any site, any folder → clean Markdown, offline",
     cover: "assets/covers/any2md-3d.webp",
-    price: { INR: 29900, USD: 1999 }
+    price: { INR: 19900, USD: 1599 }
   }
 ];
 
@@ -832,6 +832,26 @@ function cartSubtotal(parts, cur) {
   }, 0);
 }
 
+/* The ready-made bundle a basket happens to BE, or null.
+
+   Mirrors bundleMatching() in Payment System/shop-worker.js. Since the three
+   advertised bundles started carrying hand-set prices rather than the derived
+   10%, a basket assembled by hand can be worth less as a bundle — tick the
+   Field Guide, the checklist and the Playbook and the formula says ₹619 while
+   the bundle card beside it says ₹599. Naming the bundle instead fixes that,
+   and for Every Tool & Skill it also hands over the two free tools the cart
+   has no way to ask for. `freeParts` is excluded from the comparison for the
+   same reason the worker excludes them: they can never be in a cart. */
+function cartBundleFor(parts) {
+  var want = parts.slice().sort().join("+");
+  var hit = null;
+  BUNDLES.forEach(function (b) {
+    if (hit) return;
+    if (b.parts.slice().sort().join("+") === want) hit = b;
+  });
+  return hit;
+}
+
 /* What a cart of two or more actually costs. This is a DUPLICATE of the
    derivation in Payment System/shop-worker.js — 10% off the sum, then floored
    to a round number so the discount can never come out below the 10% the
@@ -842,17 +862,23 @@ function cartTotal(parts, cur) {
   if (parts.length < 2) return sum;
   // Down to a whole dollar then a cent off / a whole ten rupees then a rupee
   // off, so the total reads like the rest of the price list.
-  return cur === "USD"
+  var derived = cur === "USD"
     ? Math.floor((sum * 0.9) / 100) * 100 - 1
     : Math.floor((sum * 0.9) / 1000) * 1000 - 100;
+  // Never quote more than the same basket costs as a named bundle.
+  var bundle = cartBundleFor(parts);
+  return bundle ? Math.min(derived, bundle.price[cur]) : derived;
 }
 
-/* The id the worker is asked to charge. One item is just that item; two or
-   more become a synthetic "mix:" id. Parts are ordered by their position in
+/* The id the worker is asked to charge. One item is just that item; a basket
+   that matches a ready-made bundle is charged as that bundle; anything else
+   becomes a synthetic "mix:" id. Parts are ordered by their position in
    CART_ITEMS, so the same basket always produces the same id no matter what
    order the buyer clicked things in — which keeps the D1 rows comparable. */
 function cartOrderId(parts) {
   if (parts.length === 1) return parts[0];
+  var bundle = cartBundleFor(parts);
+  if (bundle) return bundle.id;
   return "mix:" + cartOrder(parts).join("+");
 }
 
@@ -1207,6 +1233,42 @@ function initPaidCheckout() {
     wireClose(card);
     card.querySelector("#coEmail").focus();
     wireSubmit(card, product, name);
+    showBestReview(card, product);
+  }
+
+  /* One line of reassurance at the point of hesitation. This is the last screen
+     before money changes hands, and it is where a buyer who is nearly convinced
+     stops to wonder whether anyone else has ever done this.
+
+     Appended after the fact rather than built into the markup above, because it
+     depends on a network call: the form has to be usable the instant it opens,
+     and a review that never arrives must leave no gap behind it. A cart shows
+     the best review among the things in it. */
+  function showBestReview(card, product) {
+    if (!window.REVIEWS) return;
+    var ids = String(product).indexOf("mix:") === 0
+      ? product.slice(4).split("+")
+      : [product];
+
+    REVIEWS.summary().then(function (products) {
+      var best = null;
+      ids.forEach(function (id) {
+        var row = products[id];
+        if (!row || !row.best || !row.best.body) return;
+        if (!best || row.best.rating > best.rating) best = row.best;
+      });
+      // The form may have been submitted, or the popup closed, while we waited.
+      var form = card.querySelector(".co-form");
+      if (!best || !form) return;
+
+      var quote = document.createElement("p");
+      quote.className = "co-quote";
+      quote.innerHTML = REVIEWS.starsHtml(best.rating) +
+        "<q>" + escape(best.body) + "</q>" +
+        '<span class="rv-who">' + escape(best.name) + "</span>" +
+        (best.verified ? '<span class="rv-tag">Verified buyer</span>' : "");
+      form.insertBefore(quote, form.querySelector(".co-fine"));
+    });
   }
 
   /* `out` is the /verify response. A bundle comes back with a `downloads`
@@ -1737,6 +1799,356 @@ function initBundleOffer() {
 
 
 /* ============================================================
+   ⭐ REVIEWS — ratings written by people who actually own the thing.
+
+   The shop had no social proof of any kind: a visitor could not tell
+   whether anyone had ever bought anything. This draws the answer in
+   four places from ONE request to /reviews/summary, plus a per-product
+   /reviews call on pages that list them in full.
+
+   Nothing here decides who may review — the worker does that by
+   checking the orders table, which is why the form can sit on a public
+   page without becoming a spam target. This module only draws.
+
+   Mount points, all optional, all safe to leave out of a page:
+     <div data-reviews="ttl">      the full section: average, bars,
+                                   the reviews, and the write form
+     <span data-rv-chip="ttl">     the compact ★★★★☆ 4.8 (12) chip
+     <div data-reviews-strip>      the best reviews across the site
+   ============================================================ */
+var REVIEWS = (function () {
+  var API = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
+  var CACHE_KEY = "reviewSummary";
+  var CACHE_MS = 5 * 60 * 1000;
+  var summaryPromise = null;
+
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+             .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function round1(n) {
+    return Math.round((Number(n) || 0) * 10) / 10;
+  }
+
+  /* One request serves the whole catalogue. Cached in sessionStorage as well
+     as in memory, because the card grid appears on three different pages and
+     a visitor walking between them should not re-ask on each one. */
+  function summary() {
+    if (summaryPromise) return summaryPromise;
+    if (!API) { summaryPromise = Promise.resolve({}); return summaryPromise; }
+
+    try {
+      var hit = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+      if (hit && Date.now() - hit.at < CACHE_MS) {
+        summaryPromise = Promise.resolve(hit.products);
+        return summaryPromise;
+      }
+    } catch (e) { /* private mode, or somebody put junk in there */ }
+
+    summaryPromise = fetch(API + "/reviews/summary")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var products = (d && d.products) || {};
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), products: products }));
+        } catch (e) { /* nothing here is worth failing a page render for */ }
+        return products;
+      })
+      .catch(function () { return {}; });
+    return summaryPromise;
+  }
+
+  /* Five stars with a partial fill, rather than rounding 4.6 up to five and
+     overstating it. The gold layer is clipped to a percentage of the grey one,
+     so the fraction is drawn exactly as it is. */
+  function starsHtml(avg) {
+    var pct = Math.max(0, Math.min(100, (Number(avg) || 0) / 5 * 100));
+    return '<span class="rv-stars" role="img" aria-label="' + round1(avg) + ' out of 5">' +
+           '<span class="rv-stars-on" style="width:' + pct.toFixed(1) + '%">★★★★★</span>' +
+           "</span>";
+  }
+
+  /* The compact chip under a product card.
+
+     "readers" rather than "buyers" is deliberate and load-bearing: the count
+     includes people who took a free download, so calling them buyers would be
+     false — and one falsifiable number makes every other number on the page
+     worth doubting. */
+  function chipHtml(row) {
+    if (!row) return "";
+    var bits = [];
+    if (row.count) {
+      bits.push(starsHtml(row.avg) + "<b>" + round1(row.avg) + "</b>" +
+                '<span class="rv-count">(' + row.count + ")</span>");
+    }
+    if (row.owners) {
+      bits.push('<span class="rv-owners">' + row.owners +
+                (row.owners === 1 ? " reader" : " readers") + "</span>");
+    }
+    return bits.join('<span class="rv-dot">·</span>');
+  }
+
+  function paintChips(root) {
+    var chips = (root || document).querySelectorAll("[data-rv-chip]");
+    if (!chips.length) return;
+    summary().then(function (products) {
+      chips.forEach(function (el) {
+        el.innerHTML = chipHtml(products[el.getAttribute("data-rv-chip")]);
+      });
+    });
+  }
+
+  /* Structured data, so Google can show stars beside the search result. Only
+     emitted once a product genuinely has reviews — an AggregateRating with no
+     ratings behind it is useless and against Google's own guidelines. */
+  function injectJsonLd(name, avg, count) {
+    if (!count) return;
+    var tag = document.createElement("script");
+    tag.type = "application/ld+json";
+    tag.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: name,
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: round1(avg),
+        reviewCount: count,
+        bestRating: 5,
+        worstRating: 1
+      }
+    });
+    document.head.appendChild(tag);
+  }
+
+  function reviewHtml(r) {
+    return '<li class="rv-item">' +
+      '<div class="rv-item-head">' +
+        starsHtml(r.rating) +
+        '<span class="rv-who">' + esc(r.name) + "</span>" +
+        (r.verified
+          ? '<span class="rv-tag">Verified buyer</span>'
+          : '<span class="rv-tag rv-tag--soft">Verified download</span>') +
+      "</div>" +
+      (r.body ? '<p class="rv-body">' + esc(r.body) + "</p>" : "") +
+      "</li>";
+  }
+
+  /* The 5→1 breakdown. Drawn from the first review rather than held back until
+     some threshold: one honest review is worth more than a blank space, and
+     hiding the early ones only delays the day anyone trusts the page. */
+  function barsHtml(reviews) {
+    var counts = [0, 0, 0, 0, 0];
+    reviews.forEach(function (r) { counts[r.rating - 1] += 1; });
+    var out = "";
+    for (var star = 5; star >= 1; star--) {
+      var n = counts[star - 1];
+      var pct = reviews.length ? (n / reviews.length) * 100 : 0;
+      out += '<div class="rv-bar-row"><span>' + star + "★</span>" +
+             '<span class="rv-bar"><span class="rv-bar-fill" style="width:' + pct.toFixed(1) + '%"></span></span>' +
+             "<span>" + n + "</span></div>";
+    }
+    return '<div class="rv-bars">' + out + "</div>";
+  }
+
+  /* A token arrives in the URL when someone clicks the link in a review email.
+     Stashing it lets the form on the page they land on post straight through,
+     and it survives them wandering off to another product. */
+  function storedToken() {
+    try {
+      var fromUrl = new URLSearchParams(location.search).get("t");
+      if (fromUrl) sessionStorage.setItem("reviewToken", fromUrl);
+      return sessionStorage.getItem("reviewToken") || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function formHtml(product, token) {
+    var stars = "";
+    for (var n = 1; n <= 5; n++) {
+      stars += '<label class="rv-rate-star"><input type="radio" name="rv-rating-' + esc(product) +
+               '" value="' + n + '" required><span aria-hidden="true">★</span>' +
+               '<span class="sr-only">' + n + " star" + (n > 1 ? "s" : "") + "</span></label>";
+    }
+    return '<form class="rv-form" data-rv-form="' + esc(product) + '" novalidate>' +
+      '<p class="micro-label">Bought this? Say what you thought.</p>' +
+      '<fieldset class="rv-rate"><legend class="sr-only">Your rating</legend>' + stars + "</fieldset>" +
+      '<input type="text" class="rv-input" name="name" maxlength="60" placeholder="Your name" required aria-label="Your name">' +
+      (token ? "" :
+        '<input type="email" class="rv-input" name="email" placeholder="The email you bought with" required aria-label="Email address">') +
+      '<textarea class="rv-input rv-textarea" name="body" maxlength="1200" rows="4" ' +
+        'placeholder="What was useful? What wasn&#39;t? (optional)" aria-label="Your review"></textarea>' +
+      '<button type="submit" class="btn btn--solid">Post review</button>' +
+      '<p class="rv-note" aria-live="polite"></p>' +
+    "</form>";
+  }
+
+  /* `products` is a list because several pages sell one product at two tiers —
+     the checklist with and without the AI skill, the Playbook with and without
+     the scanner. Those are the same thing to a reader, and splitting their
+     reviews across two invisible ids would halve the count on a page that has
+     few enough of them already.
+
+     The form does not know which tier this visitor owns, so it offers the
+     review to each id in turn and keeps the first the worker accepts. Trying
+     is cheap and eligibility is the worker's business, not the browser's. */
+  function wireForm(section, products) {
+    var form = section.querySelector("[data-rv-form]");
+    if (!form) return;
+    var note = form.querySelector(".rv-note");
+    var btn = form.querySelector("button");
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var rating = form.querySelector('input[name^="rv-rating-"]:checked');
+      var nameEl = form.querySelector('input[name="name"]');
+      var emailEl = form.querySelector('input[name="email"]');
+      var token = storedToken();
+
+      if (!rating) { note.textContent = "Pick a star rating first."; return; }
+      if (!nameEl.value.trim()) { note.textContent = "Add the name you would like shown."; return; }
+      if (emailEl && !emailEl.value.trim()) { note.textContent = "We need the email you bought with."; return; }
+
+      btn.disabled = true;
+      note.textContent = "Sending…";
+
+      var payload = {
+        t: token || undefined,
+        email: emailEl ? emailEl.value.trim() : undefined,
+        rating: Number(rating.value),
+        name: nameEl.value.trim(),
+        body: form.querySelector('textarea[name="body"]').value.trim()
+      };
+
+      function attempt(i) {
+        if (i >= products.length) {
+          note.textContent = "No purchase found under that email address. Reviews are open to buyers only.";
+          btn.disabled = false;
+          return;
+        }
+        payload.product = products[i];
+        fetch(API + "/review", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+            // 403 here means "you don't own THIS tier" — try the next one
+            // before telling anyone they didn't buy it.
+            if (!res.ok) return attempt(i + 1);
+            form.innerHTML = '<p class="rv-note">' +
+              (res.d.published
+                ? "Thanks — your review is live."
+                : res.d.message || "Almost there: check your email and click the link to publish it.") +
+              "</p>";
+            // The average has moved; don't let a stale cache hide it.
+            try { sessionStorage.removeItem(CACHE_KEY); } catch (e) {}
+          })
+          .catch(function () {
+            note.textContent = "Could not reach the server. Try again in a moment.";
+            btn.disabled = false;
+          });
+      }
+      attempt(0);
+    });
+  }
+
+  function paintSection(section) {
+    var products = (section.getAttribute("data-reviews") || "")
+      .split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!products.length || !API) return;
+
+    Promise.all([summary()].concat(products.map(function (id) {
+      return fetch(API + "/reviews?product=" + encodeURIComponent(id))
+        .then(function (r) { return r.json(); })
+        .then(function (d) { return (d && d.reviews) || []; })
+        .catch(function () { return []; });
+    }))).then(function (all) {
+      var products_ = all[0];
+      var reviews = [].concat.apply([], all.slice(1))
+        .sort(function (a, b) { return (b.featured - a.featured) || (b.created - a.created); });
+
+      /* Reader counts across tiers take the MAX rather than the sum. Someone
+         who bought the base edition and later upgraded is one reader in two
+         rows, and adding them would count that person twice. Understating is
+         survivable; a number the site can be caught inflating is not. */
+      var owners = products.reduce(function (most, id) {
+        return Math.max(most, (products_[id] && products_[id].owners) || 0);
+      }, 0);
+
+      // The visible list is the authority on the average — it is the same rows
+      // the reader can count on screen, so the two can never disagree.
+      var avg = reviews.length
+        ? reviews.reduce(function (t, r) { return t + r.rating; }, 0) / reviews.length
+        : 0;
+
+      section.innerHTML =
+        '<div class="rv-head">' +
+          "<h2>What readers say</h2>" +
+          '<p class="rv-summary">' +
+            (reviews.length
+              ? starsHtml(avg) + "<b>" + round1(avg) + "</b> out of 5 · " +
+                reviews.length + (reviews.length === 1 ? " review" : " reviews")
+              : "No reviews yet — be the first.") +
+            (owners
+              ? ' · <span class="rv-owners">' + owners +
+                (owners === 1 ? " reader" : " readers") + "</span>"
+              : "") +
+          "</p>" +
+        "</div>" +
+        (reviews.length ? barsHtml(reviews) : "") +
+        (reviews.length ? '<ul class="rv-list">' + reviews.map(reviewHtml).join("") + "</ul>" : "") +
+        formHtml(products[0], storedToken());
+
+      wireForm(section, products);
+      injectJsonLd(document.title.split("—")[0].trim(), avg, reviews.length);
+    });
+  }
+
+  /* The homepage strip: the best thing anyone has said about anything. */
+  function paintStrip(el) {
+    summary().then(function (products) {
+      var best = Object.keys(products)
+        .map(function (id) { return products[id].best; })
+        .filter(function (r) { return r && r.body; })
+        .sort(function (a, b) { return (b.rating - a.rating) || (b.body.length - a.body.length); })
+        .slice(0, 3);
+      if (!best.length) { el.hidden = true; return; }
+      // Appended, not assigned: the section carries its own heading in the
+      // HTML so the page still reads correctly with JavaScript off.
+      el.insertAdjacentHTML("beforeend", '<ul class="rv-strip-list">' + best.map(function (r) {
+        return '<li class="rv-strip-item">' + starsHtml(r.rating) +
+               '<p class="rv-body">' + esc(r.body) + "</p>" +
+               '<span class="rv-who">' + esc(r.name) + "</span>" +
+               (r.verified ? '<span class="rv-tag">Verified buyer</span>' : "") +
+               "</li>";
+      }).join("") + "</ul>");
+      el.hidden = false;
+    });
+  }
+
+  function init() {
+    document.querySelectorAll("[data-reviews]").forEach(paintSection);
+    var strip = document.querySelector("[data-reviews-strip]");
+    if (strip) paintStrip(strip);
+    paintChips(document);
+    /* The catalog grid rebuilds its cards from scratch on every filter-chip
+       click, so the chips are repainted on the same signal the prices are. */
+    document.addEventListener("shop:rendered", function () { paintChips(document); });
+  }
+
+  return {
+    init: init,
+    summary: summary,
+    starsHtml: starsHtml,
+    chipHtml: chipHtml,
+    paintChips: paintChips
+  };
+})();
+
+/* ============================================================
    FREE DOWNLOAD MOUNTS — a declarative version of the hand-built
    form on pitch-deck.html.
 
@@ -1828,6 +2240,7 @@ document.addEventListener("DOMContentLoaded", function () {
   initPaidCheckout();
   initLeadMounts();
   initBundleOffer();
+  REVIEWS.init();
   Array.prototype.forEach.call(
     document.querySelectorAll(".deck-carousel-wrap"),
     wireDeckCarousel
@@ -2185,7 +2598,15 @@ document.addEventListener("DOMContentLoaded", function () {
     // could add one later.
     if (!priced.length && !document.getElementById("shop-grid")) return;
 
-    var API = (CONFIG.paymentWorkerUrl || "").replace(/\/+$/, "");
+    /* The SHOP worker, not the payment worker. /pricing used to be answered by
+       the older worker.js, whose price table only ever listed "book" and
+       "bundle" -- so the loop below found no row for the other ten products
+       and silently left them at the rupee figure baked into the HTML. An
+       Indian visitor never noticed; everyone else saw two dollar prices and
+       ten rupee ones on the same page. The shop worker builds this response
+       from the same ITEMS table it charges from, so it cannot fall behind the
+       catalogue again. worker.js keeps its own /pricing for the paid post. */
+    var API = (CONFIG.shopWorkerUrl || CONFIG.paymentWorkerUrl || "").replace(/\/+$/, "");
     if (!API) return;
 
     var table = null;
@@ -2510,6 +2931,12 @@ document.addEventListener("DOMContentLoaded", function () {
           (p.badge ? '<span class="badge">' + p.badge + '</span>' : "") +
           '<h3>' + p.title + '</h3>' +
           '<p>' + p.blurb + '</p>' +
+          /* Empty until REVIEWS fills it — same arrangement as the price
+             spans above: the card is drawn immediately and the rating
+             arrives when the one summary request lands, rather than the
+             whole grid waiting on a network call. A product with nothing
+             to say stays empty and the row simply closes up. */
+          '<span class="rv-chip" data-rv-chip="' + (p.cartId || p.id) + '"></span>' +
           '<div class="shop-card-foot">' +
             priceMarkup(p) +
             '<span class="link-arrow">' + (p.cta || "View details") + ' <span class="arrow">→</span></span>' +

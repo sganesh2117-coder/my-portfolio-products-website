@@ -94,7 +94,51 @@ for (let mask = 1; mask < (1 << clientIds.length); mask++) {
   }
 }
 
+/* ---- 5. The ready-made bundles -------------------------------------------
+   Since 2026-09 the three advertised bundles carry hand-set prices instead of
+   the derived 10%, which means a basket can be worth LESS as a bundle than the
+   formula says. Both sides have to spot that and quote the bundle price, or
+   the popup asks ₹619 for the basket the card beside it sells at ₹599.
+
+   Checked here rather than in test-shop-worker.mjs because the failure is a
+   DISAGREEMENT between two files, which is exactly what this test is for. */
+console.log("\n-- the ready-made bundles --");
+const CLIENT_BUNDLES = grab(client, "const BUNDLES = [", "\n];");
+const SERVER_BUNDLES = grab(server, "const BUNDLES = {", "\n};");
+
+for (const b of CLIENT_BUNDLES) {
+  const server_ = SERVER_BUNDLES[b.id];
+  if (!server_) { fail(b.id, "is advertised but the worker has no such bundle"); continue; }
+
+  // The worker's parts list includes the free tools; the popup keeps those in
+  // freeParts so they never inflate the struck-through "list" price.
+  const paid = server_.parts.filter((p) => ITEMS[p]);
+  const free = server_.parts.filter((p) => !ITEMS[p]);
+  if (paid.slice().sort().join("+") !== b.parts.slice().sort().join("+"))
+    fail(b.id, "paid parts", b.parts.join("+"), "!= worker", paid.join("+"));
+  else if (free.slice().sort().join("+") !== (b.freeParts || []).slice().sort().join("+"))
+    fail(b.id, "free parts", (b.freeParts || []).join("+"), "!= worker", free.join("+"));
+  else pass(b.id, "parts agree (" + paid.length + " paid, " + free.length + " free)");
+
+  for (const cur of ["INR", "USD"]) {
+    const sum = paid.reduce((t, id) => t + ITEMS[id][cur], 0);
+    // What the worker's ITEMS loop will build: the override, but never dearer
+    // than the formula.
+    const charged = server_[cur] != null ? Math.min(server_[cur], discount(sum, cur)) : discount(sum, cur);
+    if (b.price[cur] !== charged) fail(b.id, cur, "card says", b.price[cur], "worker charges", charged);
+    else if (b.list[cur] !== sum) fail(b.id, cur, "struck list", b.list[cur], "!= sum of parts", sum);
+    else if (charged > sum) fail(b.id, cur, "costs more than buying the parts separately");
+    else pass(b.id, cur, charged, "off a list of", sum);
+
+    // And the hand-built basket of the same parts must not cost more. This is
+    // the whole point of cartBundleFor() / bundleMatching().
+    if (paid.length >= 2 && discount(sum, cur) < charged)
+      fail(b.id, cur, "a hand-built cart of the same parts is CHEAPER than the bundle");
+  }
+}
+
 console.log("\n" + carts + " legal carts checked in 2 currencies, " +
-            CART_ITEMS.length + " item prices, 2 structural invariants");
+            CART_ITEMS.length + " item prices, " + CLIENT_BUNDLES.length +
+            " ready-made bundles, 2 structural invariants");
 console.log(bad === 0 ? "\nCART PARITY OK" : "\n" + bad + " FAILURES");
 process.exit(bad === 0 ? 0 : 1);
