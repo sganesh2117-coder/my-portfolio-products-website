@@ -8,8 +8,8 @@
   <link rel="canonical" href="https://iamgani.com/products.html">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=18">
-  <script src="js/main.js?v=18" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=19">
+  <script src="js/main.js?v=19" defer></script>
 </head>
 <body>
 
@@ -90,6 +90,14 @@
           <button type="button" class="pill shop-chip" data-filter-kind="free">Free</button>
           <button type="button" class="pill shop-chip" data-filter-kind="paid">Paid</button>
         </div>
+
+        <!-- The running total for whatever the chips have left on screen:
+             the average across those products, the number of reviews behind
+             it, and how many people own them. Filled by REVIEWS.paintStats()
+             on every render, so picking "Sector" changes it to the sector's
+             own figures. Hidden until there is something true to put in it,
+             and aria-live so a screen reader hears it change with the grid. -->
+        <p class="shop-stats" data-shop-stats aria-live="polite" hidden></p>
       </div>
 
       <!-- Not a .shop-grid any more: main.js fills this with one .shop-group

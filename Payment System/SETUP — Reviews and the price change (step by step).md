@@ -3,11 +3,21 @@
 Everything is written and tested. This is the complete list of what to do, in
 the order to do it.
 
-> **Already been through this once?** Two things changed on 2026-09-15: the
-> number beside the stars now says **buyers** and counts only people who paid,
-> and there is a new **Part 7b** for inviting your free downloaders. To pick up
-> those changes, redo **Part 3** (paste the worker again) and **Part 5** (drag
-> the site to Netlify again). Nothing else needs touching, and doing both again
+> **Already been through this once?** Four things changed on 2026-09-15:
+>
+> 1. The number beside the stars now says **buyers** and counts only people who
+>    paid.
+> 2. Every product page now shows its rating **in the hero, beside the buy
+>    button** — stars, review count, and how many people have it — and that
+>    block is a link straight down to the reviews.
+> 3. The Products page now shows a **running total beside the filter chips**,
+>    which changes as the chips change: pick "Sector" and it becomes the
+>    sector's average and the sector's people.
+> 4. There is a new **Part 7b** for inviting your free downloaders.
+>
+> To pick these up, redo **Part 3** (paste the worker again) and **Part 5**
+> (drag the site to Netlify again). Items 2 and 3 are website-only and would
+> work without touching the worker at all; item 1 needs both. Doing both again
 > is harmless. Worker first, as always.
 
 Do not skip ahead. The order matters in exactly one place, and it matters a lot:
@@ -179,10 +189,24 @@ Open your site, go to the **Products** page:
 
 - The Field Guide should show **₹599 struck through, ₹299 beside it**.
 - The three bundles at the bottom should say **₹599**, **₹799** and **₹1,199**.
+- To the **right of the filter chips** there should be a line like
+  `★★★★☆ 4.4 (17 reviews) · 450 owners`. Click **Sector**, then **Companies**,
+  then **Tools & Skills** — the numbers must change each time. Click **Paid**
+  and the word should change to **buyers**; click **Free** and it should change
+  to **downloads**.
+- Then open any product page — say the Field Guide. Beside the two buttons in
+  the hero there should now be a third block with the stars and the buyer
+  count. **Click it.** The page should scroll down to the reviews, and the
+  heading should not be hidden behind the top menu bar.
+
+If the filter line and the hero block are **not there at all**, that is the
+correct behaviour when nothing has been sold or downloaded yet — they stay
+hidden rather than showing an empty box. Once Part 6 loads your past buyers in,
+they appear on their own.
 
 **If you still see the old prices**, your browser is showing you a saved copy.
 Press **Ctrl+Shift+R** to force a fresh one. (Every page now asks for
-`style.css?v=17`, which is supposed to prevent exactly this — but that is the fix
+`style.css?v=19`, which is supposed to prevent exactly this — but that is the fix
 if it happens anyway.)
 
 **At this point you are done with the risky part.** The new prices are live, the
@@ -446,10 +470,20 @@ every human visitor. You just wait a crawl or two longer for the stars in Google
 
 ## Where reviews show up
 
+- **In each product page's hero**, as a third block beside the buy button:
+  `★★★★☆ 4.8 (4 reviews)` over `12 buyers · Read them →`. Click it and the page
+  scrolls to the reviews. Before the first review lands it reads `No reviews
+  yet · 12 buyers · Be the first →`, and if nobody owns the thing at all it is
+  not drawn — an empty rating box only advertises that nobody has bought this.
 - **Under each product page** — the average, the 5-to-1 star breakdown, every
   review, and the form to write one.
 - **Under every product card** on the Products page and the homepage:
   `★★★★☆ 4.6 (5) · 14 buyers`.
+- **Beside the filter chips on the Products page**, as a running total for
+  whatever the chips have left on screen. On "Everything" it is the whole shop;
+  click "Sector" and it becomes the sector's own average and its own people.
+  It only ever describes the cards below it, so anyone who doubts it can add
+  the card chips up by hand and get the same answer.
 - **A strip of the best ones on the homepage.** It stays completely hidden until
   there is something to show, so an empty shop never advertises the fact.
 - **Inside the checkout popup** — the best review for whatever is being bought,
@@ -486,6 +520,20 @@ The heading follows the same rule: a product page says *What buyers say*, a free
 download's page says *What readers say*, and the homepage strip quietly changes
 to "readers" if any review it is showing came from a free download rather than a
 sale. There is nothing to maintain here — it reads the data each time.
+
+**The running total beside the filter chips is the one place the two are added
+together**, because "Everything" covers paid products and free ones at once.
+Adding a paid product's buyers to a free one's downloads gives a number that is
+neither word, so it is labelled **owners** — everyone who has something in that
+selection. Narrow the chips until the selection is all-paid and it says
+**buyers**; narrow to all-free and it says **downloads**. Click **Paid** to see
+the buyers-only figure on its own.
+
+Two products sold at two tiers each — the checklist with and without the AI
+skill, the Playbook with and without the scanner — count their people **once,
+not twice**. Somebody who bought the base edition and upgraded is one person in
+two database rows, and adding them would be counting the same customer twice.
+Their reviews, though, do add: nobody writes the same review twice.
 
 ## Taking a bad review down
 

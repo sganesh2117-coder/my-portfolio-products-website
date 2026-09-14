@@ -13,8 +13,8 @@
   <link rel="canonical" href="https://iamgani.com/checklist">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=18">
-  <script src="js/main.js?v=18" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=19">
+  <script src="js/main.js?v=19" defer></script>
 </head>
 <body>
 
@@ -59,6 +59,11 @@
       <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
         <a class="btn btn--gold" href="#offers">See both options <span class="arrow">→</span></a>
         <a class="btn" href="#inside">What's inside</a>
+        <!-- The rating block, filled by REVIEWS.paintHero() in js/main.js. It takes
+             its product ids from the [data-reviews] section below, so this page
+             names them exactly once. Stays hidden until there is a real number in
+             it: an empty rating box only advertises that nobody has bought this. -->
+        <a class="btn rv-hero" href="#reviews" data-rv-hero hidden></a>
       </div>
     </section>
 
@@ -338,7 +343,7 @@
 
     <!-- Reviews. Filled by REVIEWS in js/main.js from /reviews on the shop
          worker; the section stays empty and silent if nobody has rated it. -->
-    <section class="section--tight container rv-section" data-reviews="checklist,checklist-ai"></section>
+    <section id="reviews" class="section--tight container rv-section" data-reviews="checklist,checklist-ai"></section>
   </main>
 
   <footer class="footer">

@@ -2435,11 +2435,65 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 .rv-owners { color: var(--faint); }
 .rv-dot { color: var(--faint); opacity: 0.6; }
 
+/* ---- the rating block in a product page's hero ----
+   Shaped like the .btn beside it so the row still reads as one row, but two
+   lines tall and quieter: it is a signpost, not a third thing competing with
+   the buy button. Text-aligned left inside a button that centres everything,
+   because a stacked figure and a label look broken centred. */
+.rv-hero {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.15rem;
+  text-align: left;
+  line-height: 1.25;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+  border-color: rgba(var(--accent-rgb), 0.35);
+}
+.rv-hero:hover { border-color: rgba(var(--accent-rgb), 0.6); }
+.rv-hero-line { display: flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.rv-hero .rv-stars { font-size: 0.95rem; }
+.rv-hero b { color: var(--ink); font-weight: 600; }
+.rv-hero-sub { font-size: var(--size-small); color: var(--muted); font-weight: 400; }
+.rv-hero b.rv-hero-people { color: var(--accent); }
+/* Hidden until it has a figure in it — see paintHero() in js/main.js. The
+   attribute alone is not enough against .btn's own display rule. */
+.rv-hero[hidden] { display: none; }
+
+/* ---- the catalogue's running total, beside the filter chips ----
+   Pushed to the far end of the row on a wide screen and dropped onto its own
+   line on a narrow one, where margin-left:auto stops mattering the moment the
+   flex line wraps. */
+.shop-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  margin-left: auto;
+  align-self: center;
+  font-size: var(--size-small);
+  color: var(--muted);
+}
+.shop-stats[hidden] { display: none; }
+/* Once the row has wrapped there is no chip to sit beside, and a line of type
+   pinned to the right edge under a left-aligned row just looks stranded. */
+@media (max-width: 899px) {
+  .shop-stats { margin-left: 0; }
+}
+.shop-stats .rv-stars { font-size: 1rem; }
+.shop-stats b { color: var(--ink); font-weight: 600; }
+.shop-stats b.rv-stat-people { color: var(--accent); }
+
 /* ---- the full section on a product page ---- */
 .rv-section {
   border-top: 1px solid var(--hairline);
   padding-top: var(--space-3);
   margin-top: var(--space-4);
+  /* The nav is position:fixed, so #reviews would otherwise land underneath it
+     when the hero block scrolls someone down here. */
+  scroll-margin-top: 92px;
 }
 .rv-head h2 { font-size: var(--size-h2); margin: 0 0 0.5rem; }
 .rv-summary {

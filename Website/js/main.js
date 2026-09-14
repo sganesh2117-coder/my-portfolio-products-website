@@ -74,6 +74,12 @@ const PAID_POSTS = [
    priceWas      optional struck-through "was" price string
    priceFrom     optional — true renders "From ₹399", for a product
                  whose page sells more than one tier
+   reviewIds     optional — every shop-worker id whose reviews and owner
+                 count belong to this card, for a page that sells the same
+                 thing at two tiers (the checklist with and without the AI
+                 skill, say). Defaults to [cartId || id]. Ratings pool across
+                 the list; people are taken as the MAX of it, never the sum,
+                 because one person can hold both tiers.
    cartId        optional — the CART_ITEMS id this card sells. When set,
                  the price on the card is read from CART_ITEMS and
                  repainted by the ₹/$ toggle, so a US visitor sees $
@@ -116,6 +122,7 @@ const PRODUCTS = [
     blurb:        "419 pages mapping all 194 listed companies across India's power value chain — from first principles, for investors with zero energy background. Built from 162 primary filings, not headlines.",
     priceDisplay: "₹299",
     priceWas:     "₹599",
+    reviewIds:    ["book", "bundle"],
     cartId:       "book",
     image:        "assets/covers/field-guide-3d.webp",
     url:          "field-guide.html",
@@ -187,6 +194,7 @@ const PRODUCTS = [
     blurb:        "594 questions across 13 parts, in the order they actually have to be asked — the working discipline of Munger, Buffett and Li Lu, with a genuine India layer. Ships with an 18-sheet tracker, and an AI-skill tier that gathers the source material for you.",
     priceDisplay: "₹99",
     priceFrom:    true,
+    reviewIds:    ["checklist", "checklist-ai"],
     cartId:       "checklist",
     image:        "assets/covers/checklist-3d.webp",
     url:          "checklist.html",
@@ -201,6 +209,7 @@ const PRODUCTS = [
     blurb:        "Twenty-two chapters on how buybacks, open offers, delistings, demergers and ten other deal types actually pay, costs and tax worked in full. The scanner tier reads both exchanges every morning and prices every live situation to your phone.",
     priceDisplay: "₹299",
     priceFrom:    true,
+    reviewIds:    ["sss-playbook", "sss-bot"],
     cartId:       "sss-playbook",
     image:        "assets/covers/special-situations-3d.webp",
     url:          "special-situations.html",
@@ -1890,6 +1899,80 @@ var REVIEWS = (function () {
     return row.owners + word;
   }
 
+  /* Fold a set of ids into one row of figures.
+
+     Two different sums, because an id list can mean two different things and
+     the arithmetic is not the same for both.
+
+     WITHIN a group — the tiers of a single product, e.g. the checklist with
+     and without the AI skill — the same person can hold more than one, so
+     people are taken as the MAX and never added. Somebody who bought the base
+     edition and upgraded is one person in two rows.
+
+     ACROSS groups — different products — the people are different people, so
+     the counts add. Somebody who bought two products is two purchases, which
+     is what a catalogue total is counting.
+
+     Reviews add in both directions: nobody writes the same review twice.
+     `split` records whether the worker answering us is new enough to separate
+     buyers from free downloads; when it is not, `buyers` goes back to
+     undefined so ownersLabel() falls through to its older, vaguer wording
+     rather than printing a zero it cannot stand behind. */
+  function rollup(products_, groups) {
+    var out = { avg: 0, count: 0, owners: 0, buyers: 0 };
+    var weighted = 0;
+    var split = false;
+    groups.forEach(function (ids) {
+      var groupOwners = 0;
+      var groupBuyers = 0;
+      ids.forEach(function (id) {
+        var row = products_[id];
+        if (!row) return;
+        if (row.buyers !== undefined) split = true;
+        groupOwners = Math.max(groupOwners, row.owners || 0);
+        groupBuyers = Math.max(groupBuyers, row.buyers || 0);
+        out.count += row.count || 0;
+        weighted += (row.avg || 0) * (row.count || 0);
+      });
+      out.owners += groupOwners;
+      out.buyers += groupBuyers;
+    });
+    out.avg = out.count ? weighted / out.count : 0;
+    if (!split) out.buyers = undefined;
+    return out;
+  }
+
+  /* The id list a card or a mount point is asking about. */
+  function idsOf(el, attr) {
+    return (el.getAttribute(attr) || "").split(",")
+      .map(function (s) { return s.trim(); })
+      .filter(Boolean);
+  }
+
+  /* ownersLabel() answers for ONE product, where "buyers" and "downloads" are
+     never both true at once. A SET of products is a different question: add a
+     paid product's buyers to a free one's downloads and the total is neither
+     of those words. So it gets the only noun that covers both — and where the
+     set happens to be all-paid or all-free, it says so precisely instead. */
+  function poolLabel(row) {
+    var total = row.owners || 0;
+    if (!total) return "";
+    if (row.buyers === undefined) {
+      return total + (total === 1 ? " reader" : " readers");
+    }
+    if (row.buyers === total) return total + (total === 1 ? " buyer" : " buyers");
+    if (!row.buyers) return total + (total === 1 ? " download" : " downloads");
+    return total + (total === 1 ? " owner" : " owners");
+  }
+
+  /* The ★★★★☆ 4.8 (12 reviews) half of every mount below. */
+  function ratingHtml(row, longForm) {
+    if (!row.count) return '<span class="rv-count">No reviews yet</span>';
+    return starsHtml(row.avg) + "<b>" + round1(row.avg) + "</b>" +
+           '<span class="rv-count">(' + row.count +
+           (longForm ? (row.count === 1 ? " review" : " reviews") : "") + ")</span>";
+  }
+
   /* The compact chip under a product card. */
   function chipHtml(row) {
     if (!row) return "";
@@ -1903,13 +1986,73 @@ var REVIEWS = (function () {
     return bits.join('<span class="rv-dot">·</span>');
   }
 
+  /* data-rv-chip carries a comma-separated list, not a single id, so a card
+     for a two-tier product shows the ratings of both tiers rather than half
+     of them. One id is just a list of one. */
   function paintChips(root) {
     var chips = (root || document).querySelectorAll("[data-rv-chip]");
     if (!chips.length) return;
     summary().then(function (products) {
       chips.forEach(function (el) {
-        el.innerHTML = chipHtml(products[el.getAttribute("data-rv-chip")]);
+        el.innerHTML = chipHtml(rollup(products, [idsOf(el, "data-rv-chip")]));
       });
+    });
+  }
+
+  /* ---- the rating block in a product page's hero ----
+
+     A visitor decides whether to keep reading in the first screenful, and
+     until now everything that would have helped them do that sat a thousand
+     pixels below the fold. This puts the two figures that matter — how many
+     people have the thing, and what they scored it — in the button row, and
+     makes the whole block the link down to the reviews themselves.
+
+     Deliberately carries NO product ids of its own. It reads them off the
+     [data-reviews] section further down the same page, so each page states
+     its id list exactly once and the two can never drift apart. It stays
+     hidden until it has something true to say: an empty rating box is worse
+     than no rating box, because it advertises that nobody has bought this. */
+  function paintHero(el) {
+    var section = document.querySelector("[data-reviews]");
+    var ids = section ? idsOf(section, "data-reviews") : [];
+    if (!ids.length) return;
+    summary().then(function (products) {
+      var row = rollup(products, [ids]);
+      var who = ownersLabel(row);
+      if (!row.count && !who) return;
+      el.innerHTML =
+        '<span class="rv-hero-line">' + ratingHtml(row, true) + "</span>" +
+        '<span class="rv-hero-line rv-hero-sub">' +
+          (who ? '<b class="rv-hero-people">' + who + "</b>" +
+                 '<span class="rv-dot">·</span>' : "") +
+          (row.count ? "Read them" : "Be the first") +
+          ' <span class="arrow">&rarr;</span>' +
+        "</span>";
+      el.hidden = false;
+    });
+  }
+
+  /* ---- the catalogue's running total, above the card grid ----
+
+     Repainted on every filter click with whatever is on screen underneath it,
+     so the number always describes the cards the visitor can actually see:
+     pick "Sector", and it becomes the sector's total. `groups` is a list of
+     id-lists, one per visible card — see rollup() for why the two levels are
+     added differently.
+
+     It can only ever be as complete as the grid it describes, which is the
+     point: a reader who does not believe it can add the chips up by hand. */
+  function paintStats(el, groups) {
+    if (!el) return;
+    summary().then(function (products) {
+      var row = rollup(products, groups);
+      var who = poolLabel(row);
+      if (!row.count && !who) { el.hidden = true; return; }
+      el.innerHTML =
+        ratingHtml(row, true) +
+        (who ? '<span class="rv-dot">·</span>' +
+               '<b class="rv-stat-people">' + who + "</b>" : "");
+      el.hidden = false;
     });
   }
 
@@ -2168,6 +2311,8 @@ var REVIEWS = (function () {
 
   function init() {
     document.querySelectorAll("[data-reviews]").forEach(paintSection);
+    var hero = document.querySelector("[data-rv-hero]");
+    if (hero) paintHero(hero);
     var strip = document.querySelector("[data-reviews-strip]");
     if (strip) paintStrip(strip);
     paintChips(document);
@@ -2181,7 +2326,9 @@ var REVIEWS = (function () {
     summary: summary,
     starsHtml: starsHtml,
     chipHtml: chipHtml,
-    paintChips: paintChips
+    paintChips: paintChips,
+    paintStats: paintStats,
+    rollup: rollup
   };
 })();
 
@@ -2885,6 +3032,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var grid = document.getElementById("shop-grid");
     if (!grid) return;                          // every other page pays nothing
     var filterBar = document.querySelector(".shop-filters");
+    var statsEl = document.querySelector("[data-shop-stats]");
 
     var kindFilter = "all";
     var groupFilter = "all";
@@ -2903,6 +3051,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function productById(id) {
       return PRODUCTS.filter(function (p) { return p.id === id; })[0] || null;
+    }
+
+    /* Which shop-worker ids this card's rating covers. Most cards are one id;
+       a page selling the same thing at two tiers names both, so the card and
+       the running total below the chips both count the pair once. */
+    function reviewIdsFor(p) {
+      return p.reviewIds || [p.cartId || p.id];
     }
 
     /* The price INSIDE the .price-tag span, so a currency switch can rewrite
@@ -2997,7 +3152,7 @@ document.addEventListener("DOMContentLoaded", function () {
              arrives when the one summary request lands, rather than the
              whole grid waiting on a network call. A product with nothing
              to say stays empty and the row simply closes up. */
-          '<span class="rv-chip" data-rv-chip="' + (p.cartId || p.id) + '"></span>' +
+          '<span class="rv-chip" data-rv-chip="' + reviewIdsFor(p).join(",") + '"></span>' +
           '<div class="shop-card-foot">' +
             priceMarkup(p) +
             '<span class="link-arrow">' + (p.cta || "View details") + ' <span class="arrow">→</span></span>' +
@@ -3095,6 +3250,15 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!drawn) {
         grid.innerHTML = '<p class="text-muted">No products match those filters.</p>';
       }
+      /* The line above the grid describes the grid, so it is recomputed from
+         the same two filters rather than held as a separate total. A card that
+         has no page yet is left out: nobody has downloaded it, so it would
+         only ever contribute a zero. */
+      REVIEWS.paintStats(statsEl, PRODUCTS.filter(function (p) {
+        return !p.comingSoon &&
+               (groupFilter === "all" || p.group === groupFilter) &&
+               (kindFilter === "all" || p.kind === kindFilter);
+      }).map(reviewIdsFor));
       // Tell the PRICING module (earlier in this file) that fresh
       // [data-price] nodes just landed in the DOM so it can repaint them
       // in the visitor's chosen currency -- see the listener registered
