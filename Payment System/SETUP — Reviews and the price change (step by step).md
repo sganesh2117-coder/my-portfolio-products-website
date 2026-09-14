@@ -3,26 +3,34 @@
 Everything is written and tested. This is the complete list of what to do, in
 the order to do it.
 
-> **Already been through this once?** Six things changed on 2026-09-15:
+> **Already been through this once?** Read this box — the first item is the
+> important one, and it means the two reviews already on the site are wrong.
 >
-> 1. **Leaving a review is now one step.** Type the email you bought with and
->    it goes up immediately. The old confirm-by-email round trip is gone — it
->    was five steps across two devices and almost nobody finished it.
-> 2. **A review can be changed.** Post again with the same email and it
->    replaces what was there. The form even fills itself in with what you wrote
->    last time.
-> 3. **The admin page has a Delete button**, and it tells you what is wrong if
->    `ADMIN_KEY` was never set instead of showing a blank "not found".
-> 4. Every count on the site says **buyers**, everywhere, for everyone.
-> 5. Every product page shows its rating **in the hero, beside the buy
->    button**, and that block links straight down to the reviews. The Products
->    page shows a **running total beside the filter chips** that follows the
->    chips.
-> 6. There is a new **Part 7b** for inviting your free downloaders.
+> 1. **The star picker was recording the wrong number, and is fixed.** The row
+>    of stars was drawn right-to-left by mistake, so tapping the fifth star
+>    — what everybody does when they mean five — filed a **one-star** review.
+>    The highlight hid it: tapping that star lit all five. Both reviews on the
+>    site now read 1 star next to text like *"really useful, thanks"*, because
+>    both of those people meant 5. **Part 5b tells you how to put them right.**
+> 2. **The admin page now asks for the key in a password box** instead of
+>    wanting it in the web address. That is why it would not let you in: a
+>    password in a web address gets mangled by the characters people put in
+>    passwords — a `#` never even reaches the worker — and every one of those
+>    failures looks exactly like a wrong password.
+> 3. **Clicking a bar in the ratings breakdown** now shows only the reviews at
+>    that rating. Click "1★" and you see the one-star reviews and nothing else.
+> 4. **Special Situations is sold three ways now**, not two: the Playbook at
+>    ₹299, the Scanner Bot on its own at ₹399, and both together at ₹499.
+>    **This one needs a file uploaded — see Part 3b, and do not skip it.**
+> 5. Leaving a review is one step, and a review can be changed by posting
+>    again with the same email.
+> 6. Every count on the site says **buyers**, everywhere, for everyone; every
+>    product page carries its rating in the hero; the Products page shows a
+>    running total beside the filter chips.
 >
-> To pick these up, redo **Part 3** (paste the worker again) and **Part 5**
-> (drag the site to Netlify again). Worker first, as always. And if you have
-> never done **Part 2**, do it now — that is why the admin page does not open.
+> To pick all of this up: **Part 3** (paste the worker again), **Part 3b**
+> (upload one file), **Part 5** (drag the site to Netlify again), then
+> **Part 5b**. Worker first, as always.
 
 Do not skip ahead. The order matters in exactly one place, and it matters a lot:
 **the worker has to go up before the website.** If the website goes first it will
@@ -124,15 +132,32 @@ There is no "forgot password" — if you lose it you simply set a new one here.
 > Type it exactly: `ADMIN_KEY`, capitals and the underscore. A worker looking for
 > `ADMIN_KEY` cannot see a variable called `Admin_Key`.
 
-**If `/admin/reviews` will not open, this part is almost always the reason.**
-The page has no key to check against, so it answers every visitor with a blank
-"Not found" — including you, typing a password you are certain is right. Open
+**Do not put the key in the web address any more.** After Part 3, opening
 
-    https://shop-worker.winxyz.workers.dev/admin/reviews?key=anything
+    https://shop-worker.winxyz.workers.dev/admin/reviews
 
-and the worker will now tell you in plain words whether the secret is missing,
-rather than leaving you to guess. (It only says so to somebody who supplied a
-key. A passer-by still gets the blank 404.)
+gives you a password box. Type the key there and press Open. The page
+remembers you for twelve hours, so a reload will not ask again.
+
+This is the change that fixes "the admin page still does not work". A password
+sitting in a web address is quietly destroyed by the characters people actually
+choose to put in passwords:
+
+| If your key contains | What the browser sends |
+|---|---|
+| `#` | everything from the `#` onward is **cut off and never sent** |
+| `+` | arrives as a space |
+| `&` | the key is split in two |
+| `%` not followed by two digits | the request can be rejected outright |
+| a space | arrives mangled or not at all |
+
+Every one of those looked, from your side, exactly like a wrong password —
+which looked exactly like a broken page. The password box has none of these
+problems, and you can keep the key you already set.
+
+If the key is still refused, the page now says so in words instead of showing
+nothing. And if `ADMIN_KEY` was never added at all, the page says *that*, names
+the secret, and tells you where to put it.
 
 ---
 
@@ -162,6 +187,39 @@ half that actually takes money, so that is the half that matters.
 
 **If you get an error page instead**, the paste went wrong. Paste it again — and
 make sure you replaced *everything*, not pasted on top of what was there.
+
+While you are in that JSON, search for `sss-scanner` as well. It should say
+₹399. That is the new Scanner-Bot-only tier, and Part 3b is what makes it
+actually deliverable.
+
+---
+
+# PART 3b — Upload the Scanner Bot on its own
+
+**Do not skip this.** Special Situations now sells three ways:
+
+| What they get | Price | The file it sends them |
+|---|---|---|
+| The Playbook only | ₹299 | `SSI-Playbook-India.pdf` (already there) |
+| **The Scanner Bot only** | **₹399** | **`SSS-Scanner-Bot.zip` — you have to upload this** |
+| Both together | ₹499 | `SSS-Bot-and-Playbook.zip` (already there) |
+
+The middle row is new, and there is no file behind it yet. **Until you upload
+one, anybody who buys the ₹399 tier pays you and then gets a broken download
+link** — which is the worst thing this shop can do to a customer.
+
+1. Take your existing `SSS-Bot-and-Playbook.zip` and make a copy with the
+   Playbook PDF taken out — just the bot, its installer, its setup guide and
+   its self-test.
+2. Name it exactly `SSS-Scanner-Bot.zip`. Capitals and hyphens as written; the
+   worker asks for that name character for character.
+3. Cloudflare dashboard → **R2** → the **iamgani-files** bucket → **Upload**.
+4. Check it landed with the right name. A typo here is a 404 in a paying
+   customer's receipt email.
+
+**If you would rather not sell the bot separately yet:** tell me and I will take
+the tier back out in two minutes. Selling it with no file behind it is the one
+option that is not available.
 
 ---
 
@@ -204,10 +262,11 @@ Open your site, go to the **Products** page:
 - The Field Guide should show **₹599 struck through, ₹299 beside it**.
 - The three bundles at the bottom should say **₹599**, **₹799** and **₹1,199**.
 - To the **right of the filter chips** there should be a line like
-  `★★★★☆ 4.4 (17 reviews) · 450 owners`. Click **Sector**, then **Companies**,
-  then **Tools & Skills** — the numbers must change each time. Click **Paid**
-  and the word should change to **buyers**; click **Free** and it should change
-  to **downloads**.
+  `★★★★☆ 4.4 (17 reviews) · 450 buyers`. Click **Sector**, then **Companies**,
+  then **Tools & Skills** — the numbers must change each time. The word stays
+  **buyers** on every chip; that is deliberate.
+- Open **Special Situations**. The pricing block must show **three** cards —
+  ₹299, ₹399 and ₹499 — and the hero button must say *See all three options*.
 - Then open any product page — say the Field Guide. Beside the two buttons in
   the hero there should now be a third block with the stars and the buyer
   count. **Click it.** The page should scroll down to the reviews, and the
@@ -220,13 +279,46 @@ they appear on their own.
 
 **If you still see the old prices**, your browser is showing you a saved copy.
 Press **Ctrl+Shift+R** to force a fresh one. (Every page now asks for
-`style.css?v=20`, which is supposed to prevent exactly this — but that is the fix
+`style.css?v=21`, which is supposed to prevent exactly this — but that is the fix
 if it happens anyway.)
 
 **At this point you are done with the risky part.** The new prices are live, the
 review system is running, and new buyers will start being asked for reviews a
-week after they buy. Parts 6 to 8 are about your *existing* buyers, and you can
-do them tomorrow.
+week after they buy.
+
+---
+
+# PART 5b — Put the two wrong reviews right
+
+Do this the moment Part 5 is live, and not before — the fix has to be on the
+site before anyone re-rates anything, or they will file another 1 star.
+
+**What happened.** The row of stars on the review form was drawn right-to-left.
+Tapping the fifth star — what everybody does when they mean five — recorded a
+**one**. And it looked right while you did it: tapping that star lit all five,
+because the highlight was reversed in the same way. Two people rated two
+products, both meant five, and both are sitting on your site as 1 star:
+
+| Product | Who | What they wrote | Recorded as |
+|---|---|---|---|
+| Pitch Deck | Shamanth Bhardwaj | *"Really handy to go through a bunch of companies in a short time. Thanks"* | ★ 1 |
+| Fin Model | Rohan Nayaka | *"Really useful thanks. The Interactive Dashboard is slick man, really well done."* | ★ 1 |
+
+**How to fix them.** There is no button that changes somebody's rating for them,
+on purpose — you can take a review down, you cannot reword what someone said.
+So:
+
+1. Open `https://shop-worker.winxyz.workers.dev/admin/reviews` and sign in.
+2. Press **Delete** on both of those rows. Delete, not Hide. Hide leaves the row
+   in place and blocks them from posting again; Delete frees them to write a
+   fresh one.
+3. Message both of them: *"Sorry — the star picker on my site was recording
+   backwards and turned your five into a one. It's fixed. Would you mind
+   rating it again?"* It takes them thirty seconds and they will not mind.
+
+**Check the fix first, so you are not asking twice.** On any product page,
+scroll to the review form and click the **rightmost** star. All five should
+light up. That is the whole test.
 
 ---
 
@@ -557,9 +649,28 @@ edition and upgraded is one person in two database rows, and adding them would
 be counting the same customer twice. Their reviews, though, do add: nobody
 writes the same review twice.
 
+## The bars under the stars are buttons
+
+Under the average on every product page there is the usual 5→1 breakdown. Each
+row is clickable: press **1★** and the list below shows only the one-star
+reviews, press it again and the full list comes back.
+
+It is there because that is what a careful buyer does. They do not read the
+five-star reviews; they go straight to the worst one to find out what they are
+in for. Making them scroll for it does not stop them looking — it just makes
+the page feel like it is hiding something. A row with nothing behind it stays
+on screen but does not respond, so the shape of the distribution still reads at
+a glance.
+
+---
+
 ## Taking a bad review down — or letting someone redo it
 
-    https://shop-worker.winxyz.workers.dev/admin/reviews?key=YOUR_ADMIN_KEY
+    https://shop-worker.winxyz.workers.dev/admin/reviews
+
+No key in the address any more — that was what kept locking you out. You get a
+password box; type the `ADMIN_KEY` you set in Part 2 and press **Open**. It
+remembers you for twelve hours.
 
 Every review, with three buttons. **The two removal buttons are not the same
 tool, and picking the wrong one is the thing that will waste your afternoon:**
@@ -579,11 +690,15 @@ an abusive reviewer to press Post again. So the person whose star you hid can
 post all they like and nothing appears. Delete the row and they are a new
 reviewer again.
 
-Anyone without the key gets a plain "not found" — it does not even admit the
-page exists. The one exception: somebody who *supplied* a key when `ADMIN_KEY`
-has never been set on the worker is told exactly that, because otherwise the
-owner and a stranger get the same blank page and there is no way to tell a
-wrong password from a missing setting. See Part 2.
+**On the password box, and why it replaced the old secret address.** The page
+used to refuse a wrong key by pretending not to exist — a blank "not found",
+for you and for a stranger alike. The idea was that an address nobody knows is
+an address nobody attacks. What actually guards this page is the key; the
+secrecy was doing no work, and it cost three days of "the admin page is still
+not working" with no way to tell a wrong password from a mangled one from a
+missing setting. Now it asks, and it answers. See Part 2 for the list of
+characters that were quietly destroying the key on its way through the address
+bar.
 
 **There is deliberately no edit button.** You can take a review down; you cannot
 reword what somebody else said. And a page of nothing but five stars is the
@@ -641,7 +756,10 @@ prices actually moved anything.
 | `/pricing` shows the old ₹199 checklist | the worker paste did not take | redo Part 3, replacing everything |
 | Website shows old prices | your browser's cached copy | Ctrl+Shift+R |
 | Checkout fails right after the website went up | the website went up before the worker | do Parts 1–3, then redeploy the site |
-| `/admin/reviews` says "not found" | wrong key, or `ADMIN_KEY` not set | check Part 2, and check the spelling |
+| `/admin/reviews` will not let you in | the key is right but was mangled in the address bar | stop putting it in the address. Open `/admin/reviews` bare and use the password box |
+| `/admin/reviews` says ADMIN_KEY is not set | the secret was never added to the worker | Part 2, then Deploy |
+| a review shows the wrong number of stars | reviews filed before the star picker was fixed | Part 5b — Delete them and ask for a re-rate |
+| the ₹399 Scanner tier sends a broken link | `SSS-Scanner-Bot.zip` is not in the R2 bucket | Part 3b |
 | The script says "no email anywhere" | you gave it Orders on its own | add `payments.csv` — see Part 6a |
 | Only 15 people in the invite list | 21 of your sales were UPI, which never captured an email | nothing to fix — see Part 6 |
 | No review emails going out | the cron trigger is not set | do Part 4 |

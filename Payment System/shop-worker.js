@@ -80,6 +80,12 @@ const ITEMS = {
      app at $3.50 would read as abandonware abroad. The two Special
      Situations rows are TIERS of one product -- see MIX_EXCLUSIVE. ---- */
   "sss-playbook": { name: "The Special Situations Playbook",         INR: 29900, USD:  799 }, // ₹299 / $7.99
+  /* Three tiers, not two, since 2026-09. The scanner used to be sold only
+     bolted to the Playbook, which made a reader who already understood the
+     deal types and just wanted the daily sweep pay for the book twice. The
+     combo stays the best value by ₹199, which is the point: the middle tier
+     exists to be compared against, and most people buying it will move up. */
+  "sss-scanner":  { name: "Special Situations Scanner Bot",          INR: 39900, USD:  999 }, // ₹399 / $9.99
   "sss-bot":      { name: "Special Situations Playbook + Scanner",   INR: 49900, USD: 1199 }, // ₹499 / $11.99
   "ipo-bot":      { name: "Auto IPO Analyser Bot",                   INR: 29900, USD:  799 }, // ₹299 / $7.99
   transcriber:    { name: "Offline Transcriber",                     INR: 19900, USD: 1599 }, // ₹199 / $15.99
@@ -110,6 +116,7 @@ const FILES = {
   checklist:                 "Master-Investment-Checklist.zip",
   "checklist-ai":            "Master-Investment-Checklist-AI.zip",
   "sss-playbook":            "SSI-Playbook-India.pdf",
+  "sss-scanner":             "SSS-Scanner-Bot.zip",
   "sss-bot":                 "SSS-Bot-and-Playbook.zip",
   "ipo-bot":                 "IPO-Analyser-Bot.zip",
 };
@@ -230,7 +237,8 @@ for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
    safe -- reordering the existing ones would rename carts already sold, and
    orphan the rows in D1 that name them. */
 const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
-                 "sss-playbook", "sss-bot", "ipo-bot", "transcriber", "any2md"];
+                 "sss-playbook", "sss-bot", "ipo-bot", "transcriber", "any2md",
+                 "sss-scanner"];
 /* ^ APPENDED, never reordered -- see the paragraph above. The five new ids
    are the paid AI tools; the two free tools are deliberately absent, because
    a cart line worth ₹0 would make the 10% discount arithmetic meaningless
@@ -239,7 +247,11 @@ const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
 /* Pairs where one item contains the other. Charging for both would be selling
    the same files twice. */
 const MIX_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
-                       ["sss-playbook", "sss-bot"]];
+                       ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"]];
+/* Note what is NOT here: sss-playbook alongside sss-scanner. Neither contains
+   the other, so a cart holding both is a legitimate basket -- it is just a
+   worse deal than the ₹499 combo, which is why the page marks the combo as
+   the best value rather than leaving anyone to work it out. */
 
 /* The parts of a "mix:" id, in MIXABLE order, or null if the id is not a
    well-formed, sane cart. Order-insensitive on the way in so that /verify
@@ -1105,6 +1117,7 @@ const REVIEW_PAGES = {
   checklist: "checklist",
   "checklist-ai": "checklist",
   "sss-playbook": "special-situations",
+  "sss-scanner": "special-situations",
   "sss-bot": "special-situations",
   "ipo-bot": "ipo-bot",
   transcriber: "transcriber",
@@ -1247,15 +1260,23 @@ async function handleAdminReviews(request, env, cors, url) {
   const post = request.method === "POST"
     ? new URLSearchParams(await request.text())
     : new URLSearchParams();
-  const key = post.get("key") || url.searchParams.get("key") || "";
+
+  /* Trimmed on both sides. A secret pasted into the Cloudflare box carries a
+     trailing newline far more often than anyone would believe, and a password
+     typed into a form on a phone picks up a leading space from the keyboard.
+     Neither is a different password to the person typing it, and a byte
+     comparison disagreeing about a character nobody can see is
+     indistinguishable from "the page is broken". */
+  const key = String(
+    post.get("key") || url.searchParams.get("key") || readCookie(request, "rvadmin") || ""
+  ).trim();
+  const real = String(env.ADMIN_KEY || "").trim();
 
   /* A missing ADMIN_KEY and a wrong one used to be the same blank 404, which
      is airtight and unhelpable: the owner typing a key they know is right gets
-     the same nothing as a stranger, with no way to tell that the secret was
-     simply never added to the worker. Somebody who supplied a key gets told
-     which of the two it is; an empty-handed visitor still gets the 404. */
-  if (!env.ADMIN_KEY) {
-    if (!key) return json({ ok: false, error: "Not found" }, 404, cors);
+     the same nothing as a stranger, with no way to tell the secret was simply
+     never added to the worker. */
+  if (!real) {
     return new Response(
       "ADMIN_KEY is not set on this worker, so there is no key that would open this page." + "\n\n" +
         "Cloudflare dashboard -> Workers & Pages -> shop-worker -> Settings ->" + "\n" +
@@ -1264,8 +1285,34 @@ async function handleAdminReviews(request, env, cors, url) {
       { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...cors } }
     );
   }
-  if (!timingSafeEqual(key, env.ADMIN_KEY))
-    return json({ ok: false, error: "Not found" }, 404, cors);
+
+  /* This used to answer a wrong key with a blank 404, so the page would not
+     admit that it existed. That cost three days of "the admin page is still
+     not working".
+
+     A password in a query string is mangled by the characters people actually
+     put in passwords: a `#` truncates the URL inside the browser and never
+     reaches the worker at all, a `+` arrives as a space, an `&` splits it in
+     two, a `%` that is not a valid escape can reject the whole request. Every
+     one of those looked exactly like a wrong password, which looked exactly
+     like a broken page.
+
+     So ask for it in a form, POST it in a body where none of those characters
+     mean anything, and say plainly when it does not match. What guards this
+     page is the key. The pretence that the URL is unknown was never doing the
+     work, and it made the one legitimate user unable to get in. */
+  if (!timingSafeEqual(key, real)) {
+    return new Response(adminLoginHtml(Boolean(key)), {
+      status: key ? 401 : 200,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...cors },
+    });
+  }
+
+  /* Held for half a day so a reload, a Back button or a bookmark does not ask
+     again. HttpOnly, so nothing running on any page can read it back out. */
+  const setCookie =
+    "rvadmin=" + encodeURIComponent(real) +
+    "; Path=/admin; HttpOnly; Secure; SameSite=Lax; Max-Age=43200";
 
   let note = "";
   const action = String(post.get("action") || "").trim();
@@ -1346,8 +1393,50 @@ async function handleAdminReviews(request, env, cors, url) {
     "</table>";
   return new Response(html, {
     status: 200,
-    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...cors },
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Set-Cookie": setCookie,
+      ...cors,
+    },
   });
+}
+
+/* The way in. Deliberately says nothing about what is behind it, and nothing
+   about whether the key was close -- but it does say, out loud, that the key
+   was refused, because the alternative was a blank page that could equally
+   have meant the worker was down. */
+function adminLoginHtml(refused) {
+  return (
+    '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    "<title>Sign in</title>" +
+    "<style>body{font:15px/1.6 system-ui,sans-serif;margin:0;display:grid;" +
+    "place-items:center;min-height:100vh;color:#211F1B;background:#FAF8F3;}" +
+    "form{width:min(22rem,90vw);display:grid;gap:10px;}" +
+    "input,button{font:inherit;padding:10px 12px;border-radius:8px;" +
+    "border:1px solid #D9D5C9;}button{cursor:pointer;background:#211F1B;color:#fff;border-color:#211F1B;}" +
+    "p{margin:0;color:#6B675E;font-size:13px;}.bad{color:#9B2C1F;}</style>" +
+    '<form method="post"><h1 style="margin:0;font-size:19px;">Reviews</h1>' +
+    (refused
+      ? '<p class="bad">That key was not accepted. Check for a stray space, and ' +
+        "that it matches the ADMIN_KEY secret on the worker exactly.</p>"
+      : "<p>Enter the admin key.</p>") +
+    '<input type="password" name="key" autocomplete="current-password" autofocus ' +
+    'aria-label="Admin key" required>' +
+    "<button type=" + '"submit"' + ">Open</button></form>"
+  );
+}
+
+/* One named cookie out of the header, without pulling in anything to do it. */
+function readCookie(request, name) {
+  const raw = request.headers.get("Cookie") || "";
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === name)
+      return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return "";
 }
 
 /* ---------------------------------------------------------------------------

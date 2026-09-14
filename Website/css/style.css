@@ -2515,6 +2515,9 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   margin: var(--space-2) 0;
   max-width: 22rem;
 }
+/* A button, not a div: each row filters the list to that rating. Styled back
+   down to looking like a row of text, because the thing that invites the click
+   is the bar itself. */
 .rv-bar-row {
   display: grid;
   grid-template-columns: 2.5rem 1fr 2rem;
@@ -2522,6 +2525,37 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   gap: 0.6rem;
   font-size: var(--size-small);
   color: var(--faint);
+  width: 100%;
+  padding: 0.18rem 0.3rem;
+  margin: 0 -0.3rem;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.rv-bar-row:hover:not(:disabled) { background: var(--bg-raise); color: var(--ink); }
+.rv-bar-row.is-on { background: var(--bg-raise); color: var(--ink); }
+.rv-bar-row.is-on .rv-bar-fill { background: var(--ink); }
+/* Nothing behind it, so it stays on the page as shape but stops pretending. */
+.rv-bar-row:disabled { cursor: default; opacity: 0.55; }
+
+.rv-filter-note {
+  font-size: var(--size-small);
+  color: var(--faint);
+  margin: var(--space-2) 0 0;
+}
+.rv-clear {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .rv-bar {
   height: 6px;
@@ -2594,7 +2628,12 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   padding: 0;
   margin: 0;
   display: flex;
-  flex-direction: row-reverse;      /* so :hover can reach the stars before it */
+  /* Reversed on purpose, and the markup depends on it: formHtml() emits the
+     radios 5 first down to 1, so this draws them 1..5 left to right while
+     leaving every LOWER star after the hovered one in the DOM, where `~` can
+     reach it. Change one of the two and you silently invert every rating the
+     site collects -- which is exactly what happened. */
+  flex-direction: row-reverse;
   justify-content: flex-end;
   gap: 0.15rem;
 }
@@ -2610,8 +2649,8 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   color: var(--faint);
   transition: color 0.12s ease;
 }
-/* Reversed row: hovering a star lights it and every star drawn after it in
-   the DOM, which is every LOWER star on screen. */
+/* Hovering a star lights it and every star after it in the DOM -- which, with
+   the source in 5..1 order, is every star to its LEFT on screen. */
 .rv-rate-star:hover span[aria-hidden],
 .rv-rate-star:hover ~ .rv-rate-star span[aria-hidden],
 .rv-rate-star input:checked ~ span[aria-hidden],

@@ -204,16 +204,16 @@ const PRODUCTS = [
     id:           "sss",
     kind:         "paid",
     group:        "tools",
-    badge:        "Playbook + scanner bot · 2026",
+    badge:        "Playbook · scanner bot · both · 2026",
     title:        "Special Situations — Playbook & Scanner",
     blurb:        "Twenty-two chapters on how buybacks, open offers, delistings, demergers and ten other deal types actually pay, costs and tax worked in full. The scanner tier reads both exchanges every morning and prices every live situation to your phone.",
     priceDisplay: "₹299",
     priceFrom:    true,
-    reviewIds:    ["sss-playbook", "sss-bot"],
+    reviewIds:    ["sss-playbook", "sss-scanner", "sss-bot"],
     cartId:       "sss-playbook",
     image:        "assets/covers/special-situations-3d.webp",
     url:          "special-situations.html",
-    cta:          "View both tiers"
+    cta:          "View all three tiers"
   },
   {
     id:           "ipo-bot",
@@ -650,6 +650,7 @@ const BUNDLE_PART_NAMES = {
   checklist:       "The Master Investment Checklist",
   "checklist-ai":  "The Master Investment Checklist + AI Skill",
   "sss-playbook":  "The Special Situations Playbook",
+  "sss-scanner":   "Special Situations Scanner Bot",
   "sss-bot":       "Special Situations Playbook + Scanner Bot",
   "ipo-bot":       "Auto IPO Analyser Bot",
   transcriber:     "Offline Transcriber",
@@ -769,6 +770,20 @@ const CART_ITEMS = [
     note:  "Any file, any site, any folder → clean Markdown, offline",
     cover: "assets/covers/any2md-3d.webp",
     price: { INR: 19900, USD: 1599 }
+  },
+  /* APPENDED, and it has to stay appended. This list and MIXABLE in the worker
+     name a basket by joining its parts in list order, so the two must agree
+     exactly -- test-cart-parity.mjs fails the build if they drift. Inserting
+     sss-scanner next to its two sibling tiers, where it belongs on screen,
+     would have renamed every cart already sold. So it sits here, and
+     groupHtml() puts it back beside them for display. */
+  {
+    id:    "sss-scanner",
+    group: "tools",
+    name:  "Special Situations Scanner Bot",
+    note:  "The bot on its own · both exchanges priced every morning",
+    cover: "assets/covers/special-situations-3d.webp",
+    price: { INR: 39900, USD: 999 }
   }
 ];
 
@@ -777,7 +792,7 @@ const CART_ITEMS = [
    buyer is choosing a tier, not making a mistake. The worker rejects the
    combination too, so this is convenience, not the safeguard. */
 const CART_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
-                        ["sss-playbook", "sss-bot"]];
+                        ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"]];
 
 /* The sections the cart popup draws, in order. Ten ungrouped rows in one
    column was the thing that made the popup feel like a chore; three short
@@ -1086,6 +1101,19 @@ function initPaidCheckout() {
     function groupHtml(group, cur) {
       var items = CART_ITEMS.filter(function (i) { return i.group === group.id; });
       if (!items.length) return "";
+      /* CART_ITEMS is in the worker's canonical order, which is append-only and
+         so does not always put the tiers of one product next to each other. On
+         screen they have to be adjacent: they are a choice, not three unrelated
+         products, and picking one clears another, which reads as a glitch if
+         the tile that changed is off at the other end of the grid.
+
+         Tiers share a cover image, so that is the grouping key -- no second
+         list to keep in sync, and the next two-tier product sorts itself. */
+      var seen = [];
+      items.forEach(function (i) { if (seen.indexOf(i.cover) < 0) seen.push(i.cover); });
+      items = items.slice().sort(function (a, b) {
+        return seen.indexOf(a.cover) - seen.indexOf(b.cover);
+      });
       return '<div class="co-group">' +
           '<p class="co-group-head">' + escape(group.label) + '</p>' +
           '<div class="co-group-grid">' +
@@ -2071,17 +2099,31 @@ var REVIEWS = (function () {
 
   /* The 5→1 breakdown. Drawn from the first review rather than held back until
      some threshold: one honest review is worth more than a blank space, and
-     hiding the early ones only delays the day anyone trusts the page. */
-  function barsHtml(reviews) {
+     hiding the early ones only delays the day anyone trusts the page.
+
+     Each row is a button that filters the list below to that rating, which is
+     what every shop trains people to expect of a breakdown -- the bars look
+     clickable whether or not they are, and a reader whose first instinct is
+     "show me the one-star ones" is the reader most worth answering. A row with
+     nothing behind it is inert rather than hidden, so the shape of the
+     distribution still reads at a glance. */
+  function barsHtml(reviews, active) {
     var counts = [0, 0, 0, 0, 0];
     reviews.forEach(function (r) { counts[r.rating - 1] += 1; });
     var out = "";
     for (var star = 5; star >= 1; star--) {
       var n = counts[star - 1];
       var pct = reviews.length ? (n / reviews.length) * 100 : 0;
-      out += '<div class="rv-bar-row"><span>' + star + "★</span>" +
+      var on = active === star;
+      out += '<button type="button" class="rv-bar-row' + (on ? " is-on" : "") + '"' +
+             ' data-rv-star="' + star + '" aria-pressed="' + (on ? "true" : "false") + '"' +
+             (n ? "" : " disabled") +
+             ' aria-label="' + (n ? "Show the " + n + " review" + (n === 1 ? "" : "s") +
+                                    " rated " + star + " out of 5"
+                                  : "No reviews rated " + star + " out of 5") + '">' +
+             "<span>" + star + "★</span>" +
              '<span class="rv-bar"><span class="rv-bar-fill" style="width:' + pct.toFixed(1) + '%"></span></span>' +
-             "<span>" + n + "</span></div>";
+             "<span>" + n + "</span></button>";
     }
     return '<div class="rv-bars">' + out + "</div>";
   }
@@ -2134,7 +2176,20 @@ var REVIEWS = (function () {
     var product = products.filter(myReview)[0] || products[0];
     var mine = myReview(product);
     var stars = "";
-    for (var n = 1; n <= 5; n++) {
+    /* Emitted 5 first, down to 1. That looks backwards and is not: the row is
+       drawn with `flex-direction: row-reverse`, so the LAST star in the source
+       is the leftmost on screen and this comes out as 1..5 left to right, the
+       way everybody reads it.
+
+       Written the obvious way round -- 1..5 in the source -- the reversed row
+       put 5 on the far left and 1 on the far right, so every visitor who
+       tapped the rightmost star meaning five stars filed a one-star review.
+       Worse, the highlight hid it: hovering the rightmost star lights every
+       star to its left, which is all five of them. Two real reviews reading
+       "really useful, thanks" went up as 1 star before anyone worked out why.
+       The reversal is load-bearing for the :hover rule, so the source order is
+       what has to move. */
+    for (var n = 5; n >= 1; n--) {
       stars += '<label class="rv-rate-star"><input type="radio" name="rv-rating-' + esc(product) +
                '" value="' + n + '"' + (mine && mine.rating === n ? " checked" : "") +
                ' required><span aria-hidden="true">★</span>' +
@@ -2283,6 +2338,23 @@ var REVIEWS = (function () {
         ? reviews.reduce(function (t, r) { return t + r.rating; }, 0) / reviews.length
         : 0;
 
+      /* The bars and the list are repainted together when a star is picked;
+         the form is drawn once and left alone, because rebuilding it would
+         throw away whatever the visitor had already typed into it. */
+      var filter = 0;
+
+      function bodyHtml() {
+        var shown = filter ? reviews.filter(function (r) { return r.rating === filter; }) : reviews;
+        return barsHtml(reviews, filter) +
+          (filter
+            ? '<p class="rv-filter-note">Showing ' + shown.length +
+              (shown.length === 1 ? " review" : " reviews") + " rated " + filter +
+              '★ · <button type="button" class="rv-clear" data-rv-star="0">Show all ' +
+              reviews.length + "</button></p>"
+            : "") +
+          '<ul class="rv-list">' + shown.map(reviewHtml).join("") + "</ul>";
+      }
+
       section.innerHTML =
         '<div class="rv-head">' +
           "<h2>What buyers say</h2>" +
@@ -2294,9 +2366,21 @@ var REVIEWS = (function () {
             (who ? ' · <span class="rv-owners">' + who + "</span>" : "") +
           "</p>" +
         "</div>" +
-        (reviews.length ? barsHtml(reviews) : "") +
-        (reviews.length ? '<ul class="rv-list">' + reviews.map(reviewHtml).join("") + "</ul>" : "") +
+        (reviews.length ? '<div class="rv-body-wrap" data-rv-body>' + bodyHtml() + "</div>" : "") +
         formHtml(products, storedToken());
+
+      var wrap = section.querySelector("[data-rv-body]");
+      if (wrap) {
+        wrap.addEventListener("click", function (e) {
+          var hit = e.target.closest("[data-rv-star]");
+          if (!hit) return;
+          var star = Number(hit.getAttribute("data-rv-star"));
+          // Pressing the star already showing clears it, so the same button
+          // gets you out of the filter you got in with.
+          filter = star === filter ? 0 : star;
+          wrap.innerHTML = bodyHtml();
+        });
+      }
 
       wireForm(section, products);
       injectJsonLd(document.title.split("—")[0].trim(), avg, reviews.length);

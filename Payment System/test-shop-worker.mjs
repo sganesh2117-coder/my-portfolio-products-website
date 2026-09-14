@@ -363,6 +363,8 @@ async function call(env, opts = {}) {
    url-encoded body rather than links carrying a query string. */
 async function adminPost(env, key, action, id, extra = {}) {
   const form = new URLSearchParams({ key, action, id, ...extra });
+  // Note: URLSearchParams percent-encodes for us, which is exactly the point
+  // of moving the key out of the query string and into a POST body.
   return call(env, {
     method: "POST",
     path: "/admin/reviews",
@@ -1940,9 +1942,36 @@ console.log("\n-- worker: /admin/reviews is the only way a review comes down --"
   const t = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "owner@example.com");
   await call(env, { method: "POST", path: "/review", body: { t, product: "ttl", rating: 1, name: "Cross" } });
 
-  eq("a wrong key is a 404, not a 403 that confirms the route exists",
-     (await call(env, { path: "/admin/reviews?key=wrong" })).status, 404);
-  eq("and so is no key at all", (await call(env, { path: "/admin/reviews" })).status, 404);
+  /* This used to answer a wrong key with a blank 404 so the page would not
+     admit it existed. The secrecy protected nothing -- the key is what guards
+     the page -- and it cost three days, because a key mangled in transit
+     (a `#` truncates the URL in the browser, a `+` arrives as a space) is
+     indistinguishable from a wrong one, which is indistinguishable from a
+     broken worker. Now it asks, in a form, and says when it is refused. */
+  const refused = await call(env, { path: "/admin/reviews?key=wrong" });
+  eq("a wrong key is refused, out loud", refused.status, 401);
+  check("with a form to try again", (await refused.text()).includes('type="password"'));
+
+  const cold = await call(env, { path: "/admin/reviews" });
+  eq("no key at all gets the sign-in page", cold.status, 200);
+  const coldBody = await cold.text();
+  check("which asks for one", coldBody.includes('name="key"'));
+  check("and does not say it was refused", !coldBody.includes("not accepted"));
+
+  /* A secret pasted into the Cloudflare box keeps its trailing newline more
+     often than anyone believes, and a phone keyboard adds a leading space. */
+  const padded = await adminPost(env, "  let-me-in\n", "", "");
+  eq("a key with whitespace round it still opens the page", padded.status, 200);
+  check("and the session is held in a cookie, not the URL",
+        (padded.headers.get("Set-Cookie") || "").includes("rvadmin="));
+  check("which no script can read back out",
+        (padded.headers.get("Set-Cookie") || "").includes("HttpOnly"));
+
+  const viaCookie = await call(env, {
+    path: "/admin/reviews",
+    headers: { Cookie: "rvadmin=let-me-in" },
+  });
+  eq("so a reload does not ask again", viaCookie.status, 200);
 
   const id = env.DB._reviews[0].id;
   const page = await call(env, { path: "/admin/reviews?key=let-me-in" });
@@ -1987,15 +2016,15 @@ console.log("\n-- worker: /admin/reviews says so when ADMIN_KEY was never set --
   const env = envWithProducts();
   delete env.ADMIN_KEY;
 
-  eq("a passer-by still gets the blank 404",
-     (await call(env, { path: "/admin/reviews" })).status, 404);
-
-  /* The owner typing a key they know is right used to get that same blank
-     404, with no way to tell the secret was simply never added to the worker.
-     Only somebody who supplied a key is told which of the two it is. */
-  const told = await call(env, { path: "/admin/reviews?key=anything" });
-  eq("somebody holding a key is told why it cannot work", told.status, 503);
-  check("and where to fix it", (await told.text()).includes("ADMIN_KEY"));
+  /* Told to anyone who asks, now that the route no longer pretends not to
+     exist. There is no key that opens this page and no page behind it either,
+     so there is nothing left to keep back -- and the owner staring at it is
+     the only person who will ever read it. */
+  const told = await call(env, { path: "/admin/reviews" });
+  eq("the page says why it cannot work", told.status, 503);
+  const toldBody = await told.text();
+  check("naming the secret", toldBody.includes("ADMIN_KEY"));
+  check("and where to add it", toldBody.includes("Variables and Secrets"));
 }
 
 console.log("\n-- worker: the weekly cron asks for a review exactly once --");
