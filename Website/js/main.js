@@ -1904,6 +1904,11 @@ var REVIEWS = (function () {
      ratings behind it is useless and against Google's own guidelines. */
   function injectJsonLd(name, avg, count) {
     if (!count) return;
+    // tools/bake-reviews.mjs writes the same block straight into the file
+    // before a deploy, for crawlers that never run this script. Where it has,
+    // it wins: two AggregateRating blocks for one product is a structured-data
+    // error, and the baked one is the only version a crawler is sure to see.
+    if (document.querySelector("script[data-baked-reviews]")) return;
     var tag = document.createElement("script");
     tag.type = "application/ld+json";
     tag.textContent = JSON.stringify({
@@ -2159,11 +2164,16 @@ var REVIEWS = (function () {
 
      data-lead-label   button text        (default "Get it free")
      data-lead-file    what arrives       (default "your download")
+     data-lead-note    the line under the field
+     data-lead-after   a line added under the success block
+     data-lead-auto    present → also click the download once,
+                       invisibly, the moment it is ready
 
    It exists because the free tools would otherwise each need a
    copy of pitch-deck.html's hundred-line page-local script. Two
    copies is a coincidence; six is a bug waiting to be fixed in
-   five places.
+   five places. pitch-deck.html was that original copy and now
+   mounts here like the rest.
    ============================================================ */
 function initLeadMounts() {
   var mounts = document.querySelectorAll("[data-lead-mount]");
@@ -2178,6 +2188,10 @@ function initLeadMounts() {
     var product = mount.getAttribute("data-lead-mount");
     var label = mount.getAttribute("data-lead-label") || "Get it free";
     var file = mount.getAttribute("data-lead-file") || "your download";
+    var note = mount.getAttribute("data-lead-note") ||
+      "We email the link as well, so you can't lose it. No spam.";
+    var after = mount.getAttribute("data-lead-after") || "";
+    var auto = mount.hasAttribute("data-lead-auto");
     var uid = "lead" + i;
 
     mount.innerHTML =
@@ -2187,7 +2201,7 @@ function initLeadMounts() {
         '<button type="submit" class="btn btn--gold">' + esc(label) +
           ' <span class="arrow">→</span></button>' +
       '</form>' +
-      '<p class="notify-note">We email the link as well, so you can\'t lose it. No spam.</p>' +
+      '<p class="notify-note">' + esc(note) + "</p>" +
       '<p class="notify-note" role="status" aria-live="polite"></p>' +
       '<div hidden></div>';
 
@@ -2229,8 +2243,23 @@ function initLeadMounts() {
             esc(file) + ' <span class="arrow">→</span></a>' +
           '<p class="notify-note">Sent to <b>' + esc(email) + '</b> too — ' +
             'and you can re-download any time from ' +
-            '<a href="/my-library">your library</a>.</p>';
+            '<a href="/my-library">your library</a>.</p>' +
+          (after ? '<p class="notify-note">' + esc(after) + "</p>" : "");
         try { localStorage.setItem("freeTool:" + product, "1"); } catch (e) {}
+
+        // Belt-and-suspenders delivery: the visible link above is the one
+        // that always works, and this is a single quiet attempt on top of
+        // it. A blocker killing the automatic click therefore strands
+        // nobody — which is why the link is rendered first, not instead.
+        if (auto) {
+          var shot = document.createElement("a");
+          shot.href = d.url;
+          shot.rel = "noopener";
+          shot.style.display = "none";
+          document.body.appendChild(shot);
+          shot.click();
+          shot.remove();
+        }
       }
     });
   });
@@ -4170,8 +4199,10 @@ document.addEventListener("DOMContentLoaded", function () {
        - CONFIG.shopWorkerUrl blank → nothing to deliver, skip entirely.
        - pitch-deck.html / policies.html → the deck's own page already
          has this exact form; policies has no business showing it.
-       - localStorage.deckDownloaded === "1" → the exact flag pitch-
-         deck.html's lead form sets on a successful download (Task 7).
+       - localStorage["freeTool:deck"] === "1" → the flag
+         initLeadMounts() sets when the deck's own page delivers it,
+         or localStorage.deckDownloaded === "1", the key that page
+         wrote before it was moved onto the shared mount.
        - localStorage.deckSlideinDismissedUntil → a future timestamp
          set when the visitor explicitly closes the panel (30 days).
 
@@ -4198,6 +4229,13 @@ document.addEventListener("DOMContentLoaded", function () {
     var path = location.pathname.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\.html$/, "").toLowerCase();
     if (path === "pitch-deck" || path === "deck" || path === "policies") return;
 
+    // Two keys for one fact. "freeTool:deck" is what initLeadMounts() writes
+    // now that pitch-deck.html mounts through it like every other free tool;
+    // "deckDownloaded" is what its own page-local script wrote before that,
+    // and is still sitting in the browser of everyone who took the deck
+    // earlier. Dropping the old key would re-pester exactly the people who
+    // already said yes, so both are honoured.
+    if (localStorage.getItem("freeTool:deck") === "1") return;
     if (localStorage.getItem("deckDownloaded") === "1") return;
 
     var dismissedUntil = parseInt(localStorage.getItem("deckSlideinDismissedUntil"), 10);
@@ -4256,9 +4294,11 @@ document.addEventListener("DOMContentLoaded", function () {
         product: "deck",
         comingSoonMessage: "Coming very soon — check back shortly.",
         onSuccess: function (d) {
-          // Same flag pitch-deck.html's own lead form sets on success —
+          // The same flag initLeadMounts() sets on the deck's own page —
           // sharing it is what keeps this slide-in from re-pestering
-          // someone who already has the deck via the other flow.
+          // someone who already has the deck via the other flow. The old
+          // key goes on being written so a browser that has one has both.
+          localStorage.setItem("freeTool:deck", "1");
           localStorage.setItem("deckDownloaded", "1");
           form.hidden = true;
           status.textContent = "";

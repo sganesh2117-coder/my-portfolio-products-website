@@ -9,20 +9,35 @@
    Razorpay. Those buyers cannot review anything and are not counted anywhere
    on the site, because as far as D1 is concerned they never bought.
 
-   This turns a Razorpay payments export into:
+   This turns a Razorpay export into:
 
-     backfill.sql            INSERT OR IGNORE rows to paste into the D1 console
-     review-invites.csv      one row per person, with a ready-made review link
+     backfill.sql              INSERT OR IGNORE rows to paste into the D1 console
+     review-invites.csv        one row per person, with a ready-made review link
      review-invite-email.html  a Brevo-ready template that uses those links
 
    WHAT IT DOES NOT DO
    -------------------
-   It does not touch Razorpay, Cloudflare or D1. It reads a file and writes
+   It does not touch Razorpay, Cloudflare or D1. It reads files and writes
    three files. Everything it produces is for you to look at before you use it.
+
+   WHICH EXPORT TO GIVE IT
+   -----------------------
+   Razorpay has two exports and they carry different halves of the answer:
+
+     Transactions -> Orders     WHAT was bought   (the product is in `notes`)
+     Transactions -> Payments   WHO bought it     (the customer's email)
+
+   The Payments export usually carries both, because Razorpay copies the
+   order's notes onto the payment. When it does not -- and on older accounts it
+   does not -- hand this script BOTH files and it joins them on the order id:
+
+     node backfill-from-razorpay.mjs payments.csv orders.csv --secret=<KEY_SECRET>
+
+   Order matters not at all; each file is identified by its own header.
 
    USAGE
    -----
-     node backfill-from-razorpay.mjs payments.csv --secret=<RAZORPAY_KEY_SECRET>
+     node backfill-from-razorpay.mjs <csv> [<csv>] --secret=<RAZORPAY_KEY_SECRET>
 
    Optional:
      --worker=https://shop-worker.winxyz.workers.dev   (default, for the links)
@@ -34,12 +49,6 @@
    environment instead of the command line, which keeps it out of your shell
    history:  RAZORPAY_KEY_SECRET=... node backfill-from-razorpay.mjs ...
 
-   GETTING THE CSV
-   ---------------
-   Razorpay dashboard -> Transactions -> Payments -> filter Status = Captured,
-   date range = the beginning -> Export -> CSV. The file arrives by email or
-   downloads directly depending on its size.
-
    The export's column names have changed between Razorpay dashboard versions,
    so nothing here is hard-coded to one spelling: the columns are matched by
    what they look like, and the script prints what it matched so you can see
@@ -49,6 +58,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { componentsFor, isReviewable } from "./shop-worker.js";
 
 /* ---- arguments ---------------------------------------------------------- */
 
@@ -61,19 +71,24 @@ for (const arg of args) {
   else positional.push(arg);
 }
 
-const csvPath = positional[0];
 const secret = flags.secret || process.env.RAZORPAY_KEY_SECRET || "";
 const workerUrl = String(flags.worker || "https://shop-worker.winxyz.workers.dev").replace(/\/+$/, "");
 const outDir = String(flags.out || ".");
 const tokenDays = Number(flags.days || 90);
 
-if (!csvPath) {
-  console.error("Usage: node backfill-from-razorpay.mjs <payments.csv> --secret=<RAZORPAY_KEY_SECRET>");
+if (!positional.length) {
+  console.error(
+    "Usage: node backfill-from-razorpay.mjs <csv> [<csv>] --secret=<RAZORPAY_KEY_SECRET>\n\n" +
+    "Give it the Razorpay Payments export. If that export has no product in its\n" +
+    "notes, give it the Orders export as well and it will join the two."
+  );
   process.exit(1);
 }
-if (!fs.existsSync(csvPath)) {
-  console.error("No such file: " + csvPath);
-  process.exit(1);
+for (const p of positional) {
+  if (!fs.existsSync(p)) {
+    console.error("No such file: " + p);
+    process.exit(1);
+  }
 }
 
 /* ---- a small, correct CSV reader ----------------------------------------
@@ -108,17 +123,9 @@ function parseCsv(text) {
   return rows.filter((r) => r.some((v) => v !== ""));
 }
 
-const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
-if (rows.length < 2) {
-  console.error("That file has a header and no rows.");
-  process.exit(1);
-}
-const header = rows[0].map((h) => h.trim());
-const body = rows.slice(1);
+/* ---- reading one file ---------------------------------------------------- */
 
-/* ---- work out which column is which ------------------------------------- */
-
-function findColumn(...patterns) {
+function findColumn(header, ...patterns) {
   for (const pattern of patterns) {
     const i = header.findIndex((h) => pattern.test(h));
     if (i > -1) return i;
@@ -126,79 +133,209 @@ function findColumn(...patterns) {
   return -1;
 }
 
-const col = {
-  paymentId: findColumn(/^id$/i, /payment[_ ]?id/i),
-  orderId:   findColumn(/^order[_ ]?id$/i, /order[_ ]?id/i),
-  email:     findColumn(/^email$/i, /customer[_ ]?email/i, /email/i),
-  amount:    findColumn(/^amount$/i, /amount(?!.*refund)/i),
-  currency:  findColumn(/^currency$/i),
-  status:    findColumn(/^status$/i),
-  created:   findColumn(/created[_ ]?at/i, /^date$/i),
-  // /checkout writes the product id into the Razorpay order's notes, so the
-  // export carries it as a column named something like notes[id].
-  product:   findColumn(/notes\[id\]/i, /notes.*\bid\b/i, /^notes$/i, /product/i),
-};
+/* Razorpay writes the product into the ORDER's notes as JSON. Depending on
+   which worker took the money, and which dashboard version produced the file,
+   it arrives in one of three shapes:
 
-console.log("Columns matched:");
-for (const [name, i] of Object.entries(col)) {
-  console.log("  " + name.padEnd(10) + (i > -1 ? header[i] : "— not found"));
-}
-if (col.email === -1) {
-  console.error("\nNo email column found, so there is nobody to import. Check the export.");
-  process.exit(1);
-}
-if (col.product === -1) {
-  console.error(
-    "\nNo product column found. Razorpay only includes order notes in the export\n" +
-    "when 'Notes' is ticked in the export dialog -- re-export with it on, or the\n" +
-    "rows cannot say WHAT each person bought."
-  );
-  process.exit(1);
+     a whole JSON blob in one `notes` column   {"kind":"product","id":"ttl"}
+     the old two-key shape                     {"product":"book"}
+     already flattened into its own column     notes[id]
+
+   So: try to parse it, and fall back to treating the cell as the id itself. */
+function readNotes(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return {};
+  if (text[0] !== "{") return { id: text };
+  try {
+    const parsed = JSON.parse(text);
+    return {
+      id: parsed.id || parsed.product || "",
+      email: parsed.email || "",
+      kind: parsed.kind || "",
+    };
+  } catch {
+    return {};
+  }
 }
 
-/* ---- turn rows into orders ---------------------------------------------- */
-
-const sqlEscape = (v) => (v == null ? "NULL" : "'" + String(v).replace(/'/g, "''") + "'");
+/* The `orders` table stores money the way Razorpay's API does: in the
+   currency's smallest unit, so ₹199 is 19900 and $7.99 is 799. The dashboard's
+   CSV export prints the major unit instead, always with two decimals —
+   "249.00". Importing that verbatim would file every historic sale at a
+   hundredth of what it was. The decimal point is what tells the two apart. */
+function readAmount(raw) {
+  const text = String(raw || "").replace(/[^0-9.]/g, "");
+  if (!text) return 0;
+  const n = Number(text);
+  if (!Number.isFinite(n)) return 0;
+  return text.includes(".") ? Math.round(n * 100) : Math.round(n);
+}
 
 function toMillis(raw) {
   if (!raw) return Date.now();
-  // Razorpay exports either a unix timestamp in seconds or a printed date,
-  // depending on the dashboard version.
-  const n = Number(raw);
+  const text = String(raw).trim();
+  // Razorpay exports either a unix timestamp in seconds, an ISO date, or
+  // dd/mm/yyyy hh:mm:ss depending on the dashboard version. Node reads the
+  // last one as mm/dd/yyyy, which silently moves a July order to a month that
+  // may not exist -- so that shape is picked apart by hand.
+  const n = Number(text);
   if (Number.isFinite(n) && n > 1000000000 && n < 4000000000) return n * 1000;
-  const d = new Date(raw);
-  return isNaN(d) ? Date.now() : d.getTime();
+  const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(text);
+  if (dmy) {
+    const [, d, mo, y, h = 0, mi = 0, s = 0] = dmy;
+    return Date.UTC(+y, +mo - 1, +d, +h, +mi, +s);
+  }
+  const parsed = new Date(text);
+  return isNaN(parsed) ? Date.now() : parsed.getTime();
+}
+
+function readFile(file) {
+  const rows = parseCsv(fs.readFileSync(file, "utf8"));
+  if (rows.length < 2) {
+    console.error(path.basename(file) + " has a header and no rows.");
+    process.exit(1);
+  }
+  const header = rows[0].map((h) => h.trim());
+  const col = {
+    id:       findColumn(header, /^id$/i, /payment[_ ]?id/i),
+    orderId:  findColumn(header, /^order[_ ]?id$/i, /order[_ ]?id/i),
+    email:    findColumn(header, /^email$/i, /customer[_ ]?email/i, /email/i),
+    amount:   findColumn(header, /^amount$/i, /amount(?!.*refund)/i),
+    currency: findColumn(header, /^currency$/i),
+    status:   findColumn(header, /^status$/i),
+    created:  findColumn(header, /created[_ ]?at/i, /^date$/i),
+    notes:    findColumn(header, /notes\[id\]/i, /notes.*\bid\b/i, /^notes$/i, /product/i),
+  };
+
+  const body = rows.slice(1);
+  const records = body.map((r) => {
+    const notes = readNotes(col.notes > -1 ? r[col.notes] : "");
+    const own = String(col.id > -1 ? r[col.id] || "" : "").trim();
+    const emailCell = String(col.email > -1 ? r[col.email] || "" : "").trim().toLowerCase();
+    return {
+      own,
+      orderId: String(col.orderId > -1 ? r[col.orderId] || "" : "").trim() || (/^order_/.test(own) ? own : ""),
+      paymentId: /^pay_/.test(own) ? own : "",
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailCell) ? emailCell : (notes.email || "").toLowerCase(),
+      product: notes.id || "",
+      noteKind: notes.kind || "",
+      amount: readAmount(col.amount > -1 ? r[col.amount] : ""),
+      currency: String(col.currency > -1 ? r[col.currency] || "INR" : "INR").toUpperCase(),
+      status: String(col.status > -1 ? r[col.status] || "" : "").toLowerCase(),
+      created: toMillis(col.created > -1 ? r[col.created] : null),
+    };
+  });
+
+  // What kind of export is this? The Orders export's own id column holds
+  // order_..., the Payments export's holds pay_... and carries order_id
+  // alongside. Anything else is judged on whether it has emails.
+  const looksLikeOrders = records.some((r) => /^order_/.test(r.own));
+  const kind = looksLikeOrders ? "orders" : "payments";
+
+  console.log("\n" + path.basename(file) + "  — read as the " + kind.toUpperCase() + " export");
+  for (const [name, i] of Object.entries(col)) {
+    console.log("  " + name.padEnd(9) + (i > -1 ? header[i] : "— not found"));
+  }
+  console.log("  " + String(records.length).padEnd(9) + "rows");
+
+  return { file, kind, records };
+}
+
+const files = positional.map(readFile);
+
+/* ---- join --------------------------------------------------------------
+   Orders carry WHAT, payments carry WHO, and either file may carry both. The
+   order id is the one key they always share. */
+
+const isPaid = (s) => !s || /captured|paid|success|authorized/.test(s);
+
+const productByOrderId = new Map();
+const emailByOrderId = new Map();
+
+for (const { records } of files) {
+  for (const r of records) {
+    if (!r.orderId) continue;
+    if (r.product && !productByOrderId.has(r.orderId)) productByOrderId.set(r.orderId, r);
+    if (r.email && !emailByOrderId.has(r.orderId)) emailByOrderId.set(r.orderId, r.email);
+  }
 }
 
 const orders = [];
-const skipped = { notCaptured: 0, noEmail: 0, noProduct: 0 };
+const seen = new Set();
+const skipped = { notPaid: 0, noEmail: 0, noProduct: 0, notAProduct: 0 };
+let paidRows = 0;
 
-for (const r of body) {
-  const status = col.status > -1 ? String(r[col.status] || "").toLowerCase() : "captured";
-  if (status && !/captured|paid|success/.test(status)) { skipped.notCaptured++; continue; }
+for (const { records } of files) {
+  for (const r of records) {
+    if (!isPaid(r.status)) { skipped.notPaid++; continue; }
+    paidRows++;
 
-  const email = String(r[col.email] || "").trim().toLowerCase();
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { skipped.noEmail++; continue; }
+    const source = r.product ? r : (productByOrderId.get(r.orderId) || r);
+    const product = source.product;
+    const noteKind = source.noteKind;
+    const email = r.email || emailByOrderId.get(r.orderId) || "";
 
-  const product = String(r[col.product] || "").trim();
-  if (!product) { skipped.noProduct++; continue; }
+    // The ₹149 paid blog post is not a product, has no file, and cannot be
+    // reviewed. It belongs in `orders` with kind 'post' or not at all; adding
+    // it here would put a post id into a review invite.
+    if (noteKind === "post") { skipped.notAProduct++; continue; }
+    if (!product) { skipped.noProduct++; continue; }
+    if (!email) { skipped.noEmail++; continue; }
 
-  const paymentId = col.paymentId > -1 ? String(r[col.paymentId] || "").trim() : "";
-  const created = toMillis(col.created > -1 ? r[col.created] : null);
+    // Deterministic id, so re-running this against a later, bigger export
+    // cannot create a second row for a payment already imported. rzp_order_id
+    // is UNIQUE in the schema, which dedupes against rows shop-worker itself
+    // wrote, so anything already in D1 is ignored rather than duplicated.
+    const key = r.paymentId || r.orderId || (email + product + r.created);
+    if (seen.has(key)) continue;
+    seen.add(key);
 
-  orders.push({
-    // Deterministic, so re-running this after a second export cannot create a
-    // duplicate row for a payment already imported.
-    id: "ord_rzp_" + (paymentId || crypto.createHash("sha1").update(email + product + created).digest("hex").slice(0, 16)),
-    email,
-    product,
-    kind: "product",
-    amount: col.amount > -1 ? Math.round(Number(String(r[col.amount]).replace(/[^0-9.]/g, "")) || 0) : 0,
-    currency: col.currency > -1 ? String(r[col.currency] || "INR").toUpperCase() : "INR",
-    rzp_order_id: col.orderId > -1 ? String(r[col.orderId] || "").trim() || null : null,
-    rzp_payment_id: paymentId || null,
-    created,
-  });
+    orders.push({
+      id: "ord_rzp_" + (r.paymentId || r.orderId ||
+        crypto.createHash("sha1").update(email + product + r.created).digest("hex").slice(0, 16)),
+      email,
+      product,
+      kind: "product",
+      amount: r.amount || source.amount || 0,
+      currency: r.currency || source.currency || "INR",
+      rzp_order_id: r.orderId || null,
+      rzp_payment_id: r.paymentId || null,
+      created: r.created || source.created,
+    });
+  }
+}
+
+/* ---- say exactly what is missing, and how to go and get it --------------
+   Printed whether or not anything imported. A run that quietly drops 31 of 37
+   buyers and reports success is worse than one that fails outright. */
+
+function reportMissing() {
+  if (skipped.noEmail) {
+    console.log(
+      "\n" + skipped.noEmail + " paid orders say WHAT was bought but not BY WHOM,\n" +
+      "so they could not be imported and those buyers cannot be invited.\n\n" +
+      "That is what the ORDERS export looks like: Razorpay keeps the customer's\n" +
+      "email on the PAYMENT, not on the order. Go and get the other file:\n\n" +
+      "  Razorpay -> Transactions -> Payments\n" +
+      "  Status filter: Captured.  Date range: from before your first ever sale.\n" +
+      "  Export -> CSV, with Notes ticked.\n\n" +
+      "Then run this again with both files, in either order:\n\n" +
+      "  node backfill-from-razorpay.mjs payments.csv orders.csv --secret=...\n"
+    );
+  }
+  if (skipped.noProduct) {
+    console.log(
+      "\n" + skipped.noProduct + " paid orders say WHO bought but not WHAT.\n\n" +
+      "Re-export with 'Notes' ticked in the export dialog, or add the Orders\n" +
+      "export as a second file so the product can be joined on the order id.\n"
+    );
+  }
+}
+
+if (!orders.length) {
+  console.log("\n" + paidRows + " paid rows, and not one of them could be imported.");
+  reportMissing();
+  process.exit(1);
 }
 
 /* ---- backfill.sql -------------------------------------------------------
@@ -207,13 +344,17 @@ for (const r of body) {
    as though they had just checked out. They get the one deliberate invite
    you send by hand from review-invites.csv instead. */
 
+const sqlEscape = (v) => (v == null ? "NULL" : "'" + String(v).replace(/'/g, "''") + "'");
+
 const sql =
   "-- Historic Razorpay payments, imported " + new Date().toISOString().slice(0, 10) + "\n" +
-  "-- Source: " + path.basename(csvPath) + " (" + orders.length + " captured payments)\n" +
+  "-- Source: " + files.map((f) => path.basename(f.file)).join(" + ") +
+  " (" + orders.length + " paid orders)\n" +
   "--\n" +
   "-- Paste into the Cloudflare D1 console for iamgani-shop. Safe to run twice:\n" +
-  "-- every row uses INSERT OR IGNORE against a deterministic id, so a second\n" +
-  "-- run of a bigger export adds only what is new.\n" +
+  "-- every row uses INSERT OR IGNORE against a deterministic id, and\n" +
+  "-- rzp_order_id is UNIQUE, so anything shop-worker already recorded is\n" +
+  "-- skipped rather than duplicated.\n" +
   "--\n" +
   "-- review_asked is 1 on every row ON PURPOSE: these are old orders, and the\n" +
   "-- daily cron must not treat them as fresh and email everyone at once.\n\n" +
@@ -230,7 +371,13 @@ const sql =
 
 /* ---- review-invites.csv -------------------------------------------------
    One row per PERSON, not per payment: someone who bought three things gets
-   one email, pointed at the first thing they bought. */
+   one email, pointed at the first reviewable thing they bought.
+
+   That fan-out is not cosmetic. /review/confirm refuses a bundle id and a
+   "mix:" id outright -- a bundle's rating is its components' ratings -- so a
+   link built from the raw order id would 403 for anyone who bought a bundle,
+   which here is most people. componentsFor() and isReviewable() are imported
+   from the worker itself so the two can never drift apart. */
 
 function b64url(s) {
   return Buffer.from(s, "utf8").toString("base64")
@@ -248,8 +395,11 @@ function mintReviewToken(email) {
 }
 
 const byPerson = new Map();
+const unreviewable = new Set();
 for (const o of orders) {
-  if (!byPerson.has(o.email)) byPerson.set(o.email, o);
+  const target = componentsFor(o.product).find(isReviewable);
+  if (!target) { unreviewable.add(o.product); continue; }
+  if (!byPerson.has(o.email)) byPerson.set(o.email, { email: o.email, product: target });
 }
 
 let invitesCsv = "";
@@ -320,10 +470,13 @@ fs.writeFileSync(path.join(outDir, "backfill.sql"), sql);
 fs.writeFileSync(path.join(outDir, "review-invite-email.html"), emailHtml);
 if (invitesCsv) fs.writeFileSync(path.join(outDir, "review-invites.csv"), invitesCsv);
 
-console.log("\n" + orders.length + " captured payments from " + byPerson.size + " people.");
-if (skipped.notCaptured) console.log("  skipped " + skipped.notCaptured + " not captured (failed / refunded / pending)");
-if (skipped.noEmail) console.log("  skipped " + skipped.noEmail + " with no usable email");
+console.log("\n" + orders.length + " paid orders from " + byPerson.size + " people.");
+if (skipped.notPaid) console.log("  skipped " + skipped.notPaid + " not paid (created / attempted / failed / refunded)");
+if (skipped.notAProduct) console.log("  skipped " + skipped.notAProduct + " paid blog posts — not a product, nothing to review");
+if (skipped.noEmail) console.log("  skipped " + skipped.noEmail + " with no email anywhere in the files given");
 if (skipped.noProduct) console.log("  skipped " + skipped.noProduct + " with no product in the notes");
+if (unreviewable.size) console.log("  no reviewable component for: " + [...unreviewable].join(", "));
+reportMissing();
 
 console.log("\nWritten to " + path.resolve(outDir) + ":");
 console.log("  backfill.sql              paste into the D1 console");

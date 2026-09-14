@@ -329,7 +329,7 @@ function resolveItem(id) {
 /* The product ids a purchase actually delivers. Every non-bundle product
    delivers exactly itself, which is why the rest of the worker can treat both
    cases identically. */
-function componentsFor(id) {
+export function componentsFor(id) {
   if (BUNDLES[id]) return BUNDLES[id].parts.slice();
   const mixed = parseMix(id);
   if (mixed) return mixed;
@@ -922,7 +922,7 @@ function handlePricing(request, cors) {
    bundle's rating is its components' ratings, and so are the notify-only lead
    keys ("notify-single-company"), which have neither a price nor a file — an
    order row for one records interest, not a delivery. */
-function isReviewable(id) {
+export function isReviewable(id) {
   if (!id || BUNDLES[id] || String(id).startsWith("mix:")) return false;
   return !!ITEMS[id] || !!FILES[id];
 }

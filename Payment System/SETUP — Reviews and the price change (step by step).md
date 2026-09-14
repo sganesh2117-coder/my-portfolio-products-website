@@ -1,243 +1,380 @@
-# Reviews + the price change — what to do, in order
+# Reviews + the price change — the whole thing, in order
 
-Everything is written and tested. Nothing is live until you do the steps below,
-**in this order**. The order matters: if the website goes up before the worker,
-it will offer prices and carts the worker has never heard of, and those
-checkouts fail.
+Everything is written and tested. **Nothing is live yet.** This is the complete
+list of what to do, in the order to do it.
 
-Total time: about 25 minutes, plus however long Razorpay takes to email you the
-export.
+Do not skip ahead. The order matters in exactly one place, and it matters a lot:
+**the worker has to go up before the website.** If the website goes first it will
+offer prices and bundles the worker has never heard of, and those checkouts fail
+with a confusing error for the buyer and no money for you.
+
+**Time:** about 30 minutes at the keyboard, plus however long Razorpay takes to
+email you an export.
+
+**What you can stop and resume:** everything. Each part below leaves the site in
+a working state. If you get through Part 5 and want to stop for the day, stop.
 
 ---
 
 ## Before you start
 
-You need to be signed in to:
+Be signed in to these four, in four browser tabs:
 
-- **Cloudflare** — dash.cloudflare.com
-- **Razorpay** — dashboard.razorpay.com
-- **Netlify** — app.netlify.com
-- **Brevo** — app.brevo.com (only for Step 7)
+| | Where | What for |
+|---|---|---|
+| 1 | dash.cloudflare.com | the database and the worker |
+| 2 | dashboard.razorpay.com | your list of past buyers |
+| 3 | app.netlify.com | the website itself |
+| 4 | app.brevo.com | the review-request email (Part 8 only) |
 
-And you need one thing written down: your **Razorpay Key Secret**. It is in
-Razorpay under Settings → API Keys, and it is already set on the worker as
-`RAZORPAY_KEY_SECRET`. Do not paste it into a chat, a document, or a file that
-gets committed.
+And have one thing to hand: your **Razorpay Key Secret**. It is in Razorpay under
+**Settings → API Keys**. You need it in Part 6.
+
+> Do not paste that secret into a chat, a document, an email, or any file inside
+> this project folder. It is the key that signs every payment — it belongs in the
+> Cloudflare dashboard and nowhere else.
 
 ---
 
-## Step 1 — Add the reviews table to the database
+# PART 1 — Add the reviews table to the database
 
-Cloudflare → **Workers & Pages** → **D1** → **iamgani-shop** → **Console**.
+Cloudflare → **Workers & Pages** → **D1 SQL Database** → **iamgani-shop** →
+**Console**.
 
-Open `Payment System/schema.sql` and copy everything from the line
-`CREATE TABLE reviews (` to the end of the file. Paste it into the console and
-run it.
+Open the file `Payment System/schema.sql` in Notepad. Scroll down until you see
+the line:
 
-You should see it create one table, two indexes, and add one column to
-`orders`. If it complains that `reviews` already exists, you have run it before
-— skip to Step 2.
+    CREATE TABLE reviews (
 
-## Step 2 — Add two settings to the worker
+Select from **that line** to the **very end of the file**. Copy it. Paste it into
+the Cloudflare console box and click the button to run it.
 
-Cloudflare → **Workers & Pages** → **shop-worker** → **Settings** → **Variables
-and Secrets**.
+**What good looks like:** it reports success, having made one table, two indexes,
+and added one column to `orders`.
+
+**If it says `table reviews already exists`:** you have already done this. Move on
+to Part 2, nothing is broken.
+
+---
+
+# PART 2 — Add two settings to the worker
+
+Cloudflare → **Workers & Pages** → **shop-worker** → **Settings** →
+**Variables and Secrets** → **Add**.
+
+Add these two:
 
 | Name | Type | Value |
 |---|---|---|
-| `ADMIN_KEY` | Secret | A long random password you invent. This is what protects the page where you hide a bad review. |
-| `WORKER_URL` | Text | `https://shop-worker.winxyz.workers.dev` |
+| `ADMIN_KEY` | **Secret** | A long password you invent. Twenty-odd random characters. |
+| `WORKER_URL` | **Text** | `https://shop-worker.winxyz.workers.dev` |
 
-Write the `ADMIN_KEY` down somewhere you will find it again. Without it the
-admin page returns "not found" — for you as well as for everyone else, which is
-the point.
+Click **Deploy** / **Save** when it asks.
 
-## Step 3 — Put the new worker code up
+**Write the `ADMIN_KEY` down somewhere you will find it in six months.** It is the
+only thing standing between the public and the page where you hide a bad review.
+There is no "forgot password" — if you lose it you simply set a new one here.
 
-Same worker → **Edit code** (the Quick-edit pane).
-
-Open `Payment System/shop-worker.js`, select all, copy. In the Cloudflare
-editor, select all, paste over it, and click **Deploy**.
-
-**Check it worked.** Open this in a browser tab:
-
-    https://shop-worker.winxyz.workers.dev/pricing
-
-You should get a wall of JSON listing every product. Look for
-`"checklist":{"name":"The Master Investment Checklist","INR":"₹99"` — if the
-checklist says ₹99, the new prices are live on the server.
-
-## Step 4 — Turn on the weekly review email
-
-Same worker → **Settings** → **Triggers** → **Cron Triggers** → **Add Cron
-Trigger** → choose **Custom** and enter:
-
-    0 4 * * *
-
-That runs once a day at 4am UTC (9:30am India). Each run finds people who
-bought something exactly a week ago, sends them one "how was it?" email, and
-marks them so they are never asked twice. It sends at most 50 a day.
-
-If you skip this step everything else still works — you just never get any
-reviews, because nobody is ever asked for one.
-
-## Step 5 — Put the website up
-
-Drag the **`Website`** folder onto Netlify's deploy box, the same way as always.
-
-**Check it worked.** Open your site and go to the Products page. The Field Guide
-should show **₹599 struck through, ₹299** — and the bundles at the bottom should
-say **₹599**, **₹799** and **₹1,199**.
-
-If you still see the old prices, you are looking at a cached copy: hard-refresh
-with Ctrl+Shift+R. (Every page now asks for `style.css?v=17`, so this should not
-happen — but that is the fix if it does.)
+> Type it exactly: `ADMIN_KEY`, capitals and the underscore. A worker looking for
+> `ADMIN_KEY` cannot see a variable called `Admin_Key`.
 
 ---
 
-## Step 6 — Get your existing buyers into the database
+# PART 3 — Put the new worker code up
+
+Same worker → **Edit code** (the quick-edit pane, sometimes behind a `</>` icon).
+
+1. Open `Payment System/shop-worker.js` in Notepad.
+2. **Ctrl+A**, **Ctrl+C** — select all of it, copy.
+3. In the Cloudflare editor, click inside the code, **Ctrl+A**, then **Ctrl+V** —
+   paste over the lot.
+4. Click **Deploy**.
+
+### Check it worked — do not skip this
+
+Open this in a new browser tab:
+
+    https://shop-worker.winxyz.workers.dev/pricing
+
+You will get a wall of JSON. Press **Ctrl+F** in that tab and search for
+`checklist`. You are looking for:
+
+    "checklist":{"name":"The Master Investment Checklist","INR":"₹99"
+
+**If the checklist says ₹99, the new prices are live on the server.** That is the
+half that actually takes money, so that is the half that matters.
+
+**If you get an error page instead**, the paste went wrong. Paste it again — and
+make sure you replaced *everything*, not pasted on top of what was there.
+
+---
+
+# PART 4 — Turn on the weekly review email
+
+Same worker → **Settings** → **Triggers** → **Cron Triggers** → **Add Cron
+Trigger** → choose **Custom** → type exactly:
+
+    0 4 * * *
+
+Save.
+
+That runs once a day at 4am UTC, which is 9:30am in India. Each run finds people
+who bought something exactly a week ago, sends them one "how was it?" email, and
+ticks them off so they are never asked twice. It will send at most 50 a day.
+
+**If you skip this**, everything else still works — you just never collect any
+reviews from new buyers, because nobody is ever asked.
+
+---
+
+# PART 5 — Put the website up
+
+Drag the **`Website`** folder onto Netlify's deploy box, the same way you always
+have.
+
+### Check it worked
+
+Open your site, go to the **Products** page:
+
+- The Field Guide should show **₹599 struck through, ₹299 beside it**.
+- The three bundles at the bottom should say **₹599**, **₹799** and **₹1,199**.
+
+**If you still see the old prices**, your browser is showing you a saved copy.
+Press **Ctrl+Shift+R** to force a fresh one. (Every page now asks for
+`style.css?v=17`, which is supposed to prevent exactly this — but that is the fix
+if it happens anyway.)
+
+**At this point you are done with the risky part.** The new prices are live, the
+review system is running, and new buyers will start being asked for reviews a
+week after they buy. Parts 6 to 8 are about your *existing* buyers, and you can
+do them tomorrow.
+
+---
+
+# PART 6 — Get your existing buyers out of Razorpay
 
 **Why this is needed.** The database only knows about sales made since the new
-payment worker went live. Anything sold before that exists only in Razorpay, so
-those buyers cannot review anything and are not counted on the site.
+shop worker went live — six of them. Everything you sold before that exists only
+inside Razorpay. Those people cannot review anything and are not counted anywhere
+on your site, because as far as the database is concerned they never bought.
 
-### 6a. Export from Razorpay
+There are about **37 of them**. That is 37 potential reviews sitting in a
+dashboard doing nothing.
 
-Razorpay → **Transactions** → **Payments**.
+## 6a. Export the right file
+
+**This is the step that goes wrong.** Razorpay has two exports that look almost
+identical and are not:
+
+| Export | Has the product? | Has the email? |
+|---|---|---|
+| Transactions → **Orders** | yes | **no** |
+| Transactions → **Payments** | usually | **yes** |
+
+The file you sent me was the **Orders** export. It told me exactly what everyone
+bought and could not tell me who any of them were — 31 of 37 buyers were
+unusable. So:
+
+Razorpay → **Transactions** → **Payments** (not Orders).
 
 1. Set the **Status** filter to **Captured**.
-2. Set the date range to cover everything — from before your first ever sale.
-3. Click **Export**, choose **CSV**.
-4. **Important:** in the export dialog, make sure **Notes** is ticked. The
-   product each person bought is stored in the order notes; without that column
-   the file cannot say *what* anyone bought and the script will refuse to run.
+2. Set the date range to cover *everything* — start it before your first ever
+   sale. June 2026 is safely early.
+3. Click **Export** → **CSV**.
+4. **Tick "Notes"** in the export dialog if it offers it. The product each person
+   bought is stored in the order notes.
 
-Save the file as `payments.csv` inside the `Payment System` folder.
+Save it into the `Payment System` folder as **`payments.csv`**.
 
-### 6b. Run the script
+**Also keep the Orders export** you already downloaded. Rename it to
+`orders.csv` and put it in the same folder. If the Payments export turns out not
+to carry the notes, that second file fills in the gap and the script joins the
+two automatically.
 
-Open a terminal in the project folder and run:
+## 6b. Run the script
+
+Open a terminal in the project folder. Then:
 
 ```bash
-cd "Payment System" && node backfill-from-razorpay.mjs payments.csv --secret=YOUR_RAZORPAY_KEY_SECRET
+cd "Payment System" && node backfill-from-razorpay.mjs payments.csv orders.csv --secret=YOUR_RAZORPAY_KEY_SECRET
 ```
 
-It prints which columns it matched — glance at that first, then it writes three
-files next to the CSV:
+Replace `YOUR_RAZORPAY_KEY_SECRET` with the real one. If you only have the
+payments file, leave `orders.csv` off the end.
+
+**Read what it prints before doing anything with it.** It tells you which columns
+it recognised in each file and how many people it found. If it says something
+like *"31 paid orders say WHAT was bought but not BY WHOM"*, you have exported
+Orders again — go back to 6a.
+
+**What good looks like:** a line like `37 paid orders from 33 people.` followed by
+the list of their email addresses. **That printed list is the answer to "who are
+my existing buyers."**
+
+It writes three files next to the CSV:
 
 | File | What it is |
 |---|---|
-| `backfill.sql` | Rows to paste into the D1 console |
-| `review-invites.csv` | One row per buyer: their email and their own review link |
-| `review-invite-email.html` | The email to send them |
+| `backfill.sql` | rows to paste into the database |
+| `review-invites.csv` | one row per buyer: their email and their own review link |
+| `review-invite-email.html` | the email to send them |
 
-It also prints every buyer's email address to the screen. **That printed list is
-the answer to "who are my existing buyers".** I cannot see your Razorpay or your
-database from here, so this script is how you get it.
+## 6c. Load them into the database
 
-### 6c. Load it into the database
+Open `backfill.sql` in Notepad, **Ctrl+A**, **Ctrl+C**, and paste it into the D1
+console — the same box you used in Part 1. Run it.
 
-Open `backfill.sql`, copy all of it, and paste it into the D1 console (same
-place as Step 1). It is safe to run twice — every row is `INSERT OR IGNORE`
-against a fixed id, so running a bigger export later only adds what is new.
+It is safe to run twice. Every row is written in a way that skips anything
+already there, so if you export a bigger file next month and run it again, only
+the new sales get added.
 
-Those buyers can now review, and they are counted in the reader numbers on the
+Those buyers can now review, and they are counted in the reader numbers on your
 site.
 
 ---
 
-## Step 7 — Email your existing buyers and ask for a review
+# PART 7 — Ask them for a review
 
 `review-invites.csv` has three columns: `EMAIL`, `PRODUCT`, `REVIEW_URL`. That
-last one is a link unique to each person that posts their review with one click,
-no typing their email in, nothing to prove.
+last one is a link unique to each person. Clicking it posts their review with one
+click — no typing their email in, nothing to prove.
 
-### The easy way — Brevo (free, already set up)
+## The easy way — Brevo, which you already have for free
 
 1. Brevo → **Contacts** → **Import contacts** → upload `review-invites.csv`.
-   When it asks, map the columns to attributes of the same names, and save them
-   into a **new list** called something like `Past buyers — review request`.
+   When it asks about columns, map them to attributes with the same names, and
+   save them into a **new list** called something like `Past buyers — review
+   request`.
 2. Brevo → **Campaigns** → **Create an email campaign**.
-3. Subject: **Would you rate what you bought?**
-4. For the body, choose the **paste your code / HTML** option and paste the
-   whole of `review-invite-email.html`.
-5. Recipients: that new list, and nothing else.
-6. Send yourself a test first — click the link in it and check it takes you to
-   the right product page with the stars ready.
+3. Subject line: **Would you rate what you bought?**
+4. For the body, choose the **paste your code / HTML** option and paste the whole
+   of `review-invite-email.html`.
+5. Recipients: **that new list and nothing else.**
+6. **Send yourself a test first.** Click the link in it. It should take you to the
+   right product page with the stars ready to click.
 7. Send.
 
-Brevo replaces `{{contact.REVIEW_URL}}` with each person's own link, so one
-campaign gives everybody a working one-click review.
+Brevo swaps `{{contact.REVIEW_URL}}` for each person's own link, so one campaign
+gives everybody a working one-click review.
 
-### The small-list way
+## The small-list way
 
 If it is only a handful of people, open `review-invites.csv`, and email each
 person normally with their own `REVIEW_URL` pasted in. Same result, no setup.
 
-### Two rules for that send
+## Two rules for that send
 
 - **Only to that list.** These are people who actually bought or downloaded
   something. A "how was your purchase" note to a customer is fine; the same note
-  to a list you scraped is not.
+  to a list you bought or scraped is not.
 - **Leave the unsubscribe line in.** It is at the bottom of the template. It is
   there because it has to be.
 
-### Afterwards
+## Afterwards, delete the CSV
 
-Delete `review-invites.csv` once the campaign has gone. The links inside it let
-whoever holds them post a review as that person. Git is already set to ignore
-the file so it cannot be committed by accident, but a copy sitting in your
+Delete `review-invites.csv` once the campaign has gone out. The links inside it
+let whoever holds them post a review as the person named. The project is already
+set up so it can never be committed by accident, but a copy sitting in your
 Downloads folder is still a copy.
 
 ---
 
-## Living with it
+# PART 8 — Once reviews start arriving: bake them in, redeploy
 
-### Where reviews show up
+**Wait until you actually have some reviews.** A week after Part 7 is about right.
 
-- Under each product page — the average, the star breakdown, the reviews, and
-  the form.
-- Under every product card on the Products page and the homepage:
-  `★★★★☆ 4.6 (5) · 37 readers`.
-- A strip of the best ones on the homepage. It stays **hidden** until there is
-  something to show, so an empty shop never advertises the fact.
-- In Google's search results, once Google re-crawls — the pages now carry the
-  rating in the format Google reads.
+Your product pages fetch their ratings when a visitor opens them, which works
+perfectly for people. Google is slower: it reads the raw HTML on its first visit
+and only comes back to run the JavaScript days or weeks later. Until it does,
+your pages have no star rating in them at all — during exactly the window you
+want the stars showing up in search results.
 
-### Who can review
+This writes the numbers straight into the HTML so they are there on the first
+look:
 
-Only someone whose email matches a real order. A stranger typing in an email
-gets told no. Someone typing in a *real buyer's* email gets nowhere either: the
-review is held, and the link to publish it goes to that buyer's inbox, not to
-whoever filled in the form.
+```bash
+node Website/tools/bake-reviews.mjs
+```
 
-Someone who took a free download can review too — their review is tagged
-**Verified download** rather than **Verified buyer**, because it would not be
-true otherwise.
+It prints what it changed, like `baked ttl.html 4.6 ★ from 5 reviews`. Then drag
+the `Website` folder to Netlify again.
 
-### That word "readers"
+Re-run it whenever the ratings have moved enough to be worth a redeploy — once a
+month is plenty. Two other things it can do:
 
-The number beside the stars counts everyone who owns the thing, including free
-downloads — that is what you asked for. It is labelled **readers** rather than
-**buyers** because calling a free downloader a buyer would be a claim anyone
-could catch you out on, and one number people can disprove makes them doubt all
-the others. Say the word and it becomes "buyers".
+```bash
+node Website/tools/bake-reviews.mjs --dry
+```
 
-### Taking a bad review down
+says what it *would* write without touching anything, and
 
-    https://shop-worker.winxyz.workers.dev/admin/reviews?key=YOUR_ADMIN_KEY
+```bash
+node Website/tools/bake-reviews.mjs --strip
+```
 
-Every review, with a **Hide** button and a **Pin** button. Pinning puts one at
-the top of its product page and makes it the one quoted on the homepage.
+takes every baked number back out, leaving the files exactly as they were.
 
-There is deliberately **no edit button**. You can remove a review; you cannot
-reword someone else's. A page of nothing but five stars is the fastest way to
-make an experienced buyer stop believing the page — one honest three-star review
-is worth more than the three fake fives it sits next to.
+**If you never run it at all, nothing breaks.** The ratings still appear for
+every human visitor. You just wait a crawl or two longer for the stars in Google.
 
 ---
 
-## What changed in the prices
+# Living with it
+
+## Where reviews show up
+
+- **Under each product page** — the average, the 5-to-1 star breakdown, every
+  review, and the form to write one.
+- **Under every product card** on the Products page and the homepage:
+  `★★★★☆ 4.6 (5) · 37 readers`.
+- **A strip of the best ones on the homepage.** It stays completely hidden until
+  there is something to show, so an empty shop never advertises the fact.
+- **Inside the checkout popup** — the best review for whatever is being bought,
+  right above the Continue button.
+- **On your library page** — a one-tap rating row for each thing someone owns.
+- **In Google's search results**, once Google re-crawls.
+
+## Who is allowed to review
+
+Only someone whose email matches a real order. A stranger typing in an email gets
+told no.
+
+Someone typing in a *real buyer's* email gets nowhere either: the review is held
+back, and the link to publish it is emailed to that buyer's inbox — not to
+whoever filled in the form. That is what stops anyone posting in your customers'
+names.
+
+Someone who took a free download can review too. Their review is tagged
+**Verified download** instead of **Verified buyer**, because the other label
+would not be true.
+
+## That word "readers"
+
+The number beside the stars counts everyone who owns the thing, free downloads
+included — that is what you asked for, and it is the bigger, better number. It is
+labelled **readers** rather than **buyers** because a free downloader is not a
+buyer, and one number a visitor can catch you exaggerating makes them doubt all
+the others on the page. You confirmed you are happy with "readers"; if you ever
+change your mind it is a one-word change.
+
+## Taking a bad review down
+
+    https://shop-worker.winxyz.workers.dev/admin/reviews?key=YOUR_ADMIN_KEY
+
+Every review, with a **Hide** button and a **Pin** button. Pinning puts one at the
+top of its product page and makes it the one quoted on the homepage.
+
+Anyone without the key gets a plain "not found" — it does not even admit the page
+exists.
+
+**There is deliberately no edit button.** You can take a review down; you cannot
+reword what somebody else said. And a page of nothing but five stars is the
+fastest way to make an experienced buyer stop believing the page — one honest
+three-star review is worth more than the three fake fives sitting next to it.
+
+---
+
+# What changed in the prices
 
 | Product | Was | Now | Was ($) | Now ($) |
 |---|---|---|---|---|
@@ -252,7 +389,7 @@ is worth more than the three fake fives it sits next to.
 | Offline Transcriber | ₹299 | ₹199 | $19.99 | $15.99 |
 | Any2MD | ₹299 | ₹199 | $19.99 | $15.99 |
 
-| Bundle | List | Now | Saving |
+| Bundle | List price | Now | Saving |
 |---|---|---|---|
 | The Research Starter | ₹697 | **₹599** / $17.99 | 14% |
 | The Complete Research Library | ₹997 | **₹799** / $26.99 | 20% |
@@ -265,13 +402,38 @@ The ₹149 paid blog post is not a product and did not change.
 Dollar prices were only ever shown for the Field Guide and the Investor Bundle.
 Everyone outside India saw dollars on those two and **rupees on the other ten**,
 because the old worker's price list had never been updated past the first two
-products. The shop worker now answers that question from the same table it
-charges from, so it cannot fall behind the catalogue again.
+products. Prices are now answered from the same table the worker charges from, so
+it cannot fall behind the catalogue again.
 
-### And one thing to keep an eye on
+### One thing to keep an eye on
 
 Five products now sit at exactly ₹299 — the Field Guide, the Triveni kit, the
-Checklist+AI, the Playbook and the IPO Bot. A flat ₹100 off everything squashed
-what used to be two price tiers into one, so nothing on the page looks more
-serious than anything else any more. Worth revisiting once there is enough sales
-data to tell whether the lower prices actually moved anything.
+Checklist+AI, the Playbook and the IPO Bot. Taking a flat ₹100 off everything
+squashed what used to be two price tiers into one, so nothing on the page looks
+more serious than anything else any more. You said you are fine with that; it is
+worth another look once there is enough sales data to tell whether the lower
+prices actually moved anything.
+
+---
+
+# If something goes wrong
+
+| What you see | What it means | What to do |
+|---|---|---|
+| `/pricing` shows the old ₹199 checklist | the worker paste did not take | redo Part 3, replacing everything |
+| Website shows old prices | your browser's cached copy | Ctrl+Shift+R |
+| Checkout fails right after the website went up | the website went up before the worker | do Parts 1–3, then redeploy the site |
+| `/admin/reviews` says "not found" | wrong key, or `ADMIN_KEY` not set | check Part 2, and check the spelling |
+| The script says "no email anywhere" | you exported Orders, not Payments | redo Part 6a |
+| No review emails going out | the cron trigger is not set | do Part 4 |
+| Star ratings not in Google yet | it has not re-crawled | do Part 8, then wait |
+
+## Two things nobody has tested yet, so watch them
+
+1. **A cart you build yourself in the popup has never been paid for with a real
+   card.** Every combination is tested in code, but no real money has gone through
+   one. When you have a moment, buy something small from yourself — the ₹199
+   Transcriber is the cheapest way to prove it.
+2. **The ₹1,199 "Every Tool & Skill" bundle delivers seven files in one email.**
+   That has also never been through a real payment. Worth testing before you
+   promote it.
