@@ -136,12 +136,21 @@ make sure you replaced *everything*, not pasted on top of what was there.
 
 # PART 4 — Turn on the weekly review email
 
-Same worker → **Settings** → **Triggers** → **Cron Triggers** → **Add Cron
-Trigger** → choose **Custom** → type exactly:
+Same worker → **Settings** → **Trigger events** → **Cron triggers** → **Add**.
+
+A small box opens with two tabs at the top: **Schedule** and **Cron expression**.
+It starts on **Schedule**, which only offers "every N minutes" and is not what you
+want. **Click `Cron expression`.** The minutes dropdown is replaced by one text
+field. Type exactly:
 
     0 4 * * *
 
-Save.
+Then click **Add**.
+
+**What good looks like:** the blue *Estimated upcoming events (UTC)* box redraws
+to show **04:00:00 on five consecutive days**. If it is still listing times half
+an hour apart, the expression has not been accepted — you are still on the
+Schedule tab.
 
 That runs once a day at 4am UTC, which is 9:30am in India. Each run finds people
 who bought something exactly a week ago, sends them one "how was it?" email, and
