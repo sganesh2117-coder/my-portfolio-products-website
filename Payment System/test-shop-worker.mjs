@@ -123,7 +123,7 @@ function makeFakeD1() {
               rows.sort((a, b) => b.created - a.created);
               return { results: rows };
             }
-            if (s.startsWith("SELECT email, product FROM orders WHERE status = 'paid'")) {
+            if (s.startsWith("SELECT email, product, kind FROM orders WHERE status = 'paid'")) {
               return { results: orders.filter((o) => o.status === "paid").map((o) => ({ ...o })) };
             }
             if (s.startsWith("SELECT id, email, product FROM orders WHERE status = 'paid' AND review_asked = 0")) {
@@ -1872,6 +1872,21 @@ console.log("\n-- worker: /reviews/summary counts owners and averages ratings --
   eq("a bundle buyer counts toward each part", sum.products.book.owners, 1);
   eq("a part nobody reviewed has no rating", sum.products.book.count, 0);
   check("and bundles are not listed as reviewable things", !sum.products["bundle-research"]);
+
+  /* buyers vs owners. The site prints "N buyers" over the first and
+     "N downloads" over the second, so a free download must never raise the
+     buyer count -- that is the whole reason the two are reported apart. */
+  eq("everyone who paid is a buyer", sum.products.ttl.buyers, 2);
+
+  await call(env, { method: "POST", path: "/lead",
+    body: { email: "free@example.com", product: "ttl-preview", consent: true } });
+  await call(env, { method: "POST", path: "/lead",
+    body: { email: "d@example.com", product: "ttl", consent: true } });
+  const sum2 = await call(env, { path: "/reviews/summary" }).then((r) => r.json());
+  eq("a free download adds an owner", sum2.products.ttl.owners, 3);
+  eq("but never a buyer", sum2.products.ttl.buyers, 2);
+  eq("a free-only product has owners", sum2.products["ttl-preview"].owners, 1);
+  eq("and no buyers at all", sum2.products["ttl-preview"].buyers, 0);
 }
 
 console.log("\n-- worker: /admin/reviews is the only way a review comes down --");

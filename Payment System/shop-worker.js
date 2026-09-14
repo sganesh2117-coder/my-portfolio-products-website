@@ -1139,16 +1139,33 @@ async function handleReviewsGet(env, cors, url) {
    against anything — and SQLite cannot do that. The orders table is small and
    the response is cached for five minutes at the edge; if it ever stops being
    small, this is the thing to replace with a rollup table. */
+const EMPTY_SET = new Set();
+
 async function handleReviewSummary(env, cors) {
-  const owners = new Map();   // product -> Set(email)
+  /* Two counts, not one, and the difference is the whole point.
+
+     `buyers` is people who paid. `owners` is everybody who received the thing,
+     free downloads included. They used to be one pooled number labelled
+     "readers" on the site, which was true but vague; the site now prints
+     "N buyers" on a product and "N downloads" on a free one, and each of those
+     words has to be literally true where it appears. One falsifiable number
+     makes every other number on the page worth doubting, so the label and the
+     figure behind it are chosen together -- do not relabel one without the
+     other. `kind` is 'product' for a sale and 'free' for a lead magnet. */
+  const owners = new Map();   // product -> Set(email), everyone who received it
+  const buyers = new Map();   // product -> Set(email), only those who paid
   const orderRows = await env.DB.prepare(
-    "SELECT email, product FROM orders WHERE status = 'paid'"
+    "SELECT email, product, kind FROM orders WHERE status = 'paid'"
   ).all();
   for (const row of (orderRows && orderRows.results) || []) {
     for (const part of componentsFor(row.product)) {
       if (!isReviewable(part)) continue;
       if (!owners.has(part)) owners.set(part, new Set());
       owners.get(part).add(row.email);
+      if (row.kind === "product") {
+        if (!buyers.has(part)) buyers.set(part, new Set());
+        buyers.get(part).add(row.email);
+      }
     }
   }
 
@@ -1157,10 +1174,19 @@ async function handleReviewSummary(env, cors) {
   ).all();
 
   const out = {};
-  for (const part of owners.keys()) out[part] = { avg: 0, count: 0, owners: owners.get(part).size, best: null };
+  for (const part of owners.keys()) {
+    out[part] = {
+      avg: 0,
+      count: 0,
+      owners: owners.get(part).size,
+      buyers: (buyers.get(part) || EMPTY_SET).size,
+      best: null,
+    };
+  }
 
   for (const r of (reviewRows && reviewRows.results) || []) {
-    const row = out[r.product] || (out[r.product] = { avg: 0, count: 0, owners: 0, best: null });
+    const row = out[r.product] ||
+      (out[r.product] = { avg: 0, count: 0, owners: 0, buyers: 0, best: null });
     row.count += 1;
     row.avg += r.rating;
     const candidate = {

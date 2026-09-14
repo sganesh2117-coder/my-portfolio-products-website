@@ -1,7 +1,14 @@
 # Reviews + the price change — the whole thing, in order
 
-Everything is written and tested. **Nothing is live yet.** This is the complete
-list of what to do, in the order to do it.
+Everything is written and tested. This is the complete list of what to do, in
+the order to do it.
+
+> **Already been through this once?** Two things changed on 2026-09-15: the
+> number beside the stars now says **buyers** and counts only people who paid,
+> and there is a new **Part 7b** for inviting your free downloaders. To pick up
+> those changes, redo **Part 3** (paste the worker again) and **Part 5** (drag
+> the site to Netlify again). Nothing else needs touching, and doing both again
+> is harmless. Worker first, as always.
 
 Do not skip ahead. The order matters in exactly one place, and it matters a lot:
 **the worker has to go up before the website.** If the website goes first it will
@@ -340,6 +347,61 @@ Downloads folder is still a copy.
 
 ---
 
+# PART 7b — The other half of your list: free downloaders
+
+Part 7's list came out of Razorpay, so it can only contain people who **paid**.
+Everyone who took a free download is missing from it — around thirty people.
+
+They are **not** missing from the numbers on your site. The moment the worker
+emails somebody their free download it also writes them into the database, so
+they have been counted since the day they downloaded. Nothing to fix there. They
+have just never been *asked* for a review.
+
+**Before you do this, know what it buys you.** These people can only rate the
+free thing they took — the Power Sector screen and the Triveni preview. Their
+reviews appear on the pitch-deck page and nowhere else. It puts no stars on
+anything you sell. It is worth doing because the pitch-deck page is where most
+people meet you first, but do not expect it to move the shop.
+
+## 7b-1. Get the list out of the database
+
+D1 console. One line, no comments, exactly as below:
+
+    SELECT DISTINCT email, product FROM orders WHERE status = 'paid' AND kind = 'free' AND email NOT IN (SELECT email FROM orders WHERE kind = 'product') ORDER BY email;
+
+That last bracket is what keeps anybody who later bought something out of this
+list — they are already getting Part 7's email, and two "rate it" notes in one
+week reads as spam even when both are honest.
+
+Export the result as CSV. Save it next to the scripts as `free-downloads.csv`.
+
+## 7b-2. Turn it into links
+
+    node review-invites-from-d1.mjs free-downloads.csv --secret=YOUR_KEY_SECRET --exclude=review-invites.csv
+
+Same secret as Part 6. It prints how many people it found and what each will be
+asked to rate, and writes two files:
+
+| File | What it is |
+|---|---|
+| `review-invites-free.csv` | one row per person with their own review link |
+| `review-invite-free-email.html` | the email for them — different wording |
+
+## 7b-3. Send it as its own campaign
+
+Import `review-invites-free.csv` as a **separate Brevo list**, and paste
+`review-invite-free-email.html` as that campaign's body.
+
+> **Do not merge the two lists.** The buyers' email says "what you bought"; this
+> one says "what you downloaded". Each is a lie to the other group, and being
+> told you bought something you did not is exactly the kind of small wrongness
+> that makes somebody unsubscribe.
+
+Delete both files once it has gone out, same as Part 7.
+
+---
+
+
 # PART 8 — Once reviews start arriving: bake them in, redeploy
 
 **Wait until you actually have some reviews.** A week after Part 7 is about right.
@@ -387,7 +449,7 @@ every human visitor. You just wait a crawl or two longer for the stars in Google
 - **Under each product page** — the average, the 5-to-1 star breakdown, every
   review, and the form to write one.
 - **Under every product card** on the Products page and the homepage:
-  `★★★★☆ 4.6 (5) · 37 readers`.
+  `★★★★☆ 4.6 (5) · 14 buyers`.
 - **A strip of the best ones on the homepage.** It stays completely hidden until
   there is something to show, so an empty shop never advertises the fact.
 - **Inside the checkout popup** — the best review for whatever is being bought,
@@ -409,14 +471,21 @@ Someone who took a free download can review too. Their review is tagged
 **Verified download** instead of **Verified buyer**, because the other label
 would not be true.
 
-## That word "readers"
+## That number beside the stars
 
-The number beside the stars counts everyone who owns the thing, free downloads
-included — that is what you asked for, and it is the bigger, better number. It is
-labelled **readers** rather than **buyers** because a free downloader is not a
-buyer, and one number a visitor can catch you exaggerating makes them doubt all
-the others on the page. You confirmed you are happy with "readers"; if you ever
-change your mind it is a one-word change.
+It says **buyers**, and it counts only people who paid. That is a smaller number
+than the pooled "readers" figure it replaced — but it is the one that means
+something to a stranger, and it is the one you can defend if anybody ever asks.
+
+Free downloads are still counted; they are just counted separately and labelled
+**downloads**, and that label only ever appears on the free items. A paid product
+shows buyers. A free one shows downloads. Neither word is ever printed over the
+other group's number.
+
+The heading follows the same rule: a product page says *What buyers say*, a free
+download's page says *What readers say*, and the homepage strip quietly changes
+to "readers" if any review it is showing came from a free download rather than a
+sale. There is nothing to maintain here — it reads the data each time.
 
 ## Taking a bad review down
 

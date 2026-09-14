@@ -6,12 +6,15 @@ rzp-test-key.csv
 *.env
 .env.*
 
-# Outputs of Payment System/backfill-from-razorpay.mjs. The CSV holds signed
-# links that let their holder post a review as the person named, and the SQL
-# holds every customer email you have ever had. Neither belongs in git.
+# Outputs of the two invite scripts (backfill-from-razorpay.mjs and
+# review-invites-from-d1.mjs). The CSVs hold signed links that let their
+# holder post a review as the person named, and the SQL holds every customer
+# email you have ever had. None of it belongs in git.
 review-invites.csv
 backfill.sql
 review-invite-email.html
+review-invites-free.csv
+review-invite-free-email.html
 
 # The Razorpay dashboard exports themselves. Both halves carry customer data --
 # Payments has the email address and the phone number, and Orders hides an email

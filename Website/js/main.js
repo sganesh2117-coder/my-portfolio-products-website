@@ -1869,12 +1869,28 @@ var REVIEWS = (function () {
            "</span>";
   }
 
-  /* The compact chip under a product card.
+  /* How many people had this thing, in words that are literally true.
 
-     "readers" rather than "buyers" is deliberate and load-bearing: the count
-     includes people who took a free download, so calling them buyers would be
-     false — and one falsifiable number makes every other number on the page
-     worth doubting. */
+     The worker returns two figures: `buyers` paid, `owners` is everyone who
+     received it including free downloads. A paid product prints its buyer
+     count; a free one has no buyers at all, so it prints downloads instead.
+     Never print "buyers" over the pooled number — one falsifiable figure makes
+     every other number on the page worth doubting. */
+  function ownersLabel(row) {
+    if (row.buyers) {
+      return row.buyers + (row.buyers === 1 ? " buyer" : " buyers");
+    }
+    // buyers is undefined on a worker deployed before this split, in which
+    // case the pooled count is all there is and "readers" is the only word
+    // for it that stays true.
+    if (!row.owners) return "";
+    var word = row.buyers === undefined
+      ? (row.owners === 1 ? " reader" : " readers")
+      : (row.owners === 1 ? " download" : " downloads");
+    return row.owners + word;
+  }
+
+  /* The compact chip under a product card. */
   function chipHtml(row) {
     if (!row) return "";
     var bits = [];
@@ -1882,10 +1898,8 @@ var REVIEWS = (function () {
       bits.push(starsHtml(row.avg) + "<b>" + round1(row.avg) + "</b>" +
                 '<span class="rv-count">(' + row.count + ")</span>");
     }
-    if (row.owners) {
-      bits.push('<span class="rv-owners">' + row.owners +
-                (row.owners === 1 ? " reader" : " readers") + "</span>");
-    }
+    var who = ownersLabel(row);
+    if (who) bits.push('<span class="rv-owners">' + who + "</span>");
     return bits.join('<span class="rv-dot">·</span>');
   }
 
@@ -2075,13 +2089,23 @@ var REVIEWS = (function () {
       var reviews = [].concat.apply([], all.slice(1))
         .sort(function (a, b) { return (b.featured - a.featured) || (b.created - a.created); });
 
-      /* Reader counts across tiers take the MAX rather than the sum. Someone
-         who bought the base edition and later upgraded is one reader in two
-         rows, and adding them would count that person twice. Understating is
-         survivable; a number the site can be caught inflating is not. */
-      var owners = products.reduce(function (most, id) {
-        return Math.max(most, (products_[id] && products_[id].owners) || 0);
-      }, 0);
+      /* People counts across tiers take the MAX rather than the sum. Someone
+         who bought the base edition and later upgraded is one person in two
+         rows, and adding them would count them twice. Understating is
+         survivable; a number the site can be caught inflating is not.
+         Both figures are reduced the same way so the pair stays consistent. */
+      var most = function (key) {
+        return products.reduce(function (n, id) {
+          return Math.max(n, (products_[id] && products_[id][key]) || 0);
+        }, 0);
+      };
+      var anySplit = products.some(function (id) {
+        return products_[id] && products_[id].buyers !== undefined;
+      });
+      var who = ownersLabel({
+        buyers: anySplit ? most("buyers") : undefined,
+        owners: most("owners"),
+      });
 
       // The visible list is the authority on the average — it is the same rows
       // the reader can count on screen, so the two can never disagree.
@@ -2091,16 +2115,15 @@ var REVIEWS = (function () {
 
       section.innerHTML =
         '<div class="rv-head">' +
-          "<h2>What readers say</h2>" +
+          // Free products have no buyers, so the heading changes with the page
+          // rather than claiming one everywhere.
+          "<h2>" + (/ buyers?$/.test(who) ? "What buyers say" : "What readers say") + "</h2>" +
           '<p class="rv-summary">' +
             (reviews.length
               ? starsHtml(avg) + "<b>" + round1(avg) + "</b> out of 5 · " +
                 reviews.length + (reviews.length === 1 ? " review" : " reviews")
               : "No reviews yet — be the first.") +
-            (owners
-              ? ' · <span class="rv-owners">' + owners +
-                (owners === 1 ? " reader" : " readers") + "</span>"
-              : "") +
+            (who ? ' · <span class="rv-owners">' + who + "</span>" : "") +
           "</p>" +
         "</div>" +
         (reviews.length ? barsHtml(reviews) : "") +
@@ -2121,6 +2144,15 @@ var REVIEWS = (function () {
         .sort(function (a, b) { return (b.rating - a.rating) || (b.body.length - a.body.length); })
         .slice(0, 3);
       if (!best.length) { el.hidden = true; return; }
+      /* The heading in the HTML says "buyers", which is true only if every
+         review on show came from one. The strip can surface a free download's
+         review too, and one "Verified download" tag under a "What buyers say"
+         heading is the kind of small contradiction that makes a visitor
+         discount the rest of the page. */
+      var head = el.querySelector(".section-head h2");
+      if (head && !best.every(function (r) { return r.verified; })) {
+        head.textContent = "What readers say";
+      }
       // Appended, not assigned: the section carries its own heading in the
       // HTML so the page still reads correctly with JavaScript off.
       el.insertAdjacentHTML("beforeend", '<ul class="rv-strip-list">' + best.map(function (r) {
