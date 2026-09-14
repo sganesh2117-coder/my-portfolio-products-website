@@ -249,6 +249,32 @@ const files = positional.map(readFile);
 
 const isPaid = (s) => !s || /captured|paid|success|authorized/.test(s);
 
+/* Razorpay writes void@razorpay.com when a payment method never handed over an
+   address — most UPI intent payments, which here is more than half of every
+   sale ever made. It is not a mistake in the export and there is no real
+   address hiding behind it.
+
+   Two things follow, and they pull in opposite directions.
+
+   It must never reach the orders table as written. `void@razorpay.com` would
+   become one identity holding twenty-two purchases, and anyone who typed it
+   into the review form would be a verified buyer of nearly the whole
+   catalogue. One shared placeholder address is an open door.
+
+   But the purchases are real, and dropping them would understate the reader
+   count by more than half. So each gets its own address instead: derived from
+   the payment id, keyed with the same secret the worker signs with, and on the
+   reserved .invalid TLD, which by definition can never receive mail. The sale
+   counts, the buyer stays anonymous because they always were, and nothing can
+   be sent to an address that cannot exist. */
+const PLACEHOLDER_EMAIL = /@razorpay\.com$|^dummy@|^void@|^test@example\./i;
+
+function anonymousEmail(paymentId, orderId) {
+  const seed = paymentId || orderId || String(Math.random());
+  const tag = crypto.createHmac("sha256", secret || "anon").update(seed).digest("hex").slice(0, 20);
+  return "anon-" + tag + "@no-email.invalid";
+}
+
 const productByOrderId = new Map();
 const emailByOrderId = new Map();
 
@@ -260,10 +286,35 @@ for (const { records } of files) {
   }
 }
 
-const orders = [];
-const seen = new Set();
-const skipped = { notPaid: 0, noEmail: 0, noProduct: 0, notAProduct: 0 };
+/* One sale can arrive twice: once from the payments file and once from the
+   orders file. They are the same event, and the order id is what says so —
+   both exports carry it, and an order is captured at most once, so it is the
+   key here rather than the payment id, which only one of the two files has.
+   Keying on the payment id would file every sale twice over and double every
+   number on the site. */
+
+const byOrder = new Map();
+const skipped = { notPaid: 0, noEmail: 0, noProduct: 0 };
+// Counted by order id, not by row: a blog post bought once appears in both
+// files, and reporting it as two sales skipped would be its own small lie.
+const posts = new Set();
 let paidRows = 0;
+
+/* Where the two files disagree, the more informative row wins: a real email
+   beats a placeholder, and a row that knows its payment id beats one that
+   does not. Neither file is "the good one" — each knows something. */
+function merge(a, b) {
+  return {
+    email: a.contactable ? a.email : b.email,
+    contactable: a.contactable || b.contactable,
+    product: a.product || b.product,
+    amount: a.amount || b.amount,
+    currency: a.currency || b.currency,
+    rzp_order_id: a.rzp_order_id || b.rzp_order_id,
+    rzp_payment_id: a.rzp_payment_id || b.rzp_payment_id,
+    created: Math.min(a.created || Infinity, b.created || Infinity),
+  };
+}
 
 for (const { records } of files) {
   for (const r of records) {
@@ -273,37 +324,48 @@ for (const { records } of files) {
     const source = r.product ? r : (productByOrderId.get(r.orderId) || r);
     const product = source.product;
     const noteKind = source.noteKind;
-    const email = r.email || emailByOrderId.get(r.orderId) || "";
+
+    let email = r.email || emailByOrderId.get(r.orderId) || "";
+    let contactable = true;
+    if (email && PLACEHOLDER_EMAIL.test(email)) {
+      email = anonymousEmail(r.paymentId, r.orderId);
+      contactable = false;
+    }
 
     // The ₹149 paid blog post is not a product, has no file, and cannot be
     // reviewed. It belongs in `orders` with kind 'post' or not at all; adding
     // it here would put a post id into a review invite.
-    if (noteKind === "post") { skipped.notAProduct++; continue; }
+    if (noteKind === "post") { posts.add(r.orderId || r.paymentId); continue; }
     if (!product) { skipped.noProduct++; continue; }
     if (!email) { skipped.noEmail++; continue; }
 
-    // Deterministic id, so re-running this against a later, bigger export
-    // cannot create a second row for a payment already imported. rzp_order_id
-    // is UNIQUE in the schema, which dedupes against rows shop-worker itself
-    // wrote, so anything already in D1 is ignored rather than duplicated.
-    const key = r.paymentId || r.orderId || (email + product + r.created);
-    if (seen.has(key)) continue;
-    seen.add(key);
-
-    orders.push({
-      id: "ord_rzp_" + (r.paymentId || r.orderId ||
-        crypto.createHash("sha1").update(email + product + r.created).digest("hex").slice(0, 16)),
+    const key = r.orderId || r.paymentId || (email + product + r.created);
+    const row = {
       email,
+      contactable,
       product,
-      kind: "product",
       amount: r.amount || source.amount || 0,
       currency: r.currency || source.currency || "INR",
       rzp_order_id: r.orderId || null,
       rzp_payment_id: r.paymentId || null,
       created: r.created || source.created,
-    });
+    };
+    byOrder.set(key, byOrder.has(key) ? merge(byOrder.get(key), row) : row);
   }
 }
+
+/* The row id is settled only now, after merging, so it cannot depend on which
+   file happened to be read first. rzp_order_id is UNIQUE in the schema, which
+   dedupes this against rows shop-worker itself wrote — anything already in D1
+   is ignored rather than duplicated. */
+const orders = [...byOrder.values()].map((o) => ({
+  ...o,
+  kind: "product",
+  id: "ord_rzp_" + (o.rzp_payment_id || o.rzp_order_id ||
+    crypto.createHash("sha1").update(o.email + o.product + o.created).digest("hex").slice(0, 16)),
+}));
+
+const anonymised = orders.filter((o) => !o.contactable).length;
 
 /* ---- say exactly what is missing, and how to go and get it --------------
    Printed whether or not anything imported. A run that quietly drops 31 of 37
@@ -397,6 +459,7 @@ function mintReviewToken(email) {
 const byPerson = new Map();
 const unreviewable = new Set();
 for (const o of orders) {
+  if (!o.contactable) continue;               // .invalid address — nothing to send to
   const target = componentsFor(o.product).find(isReviewable);
   if (!target) { unreviewable.add(o.product); continue; }
   if (!byPerson.has(o.email)) byPerson.set(o.email, { email: o.email, product: target });
@@ -470,9 +533,19 @@ fs.writeFileSync(path.join(outDir, "backfill.sql"), sql);
 fs.writeFileSync(path.join(outDir, "review-invite-email.html"), emailHtml);
 if (invitesCsv) fs.writeFileSync(path.join(outDir, "review-invites.csv"), invitesCsv);
 
-console.log("\n" + orders.length + " paid orders from " + byPerson.size + " people.");
+console.log("\n" + orders.length + " paid orders imported.");
+console.log("  " + byPerson.size + " of them can be emailed a review invite");
+if (anonymised) {
+  console.log(
+    "  " + anonymised + " gave Razorpay no email address — almost always a UPI\n" +
+    "    intent payment, which never asks for one. They are imported under a\n" +
+    "    per-payment anonymous address so the sale still counts toward the\n" +
+    "    reader numbers on the site, but there is nowhere to send an invite.\n" +
+    "    Their phone numbers are in the Razorpay export if you ever want to ask."
+  );
+}
 if (skipped.notPaid) console.log("  skipped " + skipped.notPaid + " not paid (created / attempted / failed / refunded)");
-if (skipped.notAProduct) console.log("  skipped " + skipped.notAProduct + " paid blog posts — not a product, nothing to review");
+if (posts.size) console.log("  skipped " + posts.size + " paid blog post" + (posts.size === 1 ? "" : "s") + " — not a product, nothing to review");
 if (skipped.noEmail) console.log("  skipped " + skipped.noEmail + " with no email anywhere in the files given");
 if (skipped.noProduct) console.log("  skipped " + skipped.noProduct + " with no product in the notes");
 if (unreviewable.size) console.log("  no reviewable component for: " + [...unreviewable].join(", "));
@@ -483,7 +556,7 @@ console.log("  backfill.sql              paste into the D1 console");
 if (invitesCsv) console.log("  review-invites.csv        import into Brevo as a contact list");
 console.log("  review-invite-email.html  paste as the campaign body");
 
-console.log("\nThe buyers, for your own reference:");
+console.log("\nThe buyers you can actually reach, for your own reference:");
 for (const email of [...byPerson.keys()].sort()) console.log("  " + email);
 
 if (invitesCsv) {

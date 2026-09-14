@@ -158,38 +158,49 @@ shop worker went live — six of them. Everything you sold before that exists on
 inside Razorpay. Those people cannot review anything and are not counted anywhere
 on your site, because as far as the database is concerned they never bought.
 
-There are about **37 of them**. That is 37 potential reviews sitting in a
-dashboard doing nothing.
+## What is actually in your two files
 
-## 6a. Export the right file
+I ran this on the Orders and Payments exports you sent. Here is the real picture,
+so nothing below is a surprise:
 
-**This is the step that goes wrong.** Razorpay has two exports that look almost
-identical and are not:
+- **37 product sales**, all captured. (Plus 2 sales of the ₹149 blog post, which
+  is not a product and is deliberately skipped.)
+- **16 of those 37 have a real email address**, belonging to **15 people** — one
+  of whom is you.
+- **21 have no email at all.** Razorpay recorded them as `void@razorpay.com`.
 
-| Export | Has the product? | Has the email? |
-|---|---|---|
-| Transactions → **Orders** | yes | **no** |
-| Transactions → **Payments** | usually | **yes** |
+That last number is not a mistake in the export and there is nothing to go and
+find. **UPI intent payments never ask the payer for an email**, and that is how
+most of your sales were made. There is no address hiding anywhere; Razorpay never
+had one. It did not matter at the time, because the old checkout handed the
+download straight over on the success page rather than emailing it.
 
-The file you sent me was the **Orders** export. It told me exactly what everyone
-bought and could not tell me who any of them were — 31 of 37 buyers were
-unusable. So:
+So: **21 of your 37 buyers cannot be asked for a review by email.** Nothing can
+change that retrospectively. What the script does instead is give each of those
+sales its own anonymous placeholder address, so the purchase still **counts
+toward the reader number** on your site even though no invite can be sent. You
+end up advertising 37 owners honestly and asking 14 of them (you don't need an
+invite) for a review.
 
-Razorpay → **Transactions** → **Payments** (not Orders).
+> If you ever want those 21 anyway: the Razorpay export has every one of their
+> **phone numbers**. A WhatsApp message with their review link would work. That
+> is a manual job and I would not bother unless the email round goes well first.
 
-1. Set the **Status** filter to **Captured**.
-2. Set the date range to cover *everything* — start it before your first ever
-   sale. June 2026 is safely early.
-3. Click **Export** → **CSV**.
-4. **Tick "Notes"** in the export dialog if it offers it. The product each person
-   bought is stored in the order notes.
+This is already fixed going forward — the current checkout collects an email
+before it takes any money, which is why all six recent sales have one.
 
-Save it into the `Payment System` folder as **`payments.csv`**.
+## 6a. Have both files ready
 
-**Also keep the Orders export** you already downloaded. Rename it to
-`orders.csv` and put it in the same folder. If the Payments export turns out not
-to carry the notes, that second file fills in the gap and the script joins the
-two automatically.
+You have already downloaded both. Put them in the `Payment System` folder and
+name them:
+
+- **`payments.csv`** — the Transactions → **Payments** export (has the emails)
+- **`orders.csv`** — the Transactions → **Orders** export (has the products)
+
+Give it both. Each carries half the answer and the script joins them on the order
+id. If you re-export later, the settings are: **Status = Captured**, date range
+starting before your first ever sale, format **CSV**, and **tick "Notes"** if the
+dialog offers it.
 
 ## 6b. Run the script
 
@@ -199,17 +210,23 @@ Open a terminal in the project folder. Then:
 cd "Payment System" && node backfill-from-razorpay.mjs payments.csv orders.csv --secret=YOUR_RAZORPAY_KEY_SECRET
 ```
 
-Replace `YOUR_RAZORPAY_KEY_SECRET` with the real one. If you only have the
-payments file, leave `orders.csv` off the end.
+Replace `YOUR_RAZORPAY_KEY_SECRET` with the real one. **This is the one step that
+needs your real secret** — the review links are signed with it, and links signed
+with anything else are rejected by the worker.
 
-**Read what it prints before doing anything with it.** It tells you which columns
-it recognised in each file and how many people it found. If it says something
-like *"31 paid orders say WHAT was bought but not BY WHOM"*, you have exported
-Orders again — go back to 6a.
+**What good looks like** — very close to this:
 
-**What good looks like:** a line like `37 paid orders from 33 people.` followed by
-the list of their email addresses. **That printed list is the answer to "who are
-my existing buyers."**
+    37 paid orders imported.
+      15 of them can be emailed a review invite
+      21 gave Razorpay no email address — almost always a UPI intent payment…
+      skipped 60 not paid (created / attempted / failed / refunded)
+      skipped 2 paid blog posts — not a product, nothing to review
+
+followed by the fifteen email addresses. **That printed list is the answer to "who
+are my existing buyers."**
+
+If instead it says *"paid orders say WHAT was bought but not BY WHOM"*, you have
+given it the Orders export on its own — add `payments.csv`.
 
 It writes three files next to the CSV:
 
@@ -238,6 +255,12 @@ site.
 `review-invites.csv` has three columns: `EMAIL`, `PRODUCT`, `REVIEW_URL`. That
 last one is a link unique to each person. Clicking it posts their review with one
 click — no typing their email in, nothing to prove.
+
+**It will have 15 rows.** That is the whole reachable list, and one of them is
+you. Do not be disappointed by the size of it — 14 genuine customers asked
+properly will out-convert any number of strangers, and a realistic hope is three
+or four replies. Three real reviews on a page that currently has none is the
+entire difference.
 
 ## The easy way — Brevo, which you already have for free
 
@@ -424,7 +447,8 @@ prices actually moved anything.
 | Website shows old prices | your browser's cached copy | Ctrl+Shift+R |
 | Checkout fails right after the website went up | the website went up before the worker | do Parts 1–3, then redeploy the site |
 | `/admin/reviews` says "not found" | wrong key, or `ADMIN_KEY` not set | check Part 2, and check the spelling |
-| The script says "no email anywhere" | you exported Orders, not Payments | redo Part 6a |
+| The script says "no email anywhere" | you gave it Orders on its own | add `payments.csv` — see Part 6a |
+| Only 15 people in the invite list | 21 of your sales were UPI, which never captured an email | nothing to fix — see Part 6 |
 | No review emails going out | the cron trigger is not set | do Part 4 |
 | Star ratings not in Google yet | it has not re-crawled | do Part 8, then wait |
 
