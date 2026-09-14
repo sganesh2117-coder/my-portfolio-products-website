@@ -16,6 +16,11 @@ review-invite-email.html
 review-invites-free.csv
 review-invite-free-email.html
 
+# The D1 export that feeds review-invites-from-d1.mjs -- the free downloaders,
+# one email per row. The script's OUTPUT is already blocked above; this is its
+# INPUT, and it is the same customer list with the signed links not yet added.
+free-downloads*.csv
+
 # The Razorpay dashboard exports themselves. Both halves carry customer data --
 # Payments has the email address and the phone number, and Orders hides an email
 # inside the `notes` column on any sale that collected one. They land in this
