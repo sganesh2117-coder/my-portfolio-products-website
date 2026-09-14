@@ -214,6 +214,13 @@ function makeFakeD1() {
               row.hidden_reason = null;
               return { success: true, meta: { changes: 1 } };
             }
+            if (s.startsWith("DELETE FROM reviews WHERE id = ?")) {
+              const [id] = params;
+              const at = reviews.findIndex((r) => r.id === id);
+              if (at < 0) return { success: true, meta: { changes: 0 } };
+              reviews.splice(at, 1);
+              return { success: true, meta: { changes: 1 } };
+            }
             if (s.startsWith("UPDATE reviews SET featured = ?")) {
               const [featured, id] = params;
               const row = reviews.find((r) => r.id === id);
@@ -350,6 +357,18 @@ async function call(env, opts = {}) {
   const res = await worker.fetch(req, env, ctx);
   await Promise.all(waited.splice(0));
   return res;
+}
+
+/* The admin page's buttons are forms, so its actions are POSTs carrying a
+   url-encoded body rather than links carrying a query string. */
+async function adminPost(env, key, action, id, extra = {}) {
+  const form = new URLSearchParams({ key, action, id, ...extra });
+  return call(env, {
+    method: "POST",
+    path: "/admin/reviews",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: form.toString(),
+  });
 }
 
 /* ==================================================================
@@ -1722,7 +1741,7 @@ console.log("\n-- worker: only someone who owns a product can review it --");
   eq("a blank name is refused", noName.status, 400);
 }
 
-console.log("\n-- worker: a review typed on the site is held until the email is confirmed --");
+console.log("\n-- worker: a review typed on the site goes straight up --");
 {
   resetFakes();
   const env = envWithProducts();
@@ -1734,62 +1753,86 @@ console.log("\n-- worker: a review typed on the site is held until the email is 
     body: { email: "Owner@Example.com", product: "ttl", rating: 5, name: "Ganesh S", body: "Worth it." },
   }).then((r) => r.json());
   eq("accepted", posted.ok, true);
-  eq("but not published yet", posted.published, false);
-  eq("one row, pending", env.DB._reviews.length, 1);
-  eq("status pending", env.DB._reviews[0].status, "pending");
+  /* The confirm-by-email step was removed on 2026-09-15. It was five steps
+     across two devices -- type it, open your inbox, click, come back, type it
+     AGAIN, send -- and almost nobody finished it. What still guards this: the
+     address has to match a real order, and anything posted can be deleted. */
+  eq("and published on the spot", posted.published, true);
+  eq("one row", env.DB._reviews.length, 1);
+  eq("status published", env.DB._reviews[0].status, "published");
   eq("email normalised to lower case", env.DB._reviews[0].email, "owner@example.com");
   eq("tagged as a buyer", env.DB._reviews[0].kind, "buyer");
-  eq("a confirmation email was sent", emailCalls.length, 1);
-
-  const listed = await call(env, { path: "/reviews?product=ttl" }).then((r) => r.json());
-  eq("a pending review is not public", listed.reviews.length, 0);
-
-  // The link in that email.
-  const link = /https:\/\/[^"]*\/review\/confirm[^"]*/.exec(emailCalls[0].htmlContent)[0];
-  const confirmed = await call(env, { path: new URL(link).pathname + new URL(link).search });
-  eq("confirming redirects back to the site", confirmed.status, 302);
-  eq("now published", env.DB._reviews[0].status, "published");
+  eq("and no confirmation email is sent", emailCalls.length, 0);
 
   const live = await call(env, { path: "/reviews?product=ttl" }).then((r) => r.json());
-  eq("and it is public", live.reviews.length, 1);
+  eq("it is public immediately", live.reviews.length, 1);
   eq("with the name as typed", live.reviews[0].name, "Ganesh S");
   eq("marked verified", live.reviews[0].verified, true);
   check("and no email address is exposed",
         !JSON.stringify(live).includes("owner@example.com"), JSON.stringify(live));
+
+  const stranger = await call(env, {
+    method: "POST", path: "/review",
+    body: { email: "nobody@example.com", product: "ttl", rating: 5, name: "Nobody" },
+  });
+  eq("an address with no order is still refused", stranger.status, 403);
+  eq("and wrote nothing", env.DB._reviews.length, 1);
 }
 
-console.log("\n-- worker: a published review cannot be rewritten by someone who only knows the address --");
+console.log("\n-- worker: posting again replaces the review rather than adding one --");
 {
   resetFakes();
   const env = envWithProducts();
   await buyItem(env, "ttl", "owner@example.com", "pay_rev_3");
-  const token = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "owner@example.com");
 
   await call(env, {
     method: "POST", path: "/review",
-    body: { t: token, product: "ttl", rating: 5, name: "Ganesh S", body: "Excellent." },
+    body: { email: "owner@example.com", product: "ttl", rating: 1, name: "Ganesh S", body: "Mis-tapped." },
   });
-  eq("a token publishes immediately", env.DB._reviews[0].status, "published");
-  eq("exactly one row", env.DB._reviews.length, 1);
+  eq("first one lands", env.DB._reviews[0].rating, 1);
 
-  emailCalls.length = 0;
-  const hijack = await call(env, {
+  const edit = await call(env, {
     method: "POST", path: "/review",
-    body: { email: "owner@example.com", product: "ttl", rating: 1, name: "Ganesh S", body: "Terrible." },
+    body: { email: "owner@example.com", product: "ttl", rating: 5, name: "Ganesh S", body: "Meant five." },
   }).then((r) => r.json());
-  eq("the edit is not applied", env.DB._reviews[0].rating, 5);
-  eq("the text is untouched", env.DB._reviews[0].body, "Excellent.");
-  eq("still one row", env.DB._reviews.length, 1);
-  eq("the real owner is emailed a link instead", hijack.emailed, true);
-  eq("and that is the only email sent", emailCalls.length, 1);
+  eq("the rating is corrected", env.DB._reviews[0].rating, 5);
+  eq("the text with it", env.DB._reviews[0].body, "Meant five.");
+  eq("still exactly one row", env.DB._reviews.length, 1);
+  eq("and the caller is told it replaced one", edit.updated, true);
+  eq("still live", edit.published, true);
 
-  // The owner, holding a token, CAN change their mind.
+  // A token holder can edit too -- that path never went away.
+  const token = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "owner@example.com");
   await call(env, {
     method: "POST", path: "/review",
     body: { t: token, product: "ttl", rating: 3, name: "Ganesh S", body: "On reflection, fine." },
   });
   eq("an edit with a token is applied", env.DB._reviews[0].rating, 3);
   eq("and still does not duplicate", env.DB._reviews.length, 1);
+}
+
+console.log("\n-- worker: a hidden review cannot be revived by posting again --");
+{
+  resetFakes();
+  const env = envWithProducts({ ADMIN_KEY: "let-me-in" });
+  await buyItem(env, "ttl", "abusive@example.com", "pay_rev_hide");
+  await call(env, {
+    method: "POST", path: "/review",
+    body: { email: "abusive@example.com", product: "ttl", rating: 1, name: "Cross", body: "Abuse." },
+  });
+  await adminPost(env, "let-me-in", "hide", env.DB._reviews[0].id, { reason: "abuse" });
+  eq("hidden", env.DB._reviews[0].status, "hidden");
+
+  /* Otherwise the Hide button would last exactly as long as it took its author
+     to press Post again. Deleting is the move that lets somebody start over. */
+  const again = await call(env, {
+    method: "POST", path: "/review",
+    body: { email: "abusive@example.com", product: "ttl", rating: 5, name: "Cross", body: "Nicer now." },
+  }).then((r) => r.json());
+  eq("re-posting does not publish it", again.published, false);
+  eq("it stays hidden", env.DB._reviews[0].status, "hidden");
+  eq("and off the public list",
+     (await call(env, { path: "/reviews?product=ttl" }).then((r) => r.json())).reviews.length, 0);
 }
 
 console.log("\n-- worker: a review token is not a library key --");
@@ -1906,17 +1949,53 @@ console.log("\n-- worker: /admin/reviews is the only way a review comes down --"
   eq("the right key renders the page", page.status, 200);
   check("as HTML, not JSON", (page.headers.get("Content-Type") || "").includes("text/html"));
 
-  await call(env, { path: "/admin/reviews?key=let-me-in&action=hide&id=" + id + "&reason=spam" });
+  await adminPost(env, "let-me-in", "hide", id, { reason: "spam" });
   eq("hidden", env.DB._reviews[0].status, "hidden");
   eq("with a reason on the record", env.DB._reviews[0].hidden_reason, "spam");
   eq("and gone from the public list",
      (await call(env, { path: "/reviews?product=ttl" }).then((r) => r.json())).reviews.length, 0);
 
-  await call(env, { path: "/admin/reviews?key=let-me-in&action=show&id=" + id });
+  await adminPost(env, "let-me-in", "show", id);
   eq("un-hiding puts it back", env.DB._reviews[0].status, "published");
 
-  await call(env, { path: "/admin/reviews?key=let-me-in&action=feature&id=" + id });
+  await adminPost(env, "let-me-in", "feature", id);
   eq("pinning is recorded", env.DB._reviews[0].featured, 1);
+
+  /* Every action is a POST from a button. A mail client or a browser is
+     allowed to fetch a link it sees just to find out what is there, and a
+     Delete that fires because something prefetched it is unrecoverable. */
+  await call(env, { path: "/admin/reviews?key=let-me-in&action=delete&id=" + id });
+  eq("a GET cannot delete anything", env.DB._reviews.length, 1);
+
+  await adminPost(env, "let-me-in", "delete", id);
+  eq("a POST does", env.DB._reviews.length, 0);
+
+  /* Which is the whole point of Delete over Hide: the row is gone, so the
+     person is free to write a fresh one. This is the mis-tapped-star fix. */
+  const fresh = await call(env, {
+    method: "POST", path: "/review",
+    body: { email: "owner@example.com", product: "ttl", rating: 5, name: "Cross", body: "Meant this." },
+  }).then((r) => r.json());
+  eq("and they can start over", fresh.published, true);
+  eq("with one row again", env.DB._reviews.length, 1);
+  eq("at the rating they meant", env.DB._reviews[0].rating, 5);
+}
+
+console.log("\n-- worker: /admin/reviews says so when ADMIN_KEY was never set --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  delete env.ADMIN_KEY;
+
+  eq("a passer-by still gets the blank 404",
+     (await call(env, { path: "/admin/reviews" })).status, 404);
+
+  /* The owner typing a key they know is right used to get that same blank
+     404, with no way to tell the secret was simply never added to the worker.
+     Only somebody who supplied a key is told which of the two it is. */
+  const told = await call(env, { path: "/admin/reviews?key=anything" });
+  eq("somebody holding a key is told why it cannot work", told.status, 503);
+  check("and where to fix it", (await told.text()).includes("ADMIN_KEY"));
 }
 
 console.log("\n-- worker: the weekly cron asks for a review exactly once --");

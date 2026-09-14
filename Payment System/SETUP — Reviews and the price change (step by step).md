@@ -3,22 +3,26 @@
 Everything is written and tested. This is the complete list of what to do, in
 the order to do it.
 
-> **Already been through this once?** Four things changed on 2026-09-15:
+> **Already been through this once?** Six things changed on 2026-09-15:
 >
-> 1. The number beside the stars now says **buyers** and counts only people who
->    paid.
-> 2. Every product page now shows its rating **in the hero, beside the buy
->    button** — stars, review count, and how many people have it — and that
->    block is a link straight down to the reviews.
-> 3. The Products page now shows a **running total beside the filter chips**,
->    which changes as the chips change: pick "Sector" and it becomes the
->    sector's average and the sector's people.
-> 4. There is a new **Part 7b** for inviting your free downloaders.
+> 1. **Leaving a review is now one step.** Type the email you bought with and
+>    it goes up immediately. The old confirm-by-email round trip is gone — it
+>    was five steps across two devices and almost nobody finished it.
+> 2. **A review can be changed.** Post again with the same email and it
+>    replaces what was there. The form even fills itself in with what you wrote
+>    last time.
+> 3. **The admin page has a Delete button**, and it tells you what is wrong if
+>    `ADMIN_KEY` was never set instead of showing a blank "not found".
+> 4. Every count on the site says **buyers**, everywhere, for everyone.
+> 5. Every product page shows its rating **in the hero, beside the buy
+>    button**, and that block links straight down to the reviews. The Products
+>    page shows a **running total beside the filter chips** that follows the
+>    chips.
+> 6. There is a new **Part 7b** for inviting your free downloaders.
 >
 > To pick these up, redo **Part 3** (paste the worker again) and **Part 5**
-> (drag the site to Netlify again). Items 2 and 3 are website-only and would
-> work without touching the worker at all; item 1 needs both. Doing both again
-> is harmless. Worker first, as always.
+> (drag the site to Netlify again). Worker first, as always. And if you have
+> never done **Part 2**, do it now — that is why the admin page does not open.
 
 Do not skip ahead. The order matters in exactly one place, and it matters a lot:
 **the worker has to go up before the website.** If the website goes first it will
@@ -120,6 +124,16 @@ There is no "forgot password" — if you lose it you simply set a new one here.
 > Type it exactly: `ADMIN_KEY`, capitals and the underscore. A worker looking for
 > `ADMIN_KEY` cannot see a variable called `Admin_Key`.
 
+**If `/admin/reviews` will not open, this part is almost always the reason.**
+The page has no key to check against, so it answers every visitor with a blank
+"Not found" — including you, typing a password you are certain is right. Open
+
+    https://shop-worker.winxyz.workers.dev/admin/reviews?key=anything
+
+and the worker will now tell you in plain words whether the secret is missing,
+rather than leaving you to guess. (It only says so to somebody who supplied a
+key. A passer-by still gets the blank 404.)
+
 ---
 
 # PART 3 — Put the new worker code up
@@ -206,7 +220,7 @@ they appear on their own.
 
 **If you still see the old prices**, your browser is showing you a saved copy.
 Press **Ctrl+Shift+R** to force a fresh one. (Every page now asks for
-`style.css?v=19`, which is supposed to prevent exactly this — but that is the fix
+`style.css?v=20`, which is supposed to prevent exactly this — but that is the fix
 if it happens anyway.)
 
 **At this point you are done with the risky part.** The new prices are live, the
@@ -492,59 +506,84 @@ every human visitor. You just wait a crawl or two longer for the stars in Google
 - **On your library page** — a one-tap rating row for each thing someone owns.
 - **In Google's search results**, once Google re-crawls.
 
-## Who is allowed to review
+## Who is allowed to review, and how long it takes them
 
-Only someone whose email matches a real order. A stranger typing in an email gets
-told no.
+Only someone whose email matches a real order — paid or free download. A
+stranger typing in any other address is told no and nothing is written.
 
-Someone typing in a *real buyer's* email gets nowhere either: the review is held
-back, and the link to publish it is emailed to that buyer's inbox — not to
-whoever filled in the form. That is what stops anyone posting in your customers'
-names.
+**Somebody who does match is published on the spot.** They pick the stars, type
+a name and the email they bought with, and it is live. That is the whole thing.
 
-Someone who took a free download can review too. Their review is tagged
-**Verified download** instead of **Verified buyer**, because the other label
-would not be true.
+It used to be stricter: the review was held back and a confirm link was emailed
+to that address, so nobody could post in a customer's name. On paper that was
+the right call. In practice it asked a person to type a review, leave the site,
+open their inbox, click a link, come back, **type the whole thing again**, and
+send — five steps across two devices, and almost nobody finishes that. A review
+section with no reviews in it protects nothing.
+
+What guards it now:
+
+- The address still has to match a real order, so this is not open to the
+  internet. It is open to people who know one of your customers' addresses.
+- Posting again with the same address **replaces** that person's review instead
+  of adding a second one, so the worst case is one wrong review on one product.
+- Anything at all can be deleted from the admin page in two clicks.
+
+**Anyone can change their own review at any time.** Same email, same product,
+post again — the old one is replaced. The form fills itself in with what that
+browser wrote last time, so most people are editing rather than retyping. That
+also works from a different device or browser; the prefill is a convenience,
+the replacement is the rule.
 
 ## That number beside the stars
 
-It says **buyers**, and it counts only people who paid. That is a smaller number
-than the pooled "readers" figure it replaced — but it is the one that means
-something to a stranger, and it is the one you can defend if anybody ever asks.
+It says **buyers**, everywhere on the site, for everybody who has the thing —
+people who paid and people who took a free download, in one figure. Product
+pages, the cards, the hero block, the running total beside the filter chips:
+one number, one word, no exceptions and nothing to think about.
 
-Free downloads are still counted; they are just counted separately and labelled
-**downloads**, and that label only ever appears on the free items. A paid product
-shows buyers. A free one shows downloads. Neither word is ever printed over the
-other group's number.
-
-The heading follows the same rule: a product page says *What buyers say*, a free
-download's page says *What readers say*, and the homepage strip quietly changes
-to "readers" if any review it is showing came from a free download rather than a
-sale. There is nothing to maintain here — it reads the data each time.
-
-**The running total beside the filter chips is the one place the two are added
-together**, because "Everything" covers paid products and free ones at once.
-Adding a paid product's buyers to a free one's downloads gives a number that is
-neither word, so it is labelled **owners** — everyone who has something in that
-selection. Narrow the chips until the selection is all-paid and it says
-**buyers**; narrow to all-free and it says **downloads**. Click **Paid** to see
-the buyers-only figure on its own.
+That is Ganesh's call, made deliberately. The alternative the site carried for
+one day — buyers, downloads and owners as three separate words depending on
+what was being counted — was more precise and read like an accountant had
+written the shop. The database still keeps the two apart (the worker returns
+both figures; the site simply shows the total), so if the paid-only number is
+ever wanted back, it is one function in `main.js` — `ownersLabel()` — and
+nothing else.
 
 Two products sold at two tiers each — the checklist with and without the AI
-skill, the Playbook with and without the scanner — count their people **once,
-not twice**. Somebody who bought the base edition and upgraded is one person in
-two database rows, and adding them would be counting the same customer twice.
-Their reviews, though, do add: nobody writes the same review twice.
+skill, the Playbook with and without the scanner, the Field Guide and its
+bundle — count their people **once, not twice**. Somebody who bought the base
+edition and upgraded is one person in two database rows, and adding them would
+be counting the same customer twice. Their reviews, though, do add: nobody
+writes the same review twice.
 
-## Taking a bad review down
+## Taking a bad review down — or letting someone redo it
 
     https://shop-worker.winxyz.workers.dev/admin/reviews?key=YOUR_ADMIN_KEY
 
-Every review, with a **Hide** button and a **Pin** button. Pinning puts one at the
-top of its product page and makes it the one quoted on the homepage.
+Every review, with three buttons. **The two removal buttons are not the same
+tool, and picking the wrong one is the thing that will waste your afternoon:**
 
-Anyone without the key gets a plain "not found" — it does not even admit the page
-exists.
+| Button | What it does | Use it when |
+|---|---|---|
+| **Hide** | Takes it off the site and keeps the row. The author **cannot** put it back by posting again. | The review is abusive or spam and you want it gone for good. |
+| **Delete** | Removes the row entirely, which frees that person to write a fresh one. | A friend meant five stars and tapped one. This is the one you want. |
+| **Pin** | Puts one at the top of its product page and makes it the one quoted on the homepage. | You have a review worth leading with. |
+
+Delete asks you to confirm, because it cannot be undone.
+
+**Why Hide is not enough for a mis-tap.** One review per person per product is
+enforced by the database. Hide leaves the row sitting there, deliberately
+un-revivable — otherwise the Hide button would last exactly as long as it took
+an abusive reviewer to press Post again. So the person whose star you hid can
+post all they like and nothing appears. Delete the row and they are a new
+reviewer again.
+
+Anyone without the key gets a plain "not found" — it does not even admit the
+page exists. The one exception: somebody who *supplied* a key when `ADMIN_KEY`
+has never been set on the worker is told exactly that, because otherwise the
+owner and a stranger get the same blank page and there is no way to tell a
+wrong password from a missing setting. See Part 2.
 
 **There is deliberately no edit button.** You can take a review down; you cannot
 reword what somebody else said. And a page of nothing but five stars is the

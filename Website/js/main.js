@@ -1878,25 +1878,22 @@ var REVIEWS = (function () {
            "</span>";
   }
 
-  /* How many people had this thing, in words that are literally true.
+  /* How many people have this thing. ONE figure and ONE word, everywhere on
+     the site: the product pages, the cards, and the running total beside the
+     catalogue filters.
 
-     The worker returns two figures: `buyers` paid, `owners` is everyone who
-     received it including free downloads. A paid product prints its buyer
-     count; a free one has no buyers at all, so it prints downloads instead.
-     Never print "buyers" over the pooled number — one falsifiable figure makes
-     every other number on the page worth doubting. */
+     `owners` is everybody who received it — paid customers and free
+     downloaders together — and Ganesh's call, made on 2026-09-15 and restated
+     twice, is that all of them are called buyers. The worker still returns the
+     paid-only `buyers` figure alongside it and nothing here reads it; it is
+     there if the two are ever wanted apart again. Do not reintroduce a second
+     word without changing this one function — it is the only place the noun is
+     decided, and that is what keeps the labels from disagreeing with each
+     other across four different mounts. */
   function ownersLabel(row) {
-    if (row.buyers) {
-      return row.buyers + (row.buyers === 1 ? " buyer" : " buyers");
-    }
-    // buyers is undefined on a worker deployed before this split, in which
-    // case the pooled count is all there is and "readers" is the only word
-    // for it that stays true.
-    if (!row.owners) return "";
-    var word = row.buyers === undefined
-      ? (row.owners === 1 ? " reader" : " readers")
-      : (row.owners === 1 ? " download" : " downloads");
-    return row.owners + word;
+    var total = row.owners || 0;
+    if (!total) return "";
+    return total + (total === 1 ? " buyer" : " buyers");
   }
 
   /* Fold a set of ids into one row of figures.
@@ -1913,32 +1910,22 @@ var REVIEWS = (function () {
      the counts add. Somebody who bought two products is two purchases, which
      is what a catalogue total is counting.
 
-     Reviews add in both directions: nobody writes the same review twice.
-     `split` records whether the worker answering us is new enough to separate
-     buyers from free downloads; when it is not, `buyers` goes back to
-     undefined so ownersLabel() falls through to its older, vaguer wording
-     rather than printing a zero it cannot stand behind. */
+     Reviews add in both directions: nobody writes the same review twice. */
   function rollup(products_, groups) {
-    var out = { avg: 0, count: 0, owners: 0, buyers: 0 };
+    var out = { avg: 0, count: 0, owners: 0 };
     var weighted = 0;
-    var split = false;
     groups.forEach(function (ids) {
       var groupOwners = 0;
-      var groupBuyers = 0;
       ids.forEach(function (id) {
         var row = products_[id];
         if (!row) return;
-        if (row.buyers !== undefined) split = true;
         groupOwners = Math.max(groupOwners, row.owners || 0);
-        groupBuyers = Math.max(groupBuyers, row.buyers || 0);
         out.count += row.count || 0;
         weighted += (row.avg || 0) * (row.count || 0);
       });
       out.owners += groupOwners;
-      out.buyers += groupBuyers;
     });
     out.avg = out.count ? weighted / out.count : 0;
-    if (!split) out.buyers = undefined;
     return out;
   }
 
@@ -1947,22 +1934,6 @@ var REVIEWS = (function () {
     return (el.getAttribute(attr) || "").split(",")
       .map(function (s) { return s.trim(); })
       .filter(Boolean);
-  }
-
-  /* ownersLabel() answers for ONE product, where "buyers" and "downloads" are
-     never both true at once. A SET of products is a different question: add a
-     paid product's buyers to a free one's downloads and the total is neither
-     of those words. So it gets the only noun that covers both — and where the
-     set happens to be all-paid or all-free, it says so precisely instead. */
-  function poolLabel(row) {
-    var total = row.owners || 0;
-    if (!total) return "";
-    if (row.buyers === undefined) {
-      return total + (total === 1 ? " reader" : " readers");
-    }
-    if (row.buyers === total) return total + (total === 1 ? " buyer" : " buyers");
-    if (!row.buyers) return total + (total === 1 ? " download" : " downloads");
-    return total + (total === 1 ? " owner" : " owners");
   }
 
   /* The ★★★★☆ 4.8 (12 reviews) half of every mount below. */
@@ -2046,7 +2017,7 @@ var REVIEWS = (function () {
     if (!el) return;
     summary().then(function (products) {
       var row = rollup(products, groups);
-      var who = poolLabel(row);
+      var who = ownersLabel(row);
       if (!row.count && !who) { el.hidden = true; return; }
       el.innerHTML =
         ratingHtml(row, true) +
@@ -2088,9 +2059,11 @@ var REVIEWS = (function () {
       '<div class="rv-item-head">' +
         starsHtml(r.rating) +
         '<span class="rv-who">' + esc(r.name) + "</span>" +
-        (r.verified
-          ? '<span class="rv-tag">Verified buyer</span>'
-          : '<span class="rv-tag rv-tag--soft">Verified download</span>') +
+        // One tag, matching the one word used for the counts above it. The
+        // worker still sends `verified` (paid vs free download) and nothing
+        // here reads it; splitting the tag again means splitting the count
+        // again, or the page contradicts itself.
+        '<span class="rv-tag">Verified buyer</span>' +
       "</div>" +
       (r.body ? '<p class="rv-body">' + esc(r.body) + "</p>" : "") +
       "</li>";
@@ -2126,22 +2099,65 @@ var REVIEWS = (function () {
     }
   }
 
-  function formHtml(product, token) {
+  /* What this browser last posted, so somebody who wants to change their mind
+     finds their own words in the box rather than an empty form. Kept locally
+     and never sent anywhere: asking the server "has this address reviewed?"
+     would answer that question for anyone who typed in an address.
+
+     It is a convenience, not the mechanism. The edit works because the server
+     replaces the row for that email and product — from any browser, on any
+     device, with or without this. */
+  var DRAFT_KEY = "reviewMine";
+
+  function myReview(product) {
+    try {
+      return (JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {})[product] || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function rememberReview(product, data) {
+    try {
+      var all = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {};
+      all[product] = data;
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(all));
+    } catch (e) { /* private mode — the edit still works, the prefill does not */ }
+  }
+
+  /* `products` is the page's whole id list, not just its first tier. A page
+     selling two tiers renders ONE form, and if this browser's saved review
+     sits on the second tier — somebody who bought the checklist with the AI
+     skill — looking only at the first would show them an empty form and
+     quietly offer to create a second review instead of editing theirs. */
+  function formHtml(products, token) {
+    var product = products.filter(myReview)[0] || products[0];
+    var mine = myReview(product);
     var stars = "";
     for (var n = 1; n <= 5; n++) {
       stars += '<label class="rv-rate-star"><input type="radio" name="rv-rating-' + esc(product) +
-               '" value="' + n + '" required><span aria-hidden="true">★</span>' +
+               '" value="' + n + '"' + (mine && mine.rating === n ? " checked" : "") +
+               ' required><span aria-hidden="true">★</span>' +
                '<span class="sr-only">' + n + " star" + (n > 1 ? "s" : "") + "</span></label>";
     }
     return '<form class="rv-form" data-rv-form="' + esc(product) + '" novalidate>' +
-      '<p class="micro-label">Bought this? Say what you thought.</p>' +
+      '<p class="micro-label">' +
+        (mine ? "Change your review" : "Bought this? Say what you thought.") + "</p>" +
       '<fieldset class="rv-rate"><legend class="sr-only">Your rating</legend>' + stars + "</fieldset>" +
-      '<input type="text" class="rv-input" name="name" maxlength="60" placeholder="Your name" required aria-label="Your name">' +
+      '<input type="text" class="rv-input" name="name" maxlength="60" placeholder="Your name" ' +
+        'value="' + esc(mine ? mine.name : "") + '" required aria-label="Your name">' +
       (token ? "" :
-        '<input type="email" class="rv-input" name="email" placeholder="The email you bought with" required aria-label="Email address">') +
+        '<input type="email" class="rv-input" name="email" placeholder="The email you bought with" ' +
+        'value="' + esc(mine ? mine.email : "") + '" required aria-label="Email address">') +
       '<textarea class="rv-input rv-textarea" name="body" maxlength="1200" rows="4" ' +
-        'placeholder="What was useful? What wasn&#39;t? (optional)" aria-label="Your review"></textarea>' +
-      '<button type="submit" class="btn btn--solid">Post review</button>' +
+        'placeholder="What was useful? What wasn&#39;t? (optional)" aria-label="Your review">' +
+        esc(mine ? mine.body : "") + "</textarea>" +
+      '<button type="submit" class="btn btn--solid">' +
+        (mine ? "Update my review" : "Post review") + "</button>" +
+      // Said plainly, because the thing people assume is that a review is
+      // permanent and they had better get it right first time.
+      '<p class="rv-fine">It goes up straight away, and you can change it any ' +
+        'time by posting again with the same email.</p>' +
       '<p class="rv-note" aria-live="polite"></p>' +
     "</form>";
   }
@@ -2171,6 +2187,13 @@ var REVIEWS = (function () {
       if (!rating) { note.textContent = "Pick a star rating first."; return; }
       if (!nameEl.value.trim()) { note.textContent = "Add the name you would like shown."; return; }
       if (emailEl && !emailEl.value.trim()) { note.textContent = "We need the email you bought with."; return; }
+      /* `products` is this page's tiers, tried in turn — but a person who is
+         changing an existing review should have that tier tried FIRST, or the
+         server creates a second review on the other tier instead of replacing
+         the one they meant. */
+      var mineFirst = products.slice().sort(function (a, b) {
+        return (myReview(b) ? 1 : 0) - (myReview(a) ? 1 : 0);
+      });
 
       btn.disabled = true;
       note.textContent = "Sending…";
@@ -2184,12 +2207,12 @@ var REVIEWS = (function () {
       };
 
       function attempt(i) {
-        if (i >= products.length) {
+        if (i >= mineFirst.length) {
           note.textContent = "No purchase found under that email address. Reviews are open to buyers only.";
           btn.disabled = false;
           return;
         }
-        payload.product = products[i];
+        payload.product = mineFirst[i];
         fetch(API + "/review", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -2200,10 +2223,21 @@ var REVIEWS = (function () {
             // 403 here means "you don't own THIS tier" — try the next one
             // before telling anyone they didn't buy it.
             if (!res.ok) return attempt(i + 1);
+            /* Kept so a return visit finds their own words in the box. Stored
+               under the tier the server actually accepted, which is the one
+               formHtml() will ask for. */
+            rememberReview(payload.product, {
+              email: payload.email || "",
+              name: payload.name,
+              rating: payload.rating,
+              body: payload.body
+            });
             form.innerHTML = '<p class="rv-note">' +
               (res.d.published
-                ? "Thanks — your review is live."
-                : res.d.message || "Almost there: check your email and click the link to publish it.") +
+                ? (res.d.updated
+                    ? "Updated — your review is live. Reload to see it."
+                    : "Thanks — your review is live. Reload to see it.")
+                : res.d.message || "Saved.") +
               "</p>";
             // The average has moved; don't let a stale cache hide it.
             try { sessionStorage.removeItem(CACHE_KEY); } catch (e) {}
@@ -2235,20 +2269,13 @@ var REVIEWS = (function () {
       /* People counts across tiers take the MAX rather than the sum. Someone
          who bought the base edition and later upgraded is one person in two
          rows, and adding them would count them twice. Understating is
-         survivable; a number the site can be caught inflating is not.
-         Both figures are reduced the same way so the pair stays consistent. */
+         survivable; a number the site can be caught inflating is not. */
       var most = function (key) {
         return products.reduce(function (n, id) {
           return Math.max(n, (products_[id] && products_[id][key]) || 0);
         }, 0);
       };
-      var anySplit = products.some(function (id) {
-        return products_[id] && products_[id].buyers !== undefined;
-      });
-      var who = ownersLabel({
-        buyers: anySplit ? most("buyers") : undefined,
-        owners: most("owners"),
-      });
+      var who = ownersLabel({ owners: most("owners") });
 
       // The visible list is the authority on the average — it is the same rows
       // the reader can count on screen, so the two can never disagree.
@@ -2258,9 +2285,7 @@ var REVIEWS = (function () {
 
       section.innerHTML =
         '<div class="rv-head">' +
-          // Free products have no buyers, so the heading changes with the page
-          // rather than claiming one everywhere.
-          "<h2>" + (/ buyers?$/.test(who) ? "What buyers say" : "What readers say") + "</h2>" +
+          "<h2>What buyers say</h2>" +
           '<p class="rv-summary">' +
             (reviews.length
               ? starsHtml(avg) + "<b>" + round1(avg) + "</b> out of 5 · " +
@@ -2271,7 +2296,7 @@ var REVIEWS = (function () {
         "</div>" +
         (reviews.length ? barsHtml(reviews) : "") +
         (reviews.length ? '<ul class="rv-list">' + reviews.map(reviewHtml).join("") + "</ul>" : "") +
-        formHtml(products[0], storedToken());
+        formHtml(products, storedToken());
 
       wireForm(section, products);
       injectJsonLd(document.title.split("—")[0].trim(), avg, reviews.length);
@@ -2287,22 +2312,13 @@ var REVIEWS = (function () {
         .sort(function (a, b) { return (b.rating - a.rating) || (b.body.length - a.body.length); })
         .slice(0, 3);
       if (!best.length) { el.hidden = true; return; }
-      /* The heading in the HTML says "buyers", which is true only if every
-         review on show came from one. The strip can surface a free download's
-         review too, and one "Verified download" tag under a "What buyers say"
-         heading is the kind of small contradiction that makes a visitor
-         discount the rest of the page. */
-      var head = el.querySelector(".section-head h2");
-      if (head && !best.every(function (r) { return r.verified; })) {
-        head.textContent = "What readers say";
-      }
       // Appended, not assigned: the section carries its own heading in the
       // HTML so the page still reads correctly with JavaScript off.
       el.insertAdjacentHTML("beforeend", '<ul class="rv-strip-list">' + best.map(function (r) {
         return '<li class="rv-strip-item">' + starsHtml(r.rating) +
                '<p class="rv-body">' + esc(r.body) + "</p>" +
                '<span class="rv-who">' + esc(r.name) + "</span>" +
-               (r.verified ? '<span class="rv-tag">Verified buyer</span>' : "") +
+               '<span class="rv-tag">Verified buyer</span>' +
                "</li>";
       }).join("") + "</ul>");
       el.hidden = false;

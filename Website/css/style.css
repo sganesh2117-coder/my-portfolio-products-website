@@ -2578,13 +2578,6 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   border-radius: 100px;
   padding: 0.15rem 0.55rem;
 }
-/* Someone who took a free download is verified too, just not as a buyer. */
-.rv-tag--soft {
-  color: var(--faint);
-  background: transparent;
-  border-color: var(--hairline);
-}
-
 /* ---- the write-a-review form ---- */
 .rv-form {
   display: flex;
@@ -2645,6 +2638,9 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 .rv-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rv-textarea { resize: vertical; min-height: 5.5rem; }
 .rv-note { color: var(--muted); font-size: var(--size-small); margin: 0; }
+/* The line under the button that says a review can be changed later. Quieter
+   than .rv-note, which carries errors and confirmations. */
+.rv-fine { color: var(--faint); font-size: var(--size-small); margin: 0; }
 
 /* ---- the homepage strip ---- */
 .rv-strip-list {

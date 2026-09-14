@@ -412,7 +412,7 @@ const ROUTES = {
   "/review/confirm": ["GET"],
   "/reviews": ["GET"],
   "/reviews/summary": ["GET"],
-  "/admin/reviews": ["GET"],
+  "/admin/reviews": ["GET", "POST"],
 };
 
 export default {
@@ -455,7 +455,7 @@ export default {
       if (path === "/review/confirm") return await handleReviewConfirm(env, cors, url);
       if (path === "/reviews") return await handleReviewsGet(env, cors, url);
       if (path === "/reviews/summary") return await handleReviewSummary(env, cors);
-      if (path === "/admin/reviews") return await handleAdminReviews(env, cors, url);
+      if (path === "/admin/reviews") return await handleAdminReviews(request, env, cors, url);
 
       return json({ ok: false, error: "Not found" }, 404, cors);
     } catch (err) {
@@ -963,11 +963,22 @@ async function handleReviewPost(request, env, ctx, cors, url) {
     return json({ ok: false, error: "Choose a rating from 1 to 5 stars" }, 400, cors);
   if (!name) return json({ ok: false, error: "Please add the name to show with your review" }, 400, cors);
 
-  /* Two ways in. A token — from a review email, or from the library page the
-     visitor already opened with one — proves the address outright, so the
-     review publishes immediately. A typed email proves nothing: knowing
-     someone's address would otherwise be enough to post in their name. So
-     that review is held and a one-click confirm link goes to the address. */
+  /* Two ways in, and since 2026-09-15 both publish on the spot.
+
+     A token — from a review email, or from the library page the visitor
+     already opened with one — proves the address outright. A typed email
+     proves only that the person knows an address that bought something, which
+     is weaker. It used to be held back behind a confirmation email, and that
+     was the right call on paper and the wrong one in practice: it made leaving
+     a review a five-step errand across two devices (type it, go to your inbox,
+     click, come back, type it AGAIN, send), and almost nobody finishes that.
+     A review section with no reviews in it protects nothing.
+
+     What guards the weaker path instead: the address still has to match a real
+     paid or free order, so this is not open to the internet; every review can
+     be taken down or deleted from /admin/reviews; and an edit replaces the
+     row rather than adding one, so the worst case is noise on one product
+     from somebody who already knew a customer's email address. */
   const claim = body.t ? await readToken(env.RAZORPAY_KEY_SECRET, String(body.t)) : null;
   const verified = !!(claim && claim.email);
   const email = normalizeEmail(verified ? claim.email : body.email);
@@ -985,23 +996,18 @@ async function handleReviewPost(request, env, ctx, cors, url) {
     .bind(email, product)
     .first();
 
-  /* An unverified caller may create a pending review, and may correct one that
-     is still pending — the confirmation email might not have arrived. What it
-     may NOT do is edit a review that is already live, because that would let
-     anyone who knows the address rewrite a published review into anything they
-     liked, instantly. Those callers are sent a fresh token instead. */
-  if (existing && !verified && existing.status !== "pending") {
-    await sendReviewInvite(env, ctx, url, email, product);
-    return json(
-      { ok: true, published: false, emailed: true,
-        message: "You've already reviewed this. We've emailed you a link to change it." },
-      200,
-      cors
-    );
-  }
+  /* Posting again with the same address REPLACES what is there — that is how
+     somebody changes their mind, or fixes the rating they mis-tapped. One row
+     per person per product either way, enforced by idx_reviews_one_per.
 
+     The one thing a resubmission cannot do is revive a review an admin has
+     hidden. Otherwise the Hide button would last exactly as long as it took
+     its author to press Post again, and there would be no way to deal with an
+     abusive review at all. To let somebody start over after a hide, DELETE the
+     row in /admin/reviews rather than hiding it. */
   const now = Date.now();
-  const status = verified ? "published" : "pending";
+  const wasHidden = !!existing && existing.status === "hidden";
+  const status = wasHidden ? "hidden" : "published";
   if (existing) {
     await env.DB.prepare(
       "UPDATE reviews SET name = ?, rating = ?, body = ?, kind = ?, status = ?, created = ? WHERE id = ?"
@@ -1017,10 +1023,15 @@ async function handleReviewPost(request, env, ctx, cors, url) {
       .run();
   }
 
-  if (verified) return json({ ok: true, published: true }, 200, cors);
-
-  await sendReviewInvite(env, ctx, url, email, product, true);
-  return json({ ok: true, published: false, confirm: true }, 200, cors);
+  if (wasHidden) {
+    return json(
+      { ok: true, published: false, updated: true,
+        message: "Saved — but this review is currently held back from the site." },
+      200,
+      cors
+    );
+  }
+  return json({ ok: true, published: true, updated: !!existing }, 200, cors);
 }
 
 /* A signed "rate this" link for one person and one product, or "" when there
@@ -1217,30 +1228,67 @@ function isBetterReview(a, b) {
   return a.created > b.created;
 }
 
-/* The moderation escape hatch. Reviews publish without approval, so this is
-   how an abusive or spam one comes down — and it can only hide or pin, never
+/* The moderation escape hatch. Reviews publish on the spot, so this is how an
+   abusive or spam one comes down — and it can hide, pin or delete, but never
    reword. Editing someone else's review into something nicer is exactly the
-   thing that makes a review section worthless. */
-async function handleAdminReviews(env, cors, url) {
-  const key = url.searchParams.get("key") || "";
-  if (!env.ADMIN_KEY || !timingSafeEqual(key, env.ADMIN_KEY))
+   thing that makes a review section worthless.
+
+   Hide vs Delete, because they are not the same tool:
+     Hide    takes it off the site and KEEPS it. The author cannot bring it
+             back by posting again, so this is the one for an abusive review.
+     Delete  removes the row entirely, which frees that person to write a
+             fresh one. This is the one for a mis-tap — a friend who meant
+             five stars and hit one.
+
+   Every action is a POST from a button, not a link. A browser or a mail client
+   is allowed to fetch a link it sees just to see what is there, and a Delete
+   that fires because something prefetched it is unrecoverable. */
+async function handleAdminReviews(request, env, cors, url) {
+  const post = request.method === "POST"
+    ? new URLSearchParams(await request.text())
+    : new URLSearchParams();
+  const key = post.get("key") || url.searchParams.get("key") || "";
+
+  /* A missing ADMIN_KEY and a wrong one used to be the same blank 404, which
+     is airtight and unhelpable: the owner typing a key they know is right gets
+     the same nothing as a stranger, with no way to tell that the secret was
+     simply never added to the worker. Somebody who supplied a key gets told
+     which of the two it is; an empty-handed visitor still gets the 404. */
+  if (!env.ADMIN_KEY) {
+    if (!key) return json({ ok: false, error: "Not found" }, 404, cors);
+    return new Response(
+      "ADMIN_KEY is not set on this worker, so there is no key that would open this page." + "\n\n" +
+        "Cloudflare dashboard -> Workers & Pages -> shop-worker -> Settings ->" + "\n" +
+        "Variables and Secrets -> Add -> type Secret, name ADMIN_KEY, value" + "\n" +
+        "whatever password you want. Deploy, then reload this page." + "\n",
+      { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...cors } }
+    );
+  }
+  if (!timingSafeEqual(key, env.ADMIN_KEY))
     return json({ ok: false, error: "Not found" }, 404, cors);
 
-  const action = String(url.searchParams.get("action") || "").trim();
-  const id = String(url.searchParams.get("id") || "").trim();
+  let note = "";
+  const action = String(post.get("action") || "").trim();
+  const id = String(post.get("id") || "").trim();
   if (action && id) {
     if (action === "hide") {
       await env.DB.prepare("UPDATE reviews SET status = 'hidden', hidden_reason = ? WHERE id = ?")
-        .bind(String(url.searchParams.get("reason") || "").slice(0, 200) || "unspecified", id)
+        .bind(String(post.get("reason") || "").slice(0, 200) || "unspecified", id)
         .run();
+      note = "Hidden. It is off the site, and posting again will not bring it back.";
     } else if (action === "show") {
       await env.DB.prepare("UPDATE reviews SET status = 'published', hidden_reason = NULL WHERE id = ?")
         .bind(id)
         .run();
+      note = "Back on the site.";
     } else if (action === "feature" || action === "unfeature") {
       await env.DB.prepare("UPDATE reviews SET featured = ? WHERE id = ?")
         .bind(action === "feature" ? 1 : 0, id)
         .run();
+      note = action === "feature" ? "Pinned to the top of its product page." : "Unpinned.";
+    } else if (action === "delete") {
+      await env.DB.prepare("DELETE FROM reviews WHERE id = ?").bind(id).run();
+      note = "Deleted. That person can now write a new one with the same email address.";
     } else {
       return json({ ok: false, error: "Unknown action" }, 400, cors);
     }
@@ -1251,9 +1299,14 @@ async function handleAdminReviews(env, cors, url) {
 
   // Rendered as a page rather than JSON: the person who uses this is not going
   // to read a wall of braces to decide whether a review is spam.
-  const link = (act, row, label) =>
-    '<a href="?key=' + encodeURIComponent(key) + "&action=" + act + "&id=" + encodeURIComponent(row.id) +
-    '" style="margin-right:10px;">' + label + "</a>";
+  const button = (act, row, label, confirmText) =>
+    '<form method="post" style="display:inline;margin:0 8px 0 0;"' +
+    (confirmText ? ' onsubmit="return confirm(' + "'" + confirmText + "'" + ')"' : "") +
+    '><input type="hidden" name="key" value="' + escapeHtml(key) + '">' +
+    '<input type="hidden" name="id" value="' + escapeHtml(row.id) + '">' +
+    '<input type="hidden" name="action" value="' + act + '">' +
+    '<button type="submit">' + label + "</button></form>";
+
   const body = rows.length
     ? rows
         .map(
@@ -1264,9 +1317,11 @@ async function handleAdminReviews(env, cors, url) {
             "<td>" + escapeHtml(r.name) + "<br><small>" + escapeHtml(r.email) + "</small></td>" +
             "<td>" + escapeHtml(r.body || "") + "</td>" +
             "<td>" + r.status + (r.featured ? " · pinned" : "") + "</td>" +
-            "<td>" +
-            (r.status === "hidden" ? link("show", r, "Un-hide") : link("hide", r, "Hide")) +
-            (r.featured ? link("unfeature", r, "Unpin") : link("feature", r, "Pin")) +
+            "<td style=\"white-space:nowrap;\">" +
+            (r.status === "hidden" ? button("show", r, "Un-hide") : button("hide", r, "Hide")) +
+            (r.featured ? button("unfeature", r, "Unpin") : button("feature", r, "Pin")) +
+            button("delete", r, "Delete",
+                   "Delete this review for good? The person who wrote it will be able to post a new one.") +
             "</td></tr>"
         )
         .join("")
@@ -1274,11 +1329,18 @@ async function handleAdminReviews(env, cors, url) {
 
   const html =
     '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     "<title>Reviews</title>" +
     "<style>body{font:14px/1.5 system-ui,sans-serif;margin:24px;color:#211F1B;}" +
     "table{border-collapse:collapse;width:100%;}td,th{padding:8px;vertical-align:top;text-align:left;}" +
-    "small{color:#6B675E;}</style>" +
-    "<h1>Reviews</h1><p>Hiding takes a review off the site. There is deliberately no way to edit one.</p>" +
+    "small{color:#6B675E;}button{font:inherit;padding:4px 10px;cursor:pointer;}" +
+    ".note{background:#F1F7DF;border:1px solid #CDE38A;padding:10px 14px;border-radius:8px;}</style>" +
+    "<h1>Reviews</h1>" +
+    (note ? '<p class="note">' + escapeHtml(note) + "</p>" : "") +
+    "<p><b>Hide</b> takes a review off the site and keeps it — the author cannot " +
+    "put it back by posting again. <b>Delete</b> removes it for good and lets that " +
+    "person write a fresh one, which is what you want after a mis-tapped star. " +
+    "There is deliberately no way to edit what somebody else wrote.</p>" +
     "<table><tr><th>Rating</th><th>Product</th><th>Who</th><th>Said</th><th>Status</th><th></th></tr>" +
     body +
     "</table>";
