@@ -11,7 +11,14 @@ rzp-test-key.csv
 # holds every customer email you have ever had. Neither belongs in git.
 review-invites.csv
 backfill.sql
+review-invite-email.html
+
+# The Razorpay dashboard exports themselves. Both halves carry customer data --
+# Payments has the email address and the phone number, and Orders hides an email
+# inside the `notes` column on any sale that collected one. They land in this
+# folder because that is where the backfill script is run from.
 payments*.csv
+orders*.csv
 
 # ---------------------------------------------------------------
 # Scratch / OS noise
