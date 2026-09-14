@@ -477,8 +477,9 @@ every human visitor. You just wait a crawl or two longer for the stars in Google
   not drawn — an empty rating box only advertises that nobody has bought this.
 - **Under each product page** — the average, the 5-to-1 star breakdown, every
   review, and the form to write one.
-- **Under every product card** on the Products page and the homepage:
-  `★★★★☆ 4.6 (5) · 14 buyers`.
+- **Under every product card** on the Products page:
+  `★★★★☆ 4.6 (5) · 14 buyers`. A card for a product sold at two tiers shows
+  both tiers' ratings together, not half of them.
 - **Beside the filter chips on the Products page**, as a running total for
   whatever the chips have left on screen. On "Everything" it is the whole shop;
   click "Sector" and it becomes the sector's own average and its own people.
