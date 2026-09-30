@@ -64,8 +64,14 @@ const PAID_POSTS = [
    id            unique slug, used as the React-less "key" when
                  rendering — doesn't need to match anything server-side
    kind          "free" | "paid" — drives the Free/Paid filter chip
-   group         "sector" | "company" | "tools" — the category the
-                 card files under on the Products page
+   group         "research" | "tools" — the category the card files
+                 under on the Products page, and the ONE heading it
+                 appears under on "Everything"
+   alsoIn        optional — further categories whose chip should also
+                 show this card (the Checklist and Special Situations are
+                 both something you read and something you work with).
+                 Only the filtered views use it, so "Everything" never
+                 draws a product twice
    badge         small pill of text shown above the title (edition,
                  format, etc.)
    title/blurb   shown as-is on the card
@@ -96,15 +102,21 @@ const PAID_POSTS = [
                  old links/search-index entries that point at a
                  specific product (e.g. "#product")
    ============================================================ */
-/* Order is the funnel, not the price list: the two free entry points come
-   first, then the two Triveni cards sit adjacent so the preview and the full
-   kit read as one offer, then the two sector-wide books. */
+/* Order is the funnel, not the price list: the free screen comes first, then
+   the studies, with the buyback study beside Special Situations because a
+   reader of one is the likeliest buyer of the other, then the two Triveni
+   cards adjacent so the preview and the full kit read as one offer.
+
+   Two categories, not three, since 2026-09-30. "Sector" and "Single company"
+   held one product each, which made a growing shop look empty; a company deep
+   dive is research as much as a sector study is, and the badges already say
+   which kind each one is. */
 const PRODUCTS = [
-  /* ---- SECTOR-WIDE ---- */
+  /* ---- RESEARCH ---- */
   {
     id:           "deck",
     kind:         "free",
-    group:        "sector",
+    group:        "research",
     badge:        "Free download",
     title:        "The Indian Power Sector — A Value Investor's Screen",
     blurb:        "A free, primary-source screen of India's power sector — how the value chain fits together and where a value investor should look first.",
@@ -116,7 +128,7 @@ const PRODUCTS = [
   {
     id:           "field-guide",
     kind:         "paid",
-    group:        "sector",
+    group:        "research",
     badge:        "Digital book + dataset · 2026 Edition",
     title:        "The Indian Power Sector — A Value Investor's Field Guide",
     blurb:        "419 pages mapping all 194 listed companies across India's power value chain — from first principles, for investors with zero energy background. Built from 162 primary filings, not headlines.",
@@ -129,12 +141,58 @@ const PRODUCTS = [
     cta:          "View details & buy",
     anchorId:     "product"
   },
-
-  /* ---- SINGLE COMPANY ---- */
+  {
+    id:           "buybacks",
+    kind:         "paid",
+    group:        "research",
+    badge:        "Research report + data · 606 buybacks · 2005–2026",
+    title:        "Indian Buybacks Decoded",
+    blurb:        "Every tender and open-market buyback in India since 2005, read off 2,337 SEBI filings and backtested trade by trade. What actually decides your acceptance, when to buy, when to stay away — and a seven-step playbook for the next one.",
+    priceDisplay: "₹299",
+    priceFrom:    true,
+    reviewIds:    ["buybacks", "buybacks-data"],
+    cartId:       "buybacks",
+    image:        "assets/covers/buybacks-3d.webp",
+    url:          "indian-buybacks.html",
+    cta:          "View both tiers"
+  },
+  {
+    id:           "sss",
+    kind:         "paid",
+    group:        "research",
+    alsoIn:       ["tools"],
+    badge:        "Playbook · scanner bot · both · 2026",
+    title:        "Special Situations — Playbook & Scanner",
+    blurb:        "Twenty-two chapters on how buybacks, open offers, delistings, demergers and ten other deal types actually pay, costs and tax worked in full. The scanner tier reads both exchanges every morning and prices every live situation to your phone.",
+    priceDisplay: "₹299",
+    priceFrom:    true,
+    reviewIds:    ["sss-playbook", "sss-scanner", "sss-bot"],
+    cartId:       "sss-playbook",
+    image:        "assets/covers/special-situations-3d.webp",
+    url:          "special-situations.html",
+    cta:          "View all three tiers"
+  },
+  {
+    id:           "checklist",
+    kind:         "paid",
+    group:        "research",
+    alsoIn:       ["tools"],
+    badge:        "Framework · 2026 Edition",
+    title:        "The Master Investment Checklist",
+    blurb:        "594 questions across 13 parts, in the order they actually have to be asked — the working discipline of Munger, Buffett and Li Lu, with a genuine India layer. Ships with an 18-sheet tracker, and an AI-skill tier that gathers the source material for you.",
+    priceDisplay: "₹99",
+    priceFrom:    true,
+    reviewIds:    ["checklist", "checklist-ai"],
+    cartId:       "checklist",
+    image:        "assets/covers/checklist-3d.webp",
+    url:          "checklist.html",
+    cta:          "View both tiers"
+  },
+  /* A company deep dive, and its free preview. */
   {
     id:           "ttl-preview",
     kind:         "free",
-    group:        "company",
+    group:        "research",
     badge:        "Free preview · 10 pages",
     title:        "Triveni Turbine — Dossier Preview",
     blurb:        "Three of the fourteen lead findings from the full dossier, given away in full. It reaches no verdict — it shows you how the work is done.",
@@ -146,7 +204,7 @@ const PRODUCTS = [
   {
     id:           "ttl",
     kind:         "paid",
-    group:        "company",
+    group:        "research",
     badge:        "Deep dive · 4 files",
     title:        "Triveni Turbine — Full Report Kit",
     blurb:        "1,200+ primary sources synthesised into a 172-page dossier, a management report card, a working financial model and an answered checklist. Everything needed to form your own view.",
@@ -158,6 +216,8 @@ const PRODUCTS = [
   },
 
   /* ---- TOOLS & SKILLS ----
+     The Checklist and Special Situations cards also show under this chip --
+     see alsoIn on them above.
      The free tools lead the group on purpose. Someone who installs one of them
      has already trusted software from this site with their own machine, which
      is a far shorter step to a paid tool than a cold price tag is. */
@@ -184,36 +244,6 @@ const PRODUCTS = [
     image:        "assets/covers/html-to-mp4-3d.webp",
     url:          "html-to-mp4.html",
     cta:          "Get it free"
-  },
-  {
-    id:           "checklist",
-    kind:         "paid",
-    group:        "tools",
-    badge:        "Framework · 2026 Edition",
-    title:        "The Master Investment Checklist",
-    blurb:        "594 questions across 13 parts, in the order they actually have to be asked — the working discipline of Munger, Buffett and Li Lu, with a genuine India layer. Ships with an 18-sheet tracker, and an AI-skill tier that gathers the source material for you.",
-    priceDisplay: "₹99",
-    priceFrom:    true,
-    reviewIds:    ["checklist", "checklist-ai"],
-    cartId:       "checklist",
-    image:        "assets/covers/checklist-3d.webp",
-    url:          "checklist.html",
-    cta:          "View both tiers"
-  },
-  {
-    id:           "sss",
-    kind:         "paid",
-    group:        "tools",
-    badge:        "Playbook · scanner bot · both · 2026",
-    title:        "Special Situations — Playbook & Scanner",
-    blurb:        "Twenty-two chapters on how buybacks, open offers, delistings, demergers and ten other deal types actually pay, costs and tax worked in full. The scanner tier reads both exchanges every morning and prices every live situation to your phone.",
-    priceDisplay: "₹299",
-    priceFrom:    true,
-    reviewIds:    ["sss-playbook", "sss-scanner", "sss-bot"],
-    cartId:       "sss-playbook",
-    image:        "assets/covers/special-situations-3d.webp",
-    url:          "special-situations.html",
-    cta:          "View all three tiers"
   },
   {
     id:           "ipo-bot",
@@ -610,13 +640,18 @@ const BUNDLES = [
 
      The worker still knows the retired ids, so orders already in the database
      continue to resolve; this list only controls what is offered. */
+  /* The two -v2 ids replaced bundle-ultimate and bundle-research on
+     2026-09-30, when the buyback study joined them. New ids rather than new
+     parts, because a buyer's library reads a bundle's contents live -- editing
+     the old ones would have given everyone who already bought them the study
+     for free. The worker keeps the old ids so those orders still resolve. */
   {
-    id:    "bundle-ultimate",
+    id:    "bundle-ultimate-v2",
     name:  "The Complete Research Library",
-    blurb: "The top tier of everything published here, in one order.",
-    parts: ["bundle", "ttl", "checklist-ai"],
-    price: { INR: 79900, USD: 2699 },
-    list:  { INR: 99700, USD: 3397 }
+    blurb: "The top tier of every piece of research published here, in one order.",
+    parts: ["bundle", "ttl", "checklist-ai", "buybacks-data"],
+    price: { INR: 119900, USD: 3699 },
+    list:  { INR: 149600, USD: 4596 }
   },
   {
     id:    "bundle-tools",
@@ -631,12 +666,12 @@ const BUNDLES = [
     list:  { INR: 149500, USD: 6395 }
   },
   {
-    id:    "bundle-research",
+    id:    "bundle-research-v2",
     name:  "The Research Starter",
-    blurb: "The reading, without the software: a sector, a discipline and a strategy.",
-    parts: ["book", "checklist", "sss-playbook"],
-    price: { INR: 59900, USD: 1799 },
-    list:  { INR: 69700, USD: 2197 }
+    blurb: "The reading, without the software: a sector, a market study, a discipline and a strategy.",
+    parts: ["book", "checklist", "sss-playbook", "buybacks"],
+    price: { INR: 79900, USD: 2399 },
+    list:  { INR: 99600, USD: 2996 }
   }
 ];
 
@@ -655,6 +690,8 @@ const BUNDLE_PART_NAMES = {
   "ipo-bot":       "Auto IPO Analyser Bot",
   transcriber:     "Offline Transcriber",
   any2md:          "Any2MD — Markdown Converter",
+  buybacks:        "Indian Buybacks Decoded",
+  "buybacks-data": "Indian Buybacks Decoded — Data Edition",
   /* The two free tools. They never appear in a cart -- only as parts of
      bundle-tools, where the popup tags them "Free". */
   "html-to-mp4":   "HTML to MP4 Studio",
@@ -673,8 +710,7 @@ const BUNDLE_PART_NAMES = {
    Prices are in the smallest unit (paise, cents) for the same reason
    the worker uses them: no floating-point rupees.
 
-   `group` sections the popup ("Sector-wide" / "Single company" /
-   "Tools & skills"). It is display-only -- the worker neither sends nor
+   `group` sections the popup ("Research" / "Tools & skills"). It is display-only -- the worker neither sends nor
    receives it -- and exists because ten ungrouped rows in one column was
    the thing that made a growing catalog feel like a chore to shop.
 
@@ -693,7 +729,7 @@ const BUNDLE_PART_NAMES = {
 const CART_ITEMS = [
   {
     id:    "ttl",
-    group: "company",
+    group: "research",
     name:  "Triveni Turbine — Full Report Kit",
     note:  "172-page dossier, report card, model, answered checklist",
     cover: "assets/covers/ttl-3d.webp",
@@ -701,7 +737,7 @@ const CART_ITEMS = [
   },
   {
     id:    "book",
-    group: "sector",
+    group: "research",
     name:  "The Power Sector Field Guide",
     note:  "419 pages · all 194 listed companies in India's power chain",
     cover: "assets/covers/field-guide-3d.webp",
@@ -709,7 +745,7 @@ const CART_ITEMS = [
   },
   {
     id:    "bundle",
-    group: "sector",
+    group: "research",
     name:  "Complete Investor Bundle",
     note:  "The Field Guide, plus the 194-company dataset and 162 filings (~2 GB)",
     cover: "assets/covers/field-guide-3d.webp",
@@ -784,6 +820,23 @@ const CART_ITEMS = [
     note:  "The bot on its own · both exchanges priced every morning",
     cover: "assets/covers/special-situations-3d.webp",
     price: { INR: 39900, USD: 999 }
+  },
+  /* Appended for the same reason as sss-scanner above. */
+  {
+    id:    "buybacks",
+    group: "research",
+    name:  "Indian Buybacks Decoded",
+    note:  "94-page report · 606 buybacks · a 7-step playbook + 2 checklists",
+    cover: "assets/covers/buybacks-3d.webp",
+    price: { INR: 29900, USD: 799 }
+  },
+  {
+    id:    "buybacks-data",
+    group: "research",
+    name:  "Indian Buybacks Decoded — Data Edition",
+    note:  "The report, plus 2 dashboards, 2 study workbooks and 2 clean datasets",
+    cover: "assets/covers/buybacks-3d.webp",
+    price: { INR: 49900, USD: 1199 }
   }
 ];
 
@@ -792,15 +845,15 @@ const CART_ITEMS = [
    buyer is choosing a tier, not making a mistake. The worker rejects the
    combination too, so this is convenience, not the safeguard. */
 const CART_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
-                        ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"]];
+                        ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"],
+                        ["buybacks", "buybacks-data"]];
 
 /* The sections the cart popup draws, in order. Ten ungrouped rows in one
    column was the thing that made the popup feel like a chore; three short
    labelled blocks is the same ten products read in a glance. */
 const CART_GROUPS = [
-  { id: "sector",  label: "Sector-wide" },
-  { id: "company", label: "Single company" },
-  { id: "tools",   label: "Tools & skills" }
+  { id: "research", label: "Research" },
+  { id: "tools",    label: "Tools & skills" }
 ];
 
 function cartItem(id) {
@@ -1078,7 +1131,7 @@ function initPaidCheckout() {
       { id: "tools",    label: "Add every tool",
         ids: function (cur) { return cartGroupIds(["tools"], cur); } },
       { id: "research", label: "Add all research",
-        ids: function (cur) { return cartGroupIds(["sector", "company"], cur); } }
+        ids: function (cur) { return cartGroupIds(["research"], cur); } }
     ];
 
     function itemHtml(item, cur) {
@@ -1708,7 +1761,7 @@ function initBundleOffer() {
      ₹1,159 ask sixty seconds into a first visit is not an offer, it is a
      wall. These two are "all of one kind", which is a decision someone can
      make without a spreadsheet. */
-  var OFFERED = ["bundle-tools", "bundle-research"];
+  var OFFERED = ["bundle-tools", "bundle-research-v2"];
   var SKIP_PAGES = ["policies", "contact", "library", "my-library", "cv"];
 
   function stored(store, key) {
@@ -2544,6 +2597,90 @@ function initLeadMounts() {
   });
 }
 
+/* ============================================================
+   PROMO FILM — a looping product film with its own Pause and Sound
+   buttons. Markup: a [data-promo-video] box holding a <video> and a
+   .pv-controls row (see indian-buybacks.html).
+
+   The HTML ships with the browser's native `controls`, and no
+   `autoplay`, so the film is still watchable if this never runs. This
+   swaps those for the two buttons and decides whether to start it.
+
+   Muted is not a preference: every browser refuses to autoplay a video
+   with sound, so it has to start silent and let the visitor opt in.
+   That is why the Sound button carries a visible "Tap for sound" hint
+   until it is pressed once.
+
+   It plays only while on screen. Off screen it pauses, which spares a
+   phone's battery on a long page, and it resumes on return -- unless
+   the visitor paused it, which is a decision this never overrides.
+   Someone who asked the OS for reduced motion gets the poster and a
+   Play button instead of a film that starts by itself.
+   ============================================================ */
+function wirePromoVideo(box) {
+  var v = box.querySelector("video");
+  var playBtn = box.querySelector("[data-pv-play]");
+  var soundBtn = box.querySelector("[data-pv-sound]");
+  var controls = box.querySelector(".pv-controls");
+  if (!v || !playBtn || !soundBtn || !controls) return;
+
+  v.removeAttribute("controls");
+  v.muted = true;
+  v.loop = true;
+  controls.hidden = false;
+
+  var reduce = window.matchMedia &&
+               window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var userPaused = !!reduce;   // reduced motion: start still, Play is the consent
+  var inView = false;
+
+  function paint() {
+    var paused = v.paused;
+    playBtn.setAttribute("aria-pressed", paused ? "true" : "false");
+    playBtn.setAttribute("aria-label", paused ? "Play the film" : "Pause the film");
+    soundBtn.setAttribute("aria-pressed", v.muted ? "false" : "true");
+    soundBtn.setAttribute("aria-label", v.muted ? "Turn sound on" : "Turn sound off");
+    box.classList.toggle("is-paused", paused);
+    box.classList.toggle("is-sound", !v.muted);
+  }
+
+  function play() {
+    var p = v.play();
+    // A refused play() (data saver, a locked-down browser) just leaves the
+    // poster up with the Play button showing -- never an uncaught rejection.
+    if (p && p.catch) p.catch(paint);
+  }
+
+  function togglePlay() {
+    if (v.paused) { userPaused = false; play(); }
+    else { userPaused = true; v.pause(); }
+  }
+
+  playBtn.addEventListener("click", togglePlay);
+  v.addEventListener("click", togglePlay);
+  soundBtn.addEventListener("click", function () {
+    v.muted = !v.muted;
+    box.classList.add("has-chosen-sound");      // the hint has done its job
+    // Asking for sound is asking to watch.
+    if (!v.muted && v.paused) { userPaused = false; play(); }
+    paint();
+  });
+  ["play", "pause", "volumechange"].forEach(function (ev) {
+    v.addEventListener(ev, paint);
+  });
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      inView = entries[0].isIntersecting;
+      if (inView && !userPaused) play();
+      else if (!inView && !v.paused) v.pause();  // not userPaused: we paused it
+    }, { threshold: 0.35 }).observe(v);
+  } else if (!userPaused) {
+    play();
+  }
+  paint();
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   initPaidCheckout();
   initLeadMounts();
@@ -2552,6 +2689,10 @@ document.addEventListener("DOMContentLoaded", function () {
   Array.prototype.forEach.call(
     document.querySelectorAll(".deck-carousel-wrap"),
     wireDeckCarousel
+  );
+  Array.prototype.forEach.call(
+    document.querySelectorAll("[data-promo-video]"),
+    wirePromoVideo
   );
 });
 
@@ -3137,17 +3278,23 @@ document.addEventListener("DOMContentLoaded", function () {
     var kindFilter = "all";
     var groupFilter = "all";
 
-    /* The three things this shop sells. Order is the order they appear in on
-       the "All" view, and it is a funnel: a sector, then a company inside it,
-       then the tools for doing the same work yourself. */
+    /* The two things this shop sells. Order is the order they appear in on
+       the "All" view: the research first, then the tools for doing the same
+       work yourself. */
     var GROUPS = [
-      { id: "sector",  label: "Sector-wide",
-        note: "One industry, mapped end to end from primary filings." },
-      { id: "company", label: "Single company",
-        note: "One business, taken apart over months." },
-      { id: "tools",   label: "Tools & skills",
+      { id: "research", label: "Research",
+        note: "Studies built from primary filings — a sector, a market, a company, and the frameworks behind them." },
+      { id: "tools",    label: "Tools & skills",
         note: "The frameworks and software that do the work — two of them free." }
     ];
+
+    /* Whether a card belongs under category g. On "Everything" only its home
+       group counts, so a cross-listed product is drawn once; under a chip its
+       alsoIn groups count too, so it is where somebody filtering expects it. */
+    function inGroup(p, gid, primaryOnly) {
+      return p.group === gid ||
+             (!primaryOnly && (p.alsoIn || []).indexOf(gid) > -1);
+    }
 
     function productById(id) {
       return PRODUCTS.filter(function (p) { return p.id === id; })[0] || null;
@@ -3312,7 +3459,7 @@ document.addEventListener("DOMContentLoaded", function () {
        have emptied it, so an "All" view never shows a heading over nothing. */
     function groupSection(g, withHeading) {
       var visible = PRODUCTS.filter(function (p) {
-        return p.group === g.id &&
+        return inGroup(p, g.id, groupFilter === "all") &&
                (kindFilter === "all" || p.kind === kindFilter);
       });
       if (!visible.length) return null;
@@ -3356,7 +3503,7 @@ document.addEventListener("DOMContentLoaded", function () {
          only ever contribute a zero. */
       REVIEWS.paintStats(statsEl, PRODUCTS.filter(function (p) {
         return !p.comingSoon &&
-               (groupFilter === "all" || p.group === groupFilter) &&
+               (groupFilter === "all" || inGroup(p, groupFilter, false)) &&
                (kindFilter === "all" || p.kind === kindFilter);
       }).map(reviewIdsFor));
       // Tell the PRICING module (earlier in this file) that fresh
@@ -3646,7 +3793,7 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "Every video from the channel — long-form breakdowns and Shorts." },
     { title: "Products", type: "page", url: "products.html",
       keywords: "products research products tools skills software bots ai sector company frameworks",
-      snippet: "Everything for sale here, in three kinds: a sector, single companies, and the tools that do the work." },
+      snippet: "Everything for sale here, in two kinds: the research, and the tools that do the work." },
     { title: "Professional record", type: "page", url: "experience.html",
       keywords: "experience articleship k c mehta bengaluru tally automation gst audit donor grant non-profit stock audit compliance cv resume",
       snippet: "The full three-year articleship: six client businesses, a donor-side grant audit, and the automation of a branch's routine work." },
@@ -3729,6 +3876,10 @@ document.addEventListener("DOMContentLoaded", function () {
     { title: "Complete Investor Bundle", type: "product", url: "field-guide.html#pricing",
       keywords: "bundle 499 dataset filings excel",
       snippet: "The Field Guide plus the 194-company dataset and 162 filings — ₹499." },
+
+    { title: "Indian Buybacks Decoded", type: "product", url: "indian-buybacks.html#offers",
+      keywords: "buyback buybacks tender offer open market acceptance ratio premium sebi backtest dataset data edition dashboard 299 499",
+      snippet: "606 Indian buybacks since 2005, backtested trade by trade — the report from ₹299, the Data Edition ₹499." },
 
     // ---- Tools & skills ----
     { title: "Special Situations — Playbook & Scanner", type: "product", url: "special-situations.html#offers",

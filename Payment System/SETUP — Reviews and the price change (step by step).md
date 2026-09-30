@@ -3,6 +3,16 @@
 Everything is written and tested. This is the complete list of what to do, in
 the order to do it.
 
+> **Newest (30 Sept): Indian Buybacks Decoded is on the site.** Two tiers —
+> the Report at ₹299 / $7.99 and the Data Edition at ₹499 / $11.99 — on its
+> own page, `iamgani.com/indian-buybacks`, with your promo film playing in the
+> hero. It has joined two bundles: the **Research Starter** (now ₹799) and the
+> **Complete Research Library** (now ₹1,199). The Products page is grouped
+> **Research · Tools & Skills** now, instead of Sector · Companies · Tools.
+> **It needs two files uploaded — Part 3c. Until then both tiers take money
+> and send a broken link.** Then Part 3 (paste the worker) and Part 5 (drag
+> the site to Netlify), in that order.
+>
 > **Already been through this once?** Read this box — the first item is the
 > important one, and it means the two reviews already on the site are wrong.
 >
@@ -192,6 +202,10 @@ While you are in that JSON, search for `sss-scanner` as well. It should say
 ₹399. That is the new Scanner-Bot-only tier, and Part 3b is what makes it
 actually deliverable.
 
+And search for `buybacks`. You should find **two**: `"buybacks"` at ₹299 and
+`"buybacks-data"` at ₹499. Then search for `bundle-research-v2` — it should say
+**₹799**.
+
 ---
 
 # PART 3b — Upload the Scanner Bot on its own
@@ -220,6 +234,34 @@ link** — which is the worst thing this shop can do to a customer.
 **If you would rather not sell the bot separately yet:** tell me and I will take
 the tier back out in two minutes. Selling it with no file behind it is the one
 option that is not available.
+
+---
+
+# PART 3c — Upload the two buyback files
+
+**Do not skip this.** Same place as Part 3b: Cloudflare dashboard → **R2** →
+the **iamgani-files** bucket → **Upload**. Upload these two, from
+`My portfolio & Products website - secrets\AI Products\`:
+
+| Tier | Price | File — the name must be exactly this |
+|---|---|---|
+| The Report | ₹299 | `Indian_Buybacks_Decoded.pdf` |
+| Data Edition | ₹499 | `Indian_Buybacks_Decoded_Data_Edition.zip` |
+
+These names use **underscores**, not hyphens, unlike the older files — they are
+the names your files already have, so do not rename them. Check both landed
+with exactly these names; a typo is a broken link in a paying customer's
+receipt. (They are 11.6 MB and 16 MB, well under R2's upload limit.)
+
+### About the two bundles
+
+The Research Starter and the Complete Research Library now include the buyback
+study, and cost ₹799 and ₹1,199. **People who bought either bundle before today
+do not get the study** — that was your call. To make that true, the two bundles
+are now new products behind the scenes (`bundle-research-v2`,
+`bundle-ultimate-v2`); the old ones still exist so earlier buyers' libraries
+keep showing exactly the three files they paid for. You will see both names in
+the database. That is on purpose.
 
 ---
 
@@ -260,11 +302,19 @@ have.
 Open your site, go to the **Products** page:
 
 - The Field Guide should show **₹599 struck through, ₹299 beside it**.
-- The three bundles at the bottom should say **₹599**, **₹799** and **₹1,199**.
+- The three bundles at the bottom should say **₹1,199** (Complete Research
+  Library), **₹1,199** (Every Tool & Skill) and **₹799** (Research Starter).
+- The category chips should read **Everything · Research · Tools & Skills**.
+  Click **Research** and then **Tools & Skills** — the Checklist and Special
+  Situations appear under **both**, on purpose; under **Everything** they
+  appear once.
 - To the **right of the filter chips** there should be a line like
-  `★★★★☆ 4.4 (17 reviews) · 450 buyers`. Click **Sector**, then **Companies**,
-  then **Tools & Skills** — the numbers must change each time. The word stays
-  **buyers** on every chip; that is deliberate.
+  `★★★★☆ 4.4 (17 reviews) · 450 buyers`. The numbers must change as you click
+  the chips. The word stays **buyers** on every chip; that is deliberate.
+- Open **Indian Buybacks Decoded** (the third card). The film should start by
+  itself, silently, beside the headline. Click **Tap for sound** — you should
+  hear the music. Click the pause button — it should stop. Scroll down past it
+  and back: it should stay paused, because you paused it.
 - Open **Special Situations**. The pricing block must show **three** cards —
   ₹299, ₹399 and ₹499 — and the hero button must say *See all three options*.
 - Then open any product page — say the Field Guide. Beside the two buttons in
@@ -279,7 +329,7 @@ they appear on their own.
 
 **If you still see the old prices**, your browser is showing you a saved copy.
 Press **Ctrl+Shift+R** to force a fresh one. (Every page now asks for
-`style.css?v=21`, which is supposed to prevent exactly this — but that is the fix
+`style.css?v=22`, which is supposed to prevent exactly this — but that is the fix
 if it happens anyway.)
 
 **At this point you are done with the risky part.** The new prices are live, the

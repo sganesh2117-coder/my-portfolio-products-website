@@ -1114,6 +1114,8 @@ function envWithProducts(overrides) {
       "IPO-Analyser-Bot.zip": { body: "IPO-BOT-ZIP-BYTES" },
       "HTML-to-MP4-Studio.zip": { body: "HTML-MP4-ZIP-BYTES" },
       "Interactive-Fin-Model.zip": { body: "FIN-MODEL-ZIP-BYTES" },
+      "Indian_Buybacks_Decoded.pdf": { body: "BUYBACKS-PDF-BYTES" },
+      "Indian_Buybacks_Decoded_Data_Edition.zip": { body: "BUYBACKS-DATA-ZIP-BYTES" },
     }),
     // The three products delivered from Drive rather than R2. Without these
     // set, EXTERNAL items are simply not deliverable and bundle-tools would
@@ -1189,8 +1191,12 @@ for (const [bundle, parts, inr, usd] of [
   ["bundle-book-ttl",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip"],       52900, 1699],
   ["bundle-book-checklist", ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip"], 34900, 1199],
   ["bundle-complete",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip", "Master-Investment-Checklist.zip"], 61900, 2299],
-  // ₹299 + ₹99 + ₹299 = ₹697 list; sold at the hand-set ₹599 / $17.99.
-  ["bundle-research",       ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf"], 59900, 1799],
+  // RETIRED 2026-09-30. It must still deliver exactly the three files its
+  // buyers paid for -- and NOT the buyback study the -v2 bundle added -- now
+  // at the derived price, its ₹599 override having been removed.
+  ["bundle-research",       ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf"], 61900, 1899],
+  // ₹299 + ₹99 + ₹299 + ₹299 = ₹996 list; sold at the hand-set ₹799 / $23.99.
+  ["bundle-research-v2",    ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf", "Indian_Buybacks_Decoded.pdf"], 79900, 2399],
 ]) {
   console.log("\n-- worker: " + bundle + " delivers every one of its " + parts.length + " files on one payment --");
   {
@@ -1442,8 +1448,9 @@ console.log("\n-- worker: the two new bundles are priced exactly as advertised -
   resetFakes();
   const env = envWithProducts();
   for (const [bundle, inr, usd] of [
-    ["bundle-tools",    119900, 5099],
-    ["bundle-research",  59900, 1799],
+    ["bundle-tools",        119900, 5099],
+    ["bundle-research-v2",   79900, 2399],
+    ["bundle-ultimate-v2",  119900, 3699],
   ]) {
     for (const [currency, want] of [["INR", inr], ["USD", usd]]) {
       const price = (await call(env, {
@@ -1645,12 +1652,12 @@ console.log("\n-- worker: /pricing quotes every product, not just the two the ol
   const body = await res.json();
   eq("status 200", res.status, 200);
   for (const id of ["book", "bundle", "ttl", "checklist", "checklist-ai", "sss-playbook",
-                    "sss-bot", "ipo-bot", "transcriber", "any2md"])
+                    "sss-bot", "ipo-bot", "transcriber", "any2md", "buybacks", "buybacks-data"])
     check(id + " is priced", !!body.products[id], JSON.stringify(body.products[id]));
   check("bundles are priced too", !!body.products["bundle-tools"]);
   eq("rupees are formatted for display", body.products.checklist.INR, "₹99");
   eq("dollars keep their cents", body.products.checklist.USD, "$5.99");
-  eq("the hand-set bundle price is what's quoted", body.products["bundle-research"].INR, "₹599");
+  eq("the hand-set bundle price is what's quoted", body.products["bundle-research-v2"].INR, "₹799");
   eq("no country header means rupees", body.currency, "INR");
 }
 
@@ -1668,17 +1675,28 @@ console.log("\n-- worker: a cart matching a bundle is charged as that bundle --"
 
   const research = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "canon@example.com", phone: "9999999999", product: "mix:book+checklist+sss-playbook" },
+    body: { email: "canon@example.com", phone: "9999999999", product: "mix:book+checklist+sss-playbook+buybacks" },
   }).then((r) => r.json());
-  eq("charged the bundle price, not the derived ₹619", research.amount, 59900);
-  eq("recorded under the bundle id", env.DB._orders[0].product, "bundle-research");
+  eq("charged the bundle price, not the derived ₹889", research.amount, 79900);
+  eq("recorded under the bundle id", env.DB._orders[0].product, "bundle-research-v2");
 
   // Order-insensitive on the way in, exactly like a plain mix.
   const reordered = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "canon2@example.com", phone: "9999999999", product: "mix:sss-playbook+book+checklist" },
+    body: { email: "canon2@example.com", phone: "9999999999", product: "mix:buybacks+sss-playbook+book+checklist" },
   }).then((r) => r.json());
-  eq("same basket, same price whatever order it was clicked", reordered.amount, 59900);
+  eq("same basket, same price whatever order it was clicked", reordered.amount, 79900);
+
+  // The RETIRED bundle's three parts are just a cart now. Folding them into
+  // bundle-research would put a retired id on a new order, and would charge a
+  // price the popup (which no longer knows that bundle) never showed.
+  const oldBasket = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "canon3@example.com", phone: "9999999999", product: "mix:book+checklist+sss-playbook" },
+  }).then((r) => r.json());
+  eq("the retired bundle's basket prices by the formula", oldBasket.amount, 61900);
+  eq("and is not folded into the retired id",
+     env.DB._orders[env.DB._orders.length - 1].product, "mix:book+checklist+sss-playbook");
 
   // The tools cart is the interesting one: matching it also hands over the two
   // free tools, which a "mix:" id has no way to name.
@@ -1694,6 +1712,41 @@ console.log("\n-- worker: a cart matching a bundle is charged as that bundle --"
   }).then((r) => r.json());
   eq("an ordinary cart is unaffected", plain.amount, 52900);
   eq("and keeps its mix id", env.DB._orders[env.DB._orders.length - 1].product, "mix:ttl+book");
+}
+
+console.log("\n-- worker: the buyback study's two tiers --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  for (const [id, file, bytes, inr, usd] of [
+    ["buybacks",      "Indian_Buybacks_Decoded.pdf",              "BUYBACKS-PDF-BYTES",      29900, 799],
+    ["buybacks-data", "Indian_Buybacks_Decoded_Data_Edition.zip", "BUYBACKS-DATA-ZIP-BYTES", 49900, 1199],
+  ]) {
+    for (const [currency, want] of [["INR", inr], ["USD", usd]]) {
+      const price = (await call(env, {
+        method: "POST", path: "/checkout",
+        body: { email: "bb@example.com", phone: "9999999999", product: id, currency },
+      }).then((r) => r.json())).amount;
+      eq(id + " costs " + want + " " + currency, price, want);
+    }
+    const { verified } = await buyItem(env, id, id + "@example.com", "pay_" + id);
+    const dl = await call(env, { path: new URL(verified.url).pathname + new URL(verified.url).search });
+    eq(id + " downloads " + file, await dl.text(), bytes);
+  }
+
+  // The Data Edition contains the report, so a cart may hold one or the other.
+  const both = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "bb2@example.com", phone: "9999999999", product: "mix:buybacks+buybacks-data" },
+  });
+  check("the two tiers cannot share a cart", both.status >= 400, String(both.status));
+
+  // Beside anything else it is an ordinary 10%-off cart.
+  const withTtl = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "bb3@example.com", phone: "9999999999", product: "mix:ttl+buybacks" },
+  }).then((r) => r.json());
+  eq("the report mixes with other products", withTtl.amount, 52900);
 }
 
 /* ==================================================================

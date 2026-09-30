@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Products — Ganesh S</title>
-  <meta name="description" content="Research products by Ganesh S — a free sector screen, The Indian Power Sector Field Guide, and single-company deep dives on the way.">
+  <meta name="description" content="Research and tools by Ganesh S — a free power-sector screen, the Field Guide, Indian Buybacks Decoded, a company deep dive, and the software that does the work.">
   <link rel="canonical" href="https://iamgani.com/products.html">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=21">
-  <script src="js/main.js?v=21" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=22">
+  <script src="js/main.js?v=22" defer></script>
 </head>
 <body>
 
@@ -52,10 +52,10 @@
         <canvas class="hero-gl" aria-hidden="true"></canvas>
       </div>
       <p class="lede">
-        Research and tools for serious investors, in three kinds: a whole
-        sector mapped from primary filings, single companies taken apart over
-        months, and the frameworks and software that do the work — two of
-        them free.
+        Research and tools for serious investors, in two kinds: studies built
+        from primary filings — a whole sector, every buyback since 2005, a
+        company taken apart over months — and the frameworks and software
+        that do the work, two of them free.
       </p>
     </section>
 
@@ -73,16 +73,17 @@
            first decision a visitor makes, so it comes first and reads larger.
 
            On "All" the grid draws every category under its own heading rather
-           than hiding two of the three behind a click. The chips below it are
+           than hiding one behind a click. The chips below it are
            there for someone who already knows which kind of thing they want.
 
            The data-filter-group values must match the `group` field on the
-           PRODUCTS entries in js/main.js, and the GROUPS list beside them. -->
+           PRODUCTS entries in js/main.js, and the GROUPS list beside them.
+           A card can also name further chips in `alsoIn` -- the Checklist and
+           Special Situations show under both Research and Tools. -->
       <div class="shop-filters">
         <div class="shop-filter-group shop-filter-group--primary" role="group" aria-label="Filter by category">
           <button type="button" class="pill shop-chip is-on" data-filter-group="all">Everything</button>
-          <button type="button" class="pill shop-chip" data-filter-group="sector">Sector</button>
-          <button type="button" class="pill shop-chip" data-filter-group="company">Companies</button>
+          <button type="button" class="pill shop-chip" data-filter-group="research">Research</button>
           <button type="button" class="pill shop-chip" data-filter-group="tools">Tools &amp; Skills</button>
         </div>
         <div class="shop-filter-group" role="group" aria-label="Filter by price">
@@ -94,8 +95,8 @@
         <!-- The running total for whatever the chips have left on screen:
              the average across those products, the number of reviews behind
              it, and how many people own them. Filled by REVIEWS.paintStats()
-             on every render, so picking "Sector" changes it to the sector's
-             own figures. Hidden until there is something true to put in it,
+             on every render, so picking "Research" changes it to that
+             category's own figures. Hidden until there is something true to put in it,
              and aria-live so a screen reader hears it change with the grid. -->
         <p class="shop-stats" data-shop-stats aria-live="polite" hidden></p>
       </div>

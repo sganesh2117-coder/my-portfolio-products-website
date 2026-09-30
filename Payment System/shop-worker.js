@@ -90,6 +90,12 @@ const ITEMS = {
   "ipo-bot":      { name: "Auto IPO Analyser Bot",                   INR: 29900, USD:  799 }, // ₹299 / $7.99
   transcriber:    { name: "Offline Transcriber",                     INR: 19900, USD: 1599 }, // ₹199 / $15.99
   any2md:         { name: "Any2MD — Markdown Converter",             INR: 19900, USD: 1599 }, // ₹199 / $15.99
+
+  /* ---- Research, added 2026-09. Two TIERS of one study: the Data Edition is
+     the same PDF plus the dashboards, workbooks and datasets behind it, so the
+     pair is mutually exclusive in a cart (see MIX_EXCLUSIVE). ---- */
+  buybacks:        { name: "Indian Buybacks Decoded",                 INR: 29900, USD:  799 }, // ₹299 / $7.99
+  "buybacks-data": { name: "Indian Buybacks Decoded — Data Edition",  INR: 49900, USD: 1199 }, // ₹499 / $11.99
   /* The paid blog post is deliberately NOT here yet. Its unlock page has a
      bespoke paywall (live geo-priced render, its own unlock state) that the
      shared checkout modal does not reproduce, and it is the lowest-value
@@ -119,6 +125,8 @@ const FILES = {
   "sss-scanner":             "SSS-Scanner-Bot.zip",
   "sss-bot":                 "SSS-Bot-and-Playbook.zip",
   "ipo-bot":                 "IPO-Analyser-Bot.zip",
+  buybacks:                  "Indian_Buybacks_Decoded.pdf",
+  "buybacks-data":           "Indian_Buybacks_Decoded_Data_Edition.zip",
 };
 
 /* Items delivered from somewhere other than R2, mapping product id -> the name
@@ -162,15 +170,18 @@ const BUNDLES = {
      superseded by bundle-ultimate below, which is the same idea built from the
      top tier of each product instead of the base tier. Do not delete it. */
   "bundle-ultimate":       { name: "The Complete Research Library",
-                             parts: ["bundle", "ttl", "checklist-ai"],
-                             INR: 79900, USD: 2699 },
-  /* ^ The flagship: the Complete Investor Bundle (Field Guide + its 2 GB source
-     dataset), the Triveni Turbine kit and the checklist with the AI skill.
-     ₹399 + ₹299 + ₹299 = ₹997 list; sold at ₹799, which is 19.9% off rather
-     than the formula's 10% (see the override note below).
-     Note "bundle" as a PART: it is an ITEMS row delivered from Drive, not one
-     of the BUNDLES, so componentsFor() does not recurse and downloadsFor()
-     mints one token for it exactly as it would for any single product. */
+                             parts: ["bundle", "ttl", "checklist-ai"] },
+  /* ^ RETIRED 2026-09-30, superseded by bundle-ultimate-v2 below, which adds
+     the buyback Data Edition. It is kept -- with its original three parts --
+     so everyone who bought it still finds exactly those three files in their
+     library, and nothing they did not pay for. That is the whole reason for a
+     new id: /library reads a bundle's contents live from this table, so
+     editing the parts in place would have handed every past buyer the new
+     study.
+     Its ₹799 override is removed on purpose. bundleMatching() only folds a
+     cart into a bundle that carries an override, so without one a hand-built
+     cart of these three parts is priced by the formula on both sides, exactly
+     as the popup shows it. Orders already in D1 recorded what they paid. */
   "bundle-tools":          { name: "Every Tool & Skill",
                              parts: ["sss-bot", "ipo-bot", "transcriber", "any2md",
                                      "checklist-ai", "html-to-mp4", "fin-model"],
@@ -182,12 +193,26 @@ const BUNDLES = {
      ₹1,199, 19.8% off. Listing the free tools explicitly is the point -- a
      bundle that quietly threw them in would be worth less to the buyer. */
   "bundle-research":       { name: "The Research Starter",
-                             parts: ["book", "checklist", "sss-playbook"],
-                             INR: 59900, USD: 1799 },
+                             parts: ["book", "checklist", "sss-playbook"] },
+  /* ^ RETIRED 2026-09-30, superseded by bundle-research-v2. Kept, override
+     removed, for the same reasons as bundle-ultimate above. */
+  "bundle-ultimate-v2":    { name: "The Complete Research Library",
+                             parts: ["bundle", "ttl", "checklist-ai", "buybacks-data"],
+                             INR: 119900, USD: 3699 },
+  /* ^ The flagship: the Complete Investor Bundle (Field Guide + its 2 GB source
+     dataset), the Triveni Turbine kit, the checklist with the AI skill and the
+     buyback study's Data Edition -- the top tier of every piece of research.
+     ₹399 + ₹299 + ₹299 + ₹499 = ₹1,496 list; sold at ₹1,199, 19.9% off.
+     Note "bundle" as a PART: it is an ITEMS row delivered from Drive, not one
+     of the BUNDLES, so componentsFor() does not recurse and downloadsFor()
+     mints one token for it exactly as it would for any single product. */
+  "bundle-research-v2":    { name: "The Research Starter",
+                             parts: ["book", "checklist", "sss-playbook", "buybacks"],
+                             INR: 79900, USD: 2399 },
   /* ^ The reading, without the software: the sector Field Guide, the base
-     checklist and the Playbook. ₹299 + ₹99 + ₹299 = ₹697 list; sold at ₹599,
-     14.1% off. Note sss-playbook here and sss-bot above: the two tiers never
-     appear in the same order. */
+     checklist, the Playbook and the buyback Report. ₹299 + ₹99 + ₹299 + ₹299
+     = ₹996 list; sold at ₹799, 19.8% off. Note sss-playbook here and sss-bot
+     in bundle-tools: the two tiers never appear in the same order. */
 };
 
 /* ---- Bundle price overrides ----------------------------------------------
@@ -238,7 +263,7 @@ for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
    orphan the rows in D1 that name them. */
 const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
                  "sss-playbook", "sss-bot", "ipo-bot", "transcriber", "any2md",
-                 "sss-scanner"];
+                 "sss-scanner", "buybacks", "buybacks-data"];
 /* ^ APPENDED, never reordered -- see the paragraph above. The five new ids
    are the paid AI tools; the two free tools are deliberately absent, because
    a cart line worth ₹0 would make the 10% discount arithmetic meaningless
@@ -247,7 +272,8 @@ const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
 /* Pairs where one item contains the other. Charging for both would be selling
    the same files twice. */
 const MIX_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
-                       ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"]];
+                       ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"],
+                       ["buybacks", "buybacks-data"]];
 /* Note what is NOT here: sss-playbook alongside sss-scanner. Neither contains
    the other, so a cart holding both is a legitimate basket -- it is just a
    worse deal than the ₹499 combo, which is why the page marks the combo as
@@ -1124,6 +1150,8 @@ const REVIEW_PAGES = {
   any2md: "markdown-converter",
   "html-to-mp4": "html-to-mp4",
   "fin-model": "fin-model",
+  buybacks: "indian-buybacks",
+  "buybacks-data": "indian-buybacks",
   deck: "deck",
 };
 
