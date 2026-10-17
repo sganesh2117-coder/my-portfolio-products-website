@@ -1105,6 +1105,7 @@ function envWithProducts(overrides) {
     FILES: makeFakeR2({
       "IES_Power_Pitch_Deck.pdf": { body: "PDF-BYTES-HERE" },
       "TTL-Dossier-Preview.pdf": { body: "TTL-PREVIEW-BYTES" },
+      "Oriana-Power-The-Deep-Dive.pdf": { body: "ORIANA-PDF-BYTES" },
       "TTL-Full-Report-Kit.zip": { body: "TTL-KIT-ZIP-BYTES" },
       "Master-Investment-Checklist.zip": { body: "CHECKLIST-ZIP-BYTES" },
       "Master-Investment-Checklist-AI.zip": { body: "CHECKLIST-AI-ZIP-BYTES" },
@@ -1535,6 +1536,31 @@ console.log("\n-- worker: /lead on the TTL preview mints a real download, not th
     path: "/download?t=" + encodeURIComponent(new URL(body.url).searchParams.get("t")),
   });
   eq("preview downloads", await dl.text(), "TTL-PREVIEW-BYTES");
+}
+
+console.log("\n-- worker: the free Oriana deep dive is delivered by /lead and can be reviewed --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const res = await call(env, {
+    method: "POST", path: "/lead",
+    body: { email: "oriana@example.com", product: "oriana", consent: true },
+  });
+  const body = await res.json();
+  eq("status 200", res.status, 200);
+  check("download url returned", typeof body.url === "string" && body.url.includes("/download?t="));
+  check("not the notify-only response", body.notify !== true, JSON.stringify(body));
+  eq("counted as a free order", env.DB._orders.filter((o) => o.product === "oriana" && o.kind === "free").length, 1);
+
+  const dl = await call(env, {
+    path: "/download?t=" + encodeURIComponent(new URL(body.url).searchParams.get("t")),
+  });
+  eq("the PDF downloads", await dl.text(), "ORIANA-PDF-BYTES");
+  eq("served as a PDF", dl.headers.get("Content-Type"), "application/pdf");
+
+  const reviews = await call(env, { path: "/reviews?product=oriana" });
+  eq("its reviews are a known product", reviews.status, 200);
+  eq("and start empty", (await reviews.json()).reviews.length, 0);
 }
 
 console.log("\n-- worker: a tampered amount on a NEW item is still rejected --");

@@ -111,6 +111,9 @@ const FILES = {
   // free, email-gated via /lead
   deck:                      "IES_Power_Pitch_Deck.pdf",
   "ttl-preview":             "TTL-Dossier-Preview.pdf",
+  oriana:                    "Oriana-Power-The-Deep-Dive.pdf",
+  /* ^ A whole company deep dive, given away (Oct 2026). Free outright rather
+     than a preview of something paid, so it has no ITEMS row and no tier. */
   "html-to-mp4":             "HTML-to-MP4-Studio.zip",
   "fin-model":               "Interactive-Fin-Model.zip",
   /* ^ The two free tools. A FILES row is ALL a free product needs: /lead
@@ -393,6 +396,7 @@ const FREE_NAMES = {
   "fin-model":   "Interactive Excel Model Generator",
   deck:          "The Indian Power Sector — Free Screen",
   "ttl-preview": "Triveni Turbine — Dossier Preview",
+  oriana:        "Oriana Power — The Deep Dive",
 };
 
 /* One signed link per component, named so a receipt listing seven of them is
@@ -1153,6 +1157,7 @@ const REVIEW_PAGES = {
   buybacks: "indian-buybacks",
   "buybacks-data": "indian-buybacks",
   deck: "deck",
+  oriana: "oriana-power",
 };
 
 /* Published reviews for one product, newest first. Public, so it returns a

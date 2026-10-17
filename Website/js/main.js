@@ -9,10 +9,11 @@ const CONFIG = {
   // Social links (paste full URLs, starting with https://)
   substackUrl:      "https://sganesh17.substack.com",
   // The Blog page's three toggle buttons link here when each tab is active.
-  // Their post lists come from the blog worker (?pub=main|listings|notes) —
-  // these URLs are only for the "Subscribe" / "Read on Substack" buttons.
+  // Their post lists come from the blog worker (?pub=main|ssi|listings) —
+  // these URLs are only for the "Subscribe" / "Read on Substack" buttons,
+  // and for the Contact page's rows.
+  substackSsiUrl:      "https://specialsituationsindia.substack.com",
   substackListingsUrl: "https://listingstracker.substack.com",
-  substackNotesUrl:    "https://substack.com/@sganesh17/notes",
   linkedinUrl:      "https://www.linkedin.com/in/ganesh-s-79b0262a4",
   youtubeUrl:       "https://www.youtube.com/@ganesh_s",
   patreonUrl:       "https://www.patreon.com/c/ganesh_s/shop",
@@ -102,8 +103,9 @@ const PAID_POSTS = [
                  old links/search-index entries that point at a
                  specific product (e.g. "#product")
    ============================================================ */
-/* Order is the funnel, not the price list: the free screen comes first, then
-   the studies, with the buyback study beside Special Situations because a
+/* Order is the funnel, not the price list: the two free studies come first
+   (the newest, the Oriana deep dive, ahead of the power-sector screen), then
+   the paid studies, with the buyback study beside Special Situations because a
    reader of one is the likeliest buyer of the other, then the two Triveni
    cards adjacent so the preview and the full kit read as one offer.
 
@@ -113,6 +115,18 @@ const PAID_POSTS = [
    which kind each one is. */
 const PRODUCTS = [
   /* ---- RESEARCH ---- */
+  {
+    id:           "oriana",
+    kind:         "free",
+    group:        "research",
+    badge:        "Free deep dive · 108 pages · Oct 2026",
+    title:        "Oriana Power — The Deep Dive",
+    blurb:        "A ₹1 lakh company from a West Delhi flat became a ₹1,814 crore solar group in thirteen years. How it works, where its profit really comes from, and what to watch — explained from zero, with six years of accounts rebuilt and 186 management promises checked.",
+    priceDisplay: "Free",
+    image:        "assets/covers/oriana-3d.webp",
+    url:          "oriana-power.html",
+    cta:          "Get the free PDF"
+  },
   {
     id:           "deck",
     kind:         "free",
@@ -2923,15 +2937,16 @@ document.addEventListener("DOMContentLoaded", function () {
        the PUBLICATIONS table in Payment System/blog-worker.js. */
     var PUB_LINKS = {
       main:     CONFIG.substackUrl,
-      listings: CONFIG.substackListingsUrl,
-      notes:    CONFIG.substackNotesUrl
+      ssi:      CONFIG.substackSsiUrl,
+      listings: CONFIG.substackListingsUrl
     };
     /* What the free-posts block calls itself per publication. Without this the
-       heading says "Writing." over a list of Notes, which reads like a bug. */
+       heading says "Writing." over another publication's posts, which reads
+       like a bug. */
     var PUB_TEXT = {
       main:     { heading: "Writing", note: "Free to read, always. Published on Substack." },
-      listings: { heading: "Listings Tracker", note: "Every new listing, tracked as it happens. Free to read on Substack." },
-      notes:    { heading: "Notes", note: "Shorter observations, posted as they occur to me." }
+      ssi:      { heading: "Special Situations India", note: "Mergers, demergers, buybacks and open offers, as they are announced. Free to read on Substack." },
+      listings: { heading: "Listings Tracker", note: "Every new listing, tracked as it happens. Free to read on Substack." }
     };
     var toggle = document.querySelector(".pub-toggle");
     var subscribeBtn = document.querySelector("[data-pub-subscribe]");
@@ -2994,11 +3009,11 @@ document.addEventListener("DOMContentLoaded", function () {
         })
         .catch(function () {
           if (ticket !== requestId) return;
-          /* One retry before giving up. Substack rate-limits the reader API
-             that backs the Notes tab, and a single 429 is enough to drop the
-             visitor onto the generic "Read on Substack" text even though the
-             feed is fine a second later. The worker does not cache failures,
-             so a retry genuinely re-asks upstream. */
+          /* One retry before giving up. Substack rate-limits Cloudflare's
+             shared servers, and a single 429 is enough to drop the visitor
+             onto the generic "Read on Substack" text even though the feed is
+             fine a second later. The worker does not cache failures, so a
+             retry genuinely re-asks upstream. */
           if (!isRetry) {
             setTimeout(function () {
               if (ticket !== requestId) return;   // they toggled away meanwhile
@@ -3786,7 +3801,7 @@ document.addEventListener("DOMContentLoaded", function () {
       keywords: "work projects selected work",
       snippet: "Selected work — deep primary-research equity analysis and investing projects." },
     { title: "Blog", type: "page", url: "blog.html",
-      keywords: "blog writing notes essays substack",
+      keywords: "blog writing essays substack special situations india listings tracker mergers demergers ipo listings",
       snippet: "Value investing, India's energy sector, and a financial journey documented in public." },
     { title: "YouTube", type: "page", url: "youtube.html",
       keywords: "youtube video videos shorts channel watch explainer breakdown",
@@ -3798,7 +3813,7 @@ document.addEventListener("DOMContentLoaded", function () {
       keywords: "experience articleship k c mehta bengaluru tally automation gst audit donor grant non-profit stock audit compliance cv resume",
       snippet: "The full three-year articleship: six client businesses, a donor-side grant audit, and the automation of a branch's routine work." },
     { title: "Contact", type: "page", url: "contact.html",
-      keywords: "contact email linkedin substack x youtube patreon",
+      keywords: "contact email linkedin substack special situations india listings tracker x youtube patreon",
       snippet: "Email, LinkedIn, Substack, X, YouTube and Patreon." },
     { title: "The Indian Power Sector — A Value Investor's Screen (Free)", type: "page", url: "pitch-deck.html",
       keywords: "free pitch deck screen 70 companies power sector download lead magnet no strings",
@@ -3880,6 +3895,9 @@ document.addEventListener("DOMContentLoaded", function () {
     { title: "Indian Buybacks Decoded", type: "product", url: "indian-buybacks.html#offers",
       keywords: "buyback buybacks tender offer open market acceptance ratio premium sebi backtest dataset data edition dashboard 299 499",
       snippet: "606 Indian buybacks since 2005, backtested trade by trade — the report from ₹299, the Data Edition ₹499." },
+    { title: "Oriana Power — The Deep Dive (Free)", type: "product", url: "oriana-power.html#get",
+      keywords: "oriana power solar epc spv spvs batteries bess captive open access nse emerge sme deep dive company report forensic red flags free pdf",
+      snippet: "A free 108-page study of Oriana Power, explained from zero — six years of accounts rebuilt as one group, 186 promises checked." },
 
     // ---- Tools & skills ----
     { title: "Special Situations — Playbook & Scanner", type: "product", url: "special-situations.html#offers",

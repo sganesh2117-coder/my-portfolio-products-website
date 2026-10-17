@@ -36,16 +36,16 @@ const MAX_POSTS = 30;
 /* The publications this worker can serve, chosen by ?pub= on the request.
    The Blog page's three toggle buttons carry these keys in data-pub.
 
-   "notes" is not a publication at all — Substack Notes live on the READER
-   feed, keyed by the author's numeric user id, and appear in neither
-   /api/v1/archive nor /feed. It is handled by its own fetcher below.
+   There used to be a "notes" tab here, read from Substack's reader feed. It
+   was replaced in October 2026 by Special Situations India, a real
+   publication, so every tab now goes through the same two sources below.
 
    To add a fourth tab: add an entry here and a button with the matching
    data-pub in Website/blog.html. Nothing else needs to change. */
 const PUBLICATIONS = {
-  main:     { kind: "publication", base: DEFAULT_SUBSTACK },
-  listings: { kind: "publication", base: "https://listingstracker.substack.com" },
-  notes:    { kind: "notes", userId: "42111611", handle: "sganesh17" },
+  main:     { base: DEFAULT_SUBSTACK },
+  ssi:      { base: "https://specialsituationsindia.substack.com" },
+  listings: { base: "https://listingstracker.substack.com" },
 };
 const DEFAULT_PUB = "main";
 
@@ -84,10 +84,10 @@ export default {
     const cacheKey = new Request(new URL(request.url).origin + "/feed-cache/" + pubKey);
     /* A SECOND, long-lived copy of the last successful answer, written on
        every success and never read unless upstream fails. Substack rate-limits
-       the reader API that backs the Notes tab, and that path has no alternate
-       source to fall back to — one 429 and the site dropped the visitor onto a
-       generic "Read on Substack" line. With this, a throttled minute serves
-       slightly old notes instead of none. */
+       Cloudflare's shared servers, and when both sources below are throttled
+       at once the site would drop the visitor onto a generic "Read on
+       Substack" line. With this, a throttled minute serves slightly old posts
+       instead of none. */
     const staleKey = new Request(new URL(request.url).origin + "/feed-stale/" + pubKey);
 
     async function serveStale(detail) {
@@ -113,31 +113,18 @@ export default {
     //    (b) the RSS feed         (fallback if the API is throttled)
     let posts = [];
     let source = "";
-    if (pub.kind === "notes") {
-      // Notes have no RSS equivalent, so there is no second source to fall
-      // back to here — one endpoint, or nothing.
+    try {
+      posts = await fromJsonApi(base);
+      source = "api";
+    } catch (e1) {
       try {
-        posts = await fromNotes(pub.userId, pub.handle);
-        source = "notes";
-      } catch (e) {
-        // 3a) Notes have exactly one upstream, so a stale copy is the only
-        //     thing standing between a rate-limit and an empty tab.
-        return await serveStale(String(e));
-      }
-    } else {
-      try {
-        posts = await fromJsonApi(base);
-        source = "api";
-      } catch (e1) {
-        try {
-          posts = await fromRss(base);
-          source = "rss";
-        } catch (e2) {
-          // 3b) Both upstreams failed. Fall back to the last good copy, and
-          //     only if there isn't one tell the site so it can show the plain
-          //     "Read on Substack" link instead of an error.
-          return await serveStale(String(e1) + " | " + String(e2));
-        }
+        posts = await fromRss(base);
+        source = "rss";
+      } catch (e2) {
+        // 3) Both upstreams failed. Fall back to the last good copy, and
+        //    only if there isn't one tell the site so it can show the plain
+        //    "Read on Substack" link instead of an error.
+        return await serveStale(String(e1) + " | " + String(e2));
       }
     }
 
@@ -208,56 +195,6 @@ async function fromRss(base) {
       image: attr(item, "enclosure", "url"),
     });
   }
-  return posts;
-}
-
-/* ---------------------------------------------------------------------------
-   Source C — Substack Notes (the reader feed, not a publication)
-   GET https://substack.com/api/v1/reader/feed/profile/{userId}?types[]=note
-
-   Notes are comments on the author's profile, not posts: they have a body and
-   no title. The list on the site wants a title and a subtitle, so the first
-   sentence-ish becomes the heading and the remainder the body — split on a
-   word boundary rather than mid-word.
---------------------------------------------------------------------------- */
-const NOTE_TITLE_CHARS = 90;
-
-async function fromNotes(userId, handle) {
-  const url =
-    "https://substack.com/api/v1/reader/feed/profile/" +
-    encodeURIComponent(userId) +
-    "?types%5B%5D=note&limit=" +
-    MAX_POSTS;
-  const r = await fetchResilient(url, "application/json");
-  const data = await r.json();
-  const items = Array.isArray(data && data.items) ? data.items : [];
-
-  const posts = [];
-  for (const item of items) {
-    const note = item && item.comment;
-    if (!note || !note.body) continue;
-    const text = String(note.body).replace(/\s+/g, " ").trim();
-    if (!text) continue;
-
-    let title = text;
-    let subtitle = "";
-    if (text.length > NOTE_TITLE_CHARS) {
-      const cut = text.slice(0, NOTE_TITLE_CHARS).replace(/\s+\S*$/, "");
-      title = cut + "…";
-      subtitle = text.slice(cut.length).trim();
-    }
-
-    posts.push({
-      title,
-      subtitle,
-      link: "https://substack.com/@" + handle + "/note/c-" + note.id,
-      date: note.date || (item.context && item.context.timestamp) || "",
-      image: "",
-    });
-    if (posts.length >= MAX_POSTS) break;
-  }
-
-  if (!posts.length) throw new Error("notes: empty");
   return posts;
 }
 
