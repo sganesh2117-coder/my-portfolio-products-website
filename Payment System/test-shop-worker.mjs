@@ -1117,6 +1117,12 @@ function envWithProducts(overrides) {
       "Interactive-Fin-Model.zip": { body: "FIN-MODEL-ZIP-BYTES" },
       "Indian_Buybacks_Decoded.pdf": { body: "BUYBACKS-PDF-BYTES" },
       "Indian_Buybacks_Decoded_Data_Edition.zip": { body: "BUYBACKS-DATA-ZIP-BYTES" },
+      "RenW-EPC-Book1.pdf": { body: "EPC-PDF-BYTES" },
+      "RenW-EPC-Book1-Data-Edition.zip": { body: "EPC-DATA-ZIP-BYTES" },
+      "RenW-EPC-Book1-Teaser.pdf": { body: "EPC-TEASER-BYTES" },
+      "IES-Power-Field-Guide-Sample.pdf": { body: "FG-SAMPLE-BYTES" },
+      "Indian_Buybacks_Decoded_Sample.pdf": { body: "BB-SAMPLE-BYTES" },
+      "Master-Investment-Checklist-Sample.pdf": { body: "CL-SAMPLE-BYTES" },
     }),
     // The three products delivered from Drive rather than R2. Without these
     // set, EXTERNAL items are simply not deliverable and bundle-tools would
@@ -1151,7 +1157,8 @@ for (const [product, amount, label, external] of [
   ["transcriber", 19900, "Offline Transcriber", "https://drive.example.com/transcriber"],
   ["any2md", 19900, "Any2MD", "https://drive.example.com/any2md"],
   ["bundle", 39900, "Complete Investor Bundle", "https://drive.example.com/bundle"],
-  ["ttl", 29900, "Triveni Turbine kit"],
+  ["epc", 34900, "Solar, Wind & BESS EPC Decoded"],
+  ["epc-data", 49900, "EPC Decoded — Book + Data"],
   ["checklist", 9900, "Master Investment Checklist"],
   ["checklist-ai", 29900, "Checklist + AI skill"],
 ]) {
@@ -1188,16 +1195,11 @@ for (const [product, amount, label, external] of [
    fan-out is asserted file by file rather than just "a url came back".
 ================================================================== */
 for (const [bundle, parts, inr, usd] of [
-  ["bundle-ttl-checklist",  ["TTL-Full-Report-Kit.zip", "Master-Investment-Checklist.zip"], 34900, 1599],
-  ["bundle-book-ttl",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip"],       52900, 1699],
   ["bundle-book-checklist", ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip"], 34900, 1199],
-  ["bundle-complete",       ["IES-Power-Field-Guide.pdf", "TTL-Full-Report-Kit.zip", "Master-Investment-Checklist.zip"], 61900, 2299],
-  // RETIRED 2026-09-30. It must still deliver exactly the three files its
-  // buyers paid for -- and NOT the buyback study the -v2 bundle added -- now
-  // at the derived price, its ₹599 override having been removed.
-  ["bundle-research",       ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf"], 61900, 1899],
-  // ₹299 + ₹99 + ₹299 + ₹299 = ₹996 list; sold at the hand-set ₹799 / $23.99.
-  ["bundle-research-v2",    ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf", "Indian_Buybacks_Decoded.pdf"], 79900, 2399],
+  // ₹299 + ₹99 + ₹299 + ₹299 + ₹349 = ₹1,345 list; sold at the hand-set ₹999 / $29.99.
+  ["bundle-research-v3",    ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf", "Indian_Buybacks_Decoded.pdf", "RenW-EPC-Book1.pdf"], 99900, 2999],
+  // Every bundle holding Triveni, and both -v2s, are RETIRED since 2026-11:
+  // /checkout refuses them (asserted in the 2026-11 block at the end).
 ]) {
   console.log("\n-- worker: " + bundle + " delivers every one of its " + parts.length + " files on one payment --");
   {
@@ -1243,21 +1245,21 @@ console.log("\n-- worker: a bundle token cannot be replayed for anything outside
 {
   resetFakes();
   const env = envWithProducts();
-  const { verified } = await buyItem(env, "bundle-ttl-checklist", "scope@example.com", "pay_scope");
+  const { verified } = await buyItem(env, "bundle-book-checklist", "scope@example.com", "pay_scope");
   const ids = verified.downloads.map((l) => l.id).sort();
-  eq("tokens are minted per component, never for the bundle id itself", ids.join(","), "checklist,ttl");
-  check("no token carries the bundle id", ids.indexOf("bundle-ttl-checklist") === -1);
+  eq("tokens are minted per component, never for the bundle id itself", ids.join(","), "book,checklist");
+  check("no token carries the bundle id", ids.indexOf("bundle-book-checklist") === -1);
 
-  // The Field Guide is NOT in this bundle; its file must stay unreachable.
-  const bookToken = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, "book");
-  check("a token for a different product is a different token", verified.downloads.every((l) => !l.url.includes(bookToken)));
+  // The Playbook is NOT in this bundle; its file must stay unreachable.
+  const otherToken = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, "sss-playbook");
+  check("a token for a different product is a different token", verified.downloads.every((l) => !l.url.includes(otherToken)));
 }
 
 console.log("\n-- worker: every bundle is at least 10% cheaper than buying the parts separately --");
 {
   resetFakes();
   const env = envWithProducts();
-  const parts = { book: {}, ttl: {}, checklist: {}, "sss-playbook": {} };
+  const parts = { book: {}, checklist: {}, "sss-playbook": {} };
   for (const id of Object.keys(parts)) {
     for (const currency of ["INR", "USD"]) {
       parts[id][currency] = (await call(env, {
@@ -1267,11 +1269,9 @@ console.log("\n-- worker: every bundle is at least 10% cheaper than buying the p
     }
   }
   for (const [bundle, members] of [
-    ["bundle-ttl-checklist",  ["ttl", "checklist"]],
-    ["bundle-book-ttl",       ["book", "ttl"]],
     ["bundle-book-checklist", ["book", "checklist"]],
-    ["bundle-complete",       ["book", "ttl", "checklist"]],
-    ["bundle-research",       ["book", "checklist", "sss-playbook"]],
+    // The other derived bundles all hold Triveni or are retired, so /checkout
+    // refuses them and they have no price to compare (2026-11).
     // bundle-tools is absent from THIS loop on purpose: two of its seven parts
     // are free and have no ITEMS row, so "sum of the parts" is not a figure
     // this loop can compute. Its price is pinned exactly, below.
@@ -1306,14 +1306,14 @@ console.log("\n-- worker: a mix: cart is priced and delivered exactly like the e
   const env = envWithProducts();
   const named = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "mix@example.com", phone: "9999999999", product: "bundle-book-ttl" },
+    body: { email: "mix@example.com", phone: "9999999999", product: "bundle-book-checklist" },
   }).then((r) => r.json());
 
-  const { created, verified } = await buyItem(env, "mix:book+ttl", "mix@example.com", "pay_mix_book_ttl");
+  const { created, verified } = await buyItem(env, "mix:book+checklist", "mix@example.com", "pay_mix_book_checklist");
   eq("same price as the named bundle", created.amount, named.amount);
   eq("verify ok", verified.ok, true);
   eq("both files delivered", (verified.downloads || []).length, 2);
-  eq("and they are the right two", verified.downloads.map((l) => l.id).sort().join(","), "book,ttl");
+  eq("and they are the right two", verified.downloads.map((l) => l.id).sort().join(","), "book,checklist");
 }
 
 console.log("\n-- worker: the order of the parts does not create a second, different order --");
@@ -1322,11 +1322,11 @@ console.log("\n-- worker: the order of the parts does not create a second, diffe
   const env = envWithProducts();
   const forward = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "order@example.com", phone: "9999999999", product: "mix:book+ttl" },
+    body: { email: "order@example.com", phone: "9999999999", product: "mix:book+checklist" },
   }).then((r) => r.json());
   const backward = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "order@example.com", phone: "9999999999", product: "mix:ttl+book" },
+    body: { email: "order@example.com", phone: "9999999999", product: "mix:checklist+book" },
   }).then((r) => r.json());
   eq("both are accepted", forward.ok && backward.ok, true);
   eq("and cost the same", forward.amount, backward.amount);
@@ -1334,7 +1334,7 @@ console.log("\n-- worker: the order of the parts does not create a second, diffe
   const products = env.DB._orders.map((r) => r.product);
   check(
     "both were stored under the one canonical id",
-    products.every((id) => id === "mix:ttl+book" || id === "mix:book+ttl") &&
+    products.every((id) => id === "mix:book+checklist") &&
       new Set(products).size === 1,
     JSON.stringify(products)
   );
@@ -1378,6 +1378,9 @@ console.log("\n-- worker: a malformed or abusive mix: id is rejected, never quie
     ["mix:book+fin-model",       "the other free tool smuggled in"],
     ["mix:book+deck",            "a free product smuggled in"],
     ["mix:book+ttl-preview",     "a free preview smuggled in"],
+    ["mix:book+ttl",             "Triveni, which is free since 2026-11"],
+    ["mix:book+epc-sample",      "a free sample smuggled in"],
+    ["mix:epc+epc-data",         "the EPC book and the tier that contains it"],
     ["mix:book+bundle-complete", "a bundle nested inside a mix"],
     ["mix:book+bundle",          "the legacy Drive edition nested inside a mix"],
     ["mix:book+nonsense",        "an id that does not exist"],
@@ -1450,8 +1453,8 @@ console.log("\n-- worker: the two new bundles are priced exactly as advertised -
   const env = envWithProducts();
   for (const [bundle, inr, usd] of [
     ["bundle-tools",        119900, 5099],
-    ["bundle-research-v2",   79900, 2399],
-    ["bundle-ultimate-v2",  119900, 3699],
+    ["bundle-research-v3",   99900, 2999],
+    ["bundle-ultimate-v3",  129900, 3499],
   ]) {
     for (const [currency, want] of [["INR", inr], ["USD", usd]]) {
       const price = (await call(env, {
@@ -1469,7 +1472,7 @@ console.log("\n-- worker: a bundle bought with a dead tab is still delivered in 
   const env = envWithProducts();
   const created = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "deadtab@example.com", phone: "9999999999", product: "bundle-complete" },
+    body: { email: "deadtab@example.com", phone: "9999999999", product: "bundle-research-v3" },
   }).then((r) => r.json());
 
   // /verify never runs: the buyer closed the tab the instant payment landed.
@@ -1481,14 +1484,19 @@ console.log("\n-- worker: a bundle bought with a dead tab is still delivered in 
   eq("webhook 200", res.status, 200);
   eq("exactly one receipt", emailCalls.length, 1);
   const receipt = emailCalls[0].htmlContent || emailCalls[0].html || JSON.stringify(emailCalls[0]);
-  eq("receipt carries three download links", (receipt.match(/\/download\?t=/g) || []).length, 3);
+  eq("receipt carries five download links", (receipt.match(/\/download\?t=/g) || []).length, 5);
 }
 
 console.log("\n-- worker: /library lists all of a bundle's files, not just the first --");
 {
   resetFakes();
   const env = envWithProducts();
-  await buyItem(env, "bundle-complete", "lib-bundle@example.com", "pay_lib_bundle");
+  // bundle-complete is RETIRED and can no longer be bought, so its order is
+  // written as D1 already holds it -- which is exactly the case that matters:
+  // somebody who bought it years ago must still find all three files.
+  env.DB._orders.push({ id: "ord_lib_bundle", email: "lib-bundle@example.com", product: "bundle-complete",
+    kind: "product", amount: 61900, currency: "INR", status: "paid", rzp_order_id: "order_lib_bundle",
+    rzp_payment_id: "pay_lib_bundle", created: Date.now(), paid_at: Date.now(), review_asked: 1 });
   const token = await mintLibraryToken(env.RAZORPAY_KEY_SECRET, "lib-bundle@example.com");
   const body = await call(env, { path: "/library?t=" + encodeURIComponent(token) }).then((r) => r.json());
   eq("one order", body.orders.length, 1);
@@ -1575,7 +1583,7 @@ console.log("\n-- worker: a tampered amount on a NEW item is still rejected --")
   // Rewrite the order at Razorpay to claim the cheap item was actually the
   // expensive one. /verify must catch the mismatch against ITEMS.
   const stored = rzpOrders.get(created.orderId);
-  stored.notes = { ...stored.notes, id: "ttl" };
+  stored.notes = { ...stored.notes, id: "buybacks" };
   const signature = await hmacHex(env.RAZORPAY_KEY_SECRET, created.orderId + "|pay_tamper");
   const res = await call(env, {
     method: "POST", path: "/verify",
@@ -1602,7 +1610,7 @@ console.log("\n-- worker: an order lost by a D1 failure at /checkout is healed b
 
   const created = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "healed@example.com", phone: "9999999999", product: "ttl" },
+    body: { email: "healed@example.com", phone: "9999999999", product: "buybacks" },
   }).then((r) => r.json());
   eq("checkout still succeeds despite the D1 failure", created.ok, true);
   eq("no order row was written", env.DB._orders.length, 0);
@@ -1613,7 +1621,7 @@ console.log("\n-- worker: an order lost by a D1 failure at /checkout is healed b
     event: "payment.captured",
     payload: { payment: { entity: {
       id: "pay_healed", order_id: created.orderId, amount: 29900, currency: "INR",
-      email: "healed@example.com", notes: { kind: "product", id: "ttl", email: "healed@example.com" },
+      email: "healed@example.com", notes: { kind: "product", id: "buybacks", email: "healed@example.com" },
     } } },
   });
   const res = await call(env, {
@@ -1625,7 +1633,7 @@ console.log("\n-- worker: an order lost by a D1 failure at /checkout is healed b
   eq("the lost order row was rebuilt", env.DB._orders.length, 1);
   eq("rebuilt row is paid", env.DB._orders[0].status, "paid");
   eq("rebuilt row keeps the buyer's email", env.DB._orders[0].email, "healed@example.com");
-  eq("rebuilt row keeps the product", env.DB._orders[0].product, "ttl");
+  eq("rebuilt row keeps the product", env.DB._orders[0].product, "buybacks");
   eq("the buyer still got exactly one receipt", emailCalls.length, 1);
 }
 
@@ -1677,13 +1685,14 @@ console.log("\n-- worker: /pricing quotes every product, not just the two the ol
   const res = await call(env, { path: "/pricing" });
   const body = await res.json();
   eq("status 200", res.status, 200);
-  for (const id of ["book", "bundle", "ttl", "checklist", "checklist-ai", "sss-playbook",
-                    "sss-bot", "ipo-bot", "transcriber", "any2md", "buybacks", "buybacks-data"])
+  for (const id of ["book", "bundle", "checklist", "checklist-ai", "sss-playbook",
+                    "sss-bot", "ipo-bot", "transcriber", "any2md", "buybacks", "buybacks-data",
+                    "epc", "epc-data"])
     check(id + " is priced", !!body.products[id], JSON.stringify(body.products[id]));
   check("bundles are priced too", !!body.products["bundle-tools"]);
   eq("rupees are formatted for display", body.products.checklist.INR, "₹99");
   eq("dollars keep their cents", body.products.checklist.USD, "$5.99");
-  eq("the hand-set bundle price is what's quoted", body.products["bundle-research-v2"].INR, "₹799");
+  eq("the hand-set bundle price is what's quoted", body.products["bundle-research-v3"].INR, "₹999");
   eq("no country header means rupees", body.currency, "INR");
 }
 
@@ -1701,17 +1710,26 @@ console.log("\n-- worker: a cart matching a bundle is charged as that bundle --"
 
   const research = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "canon@example.com", phone: "9999999999", product: "mix:book+checklist+sss-playbook+buybacks" },
+    body: { email: "canon@example.com", phone: "9999999999", product: "mix:book+checklist+sss-playbook+buybacks+epc" },
   }).then((r) => r.json());
-  eq("charged the bundle price, not the derived ₹889", research.amount, 79900);
-  eq("recorded under the bundle id", env.DB._orders[0].product, "bundle-research-v2");
+  eq("charged the bundle price, not the derived ₹1,209", research.amount, 99900);
+  eq("recorded under the bundle id", env.DB._orders[0].product, "bundle-research-v3");
 
   // Order-insensitive on the way in, exactly like a plain mix.
   const reordered = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "canon2@example.com", phone: "9999999999", product: "mix:buybacks+sss-playbook+book+checklist" },
+    body: { email: "canon2@example.com", phone: "9999999999", product: "mix:epc+buybacks+sss-playbook+book+checklist" },
   }).then((r) => r.json());
-  eq("same basket, same price whatever order it was clicked", reordered.amount, 79900);
+  eq("same basket, same price whatever order it was clicked", reordered.amount, 99900);
+
+  // The retired -v2 basket is just a cart now, priced by the formula.
+  const v2Basket = await call(env, {
+    method: "POST", path: "/checkout",
+    body: { email: "canon4@example.com", phone: "9999999999", product: "mix:book+checklist+sss-playbook+buybacks" },
+  }).then((r) => r.json());
+  eq("the retired v2 basket prices by the formula", v2Basket.amount, 88900);
+  eq("and is not folded into the retired id",
+     env.DB._orders[env.DB._orders.length - 1].product, "mix:book+checklist+sss-playbook+buybacks");
 
   // The RETIRED bundle's three parts are just a cart now. Folding them into
   // bundle-research would put a retired id on a new order, and would charge a
@@ -1734,10 +1752,10 @@ console.log("\n-- worker: a cart matching a bundle is charged as that bundle --"
   // A basket that is NOT a bundle still prices from the formula.
   const plain = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "plain@example.com", phone: "9999999999", product: "mix:book+ttl" },
+    body: { email: "plain@example.com", phone: "9999999999", product: "mix:checklist-ai+book" },
   }).then((r) => r.json());
   eq("an ordinary cart is unaffected", plain.amount, 52900);
-  eq("and keeps its mix id", env.DB._orders[env.DB._orders.length - 1].product, "mix:ttl+book");
+  eq("and keeps its mix id", env.DB._orders[env.DB._orders.length - 1].product, "mix:book+checklist-ai");
 }
 
 console.log("\n-- worker: the buyback study's two tiers --");
@@ -1768,11 +1786,11 @@ console.log("\n-- worker: the buyback study's two tiers --");
   check("the two tiers cannot share a cart", both.status >= 400, String(both.status));
 
   // Beside anything else it is an ordinary 10%-off cart.
-  const withTtl = await call(env, {
+  const withBook = await call(env, {
     method: "POST", path: "/checkout",
-    body: { email: "bb3@example.com", phone: "9999999999", product: "mix:ttl+buybacks" },
+    body: { email: "bb3@example.com", phone: "9999999999", product: "mix:book+buybacks" },
   }).then((r) => r.json());
-  eq("the report mixes with other products", withTtl.amount, 52900);
+  eq("the report mixes with other products", withBook.amount, 52900);
 }
 
 /* ==================================================================
@@ -1786,11 +1804,11 @@ console.log("\n-- worker: only someone who owns a product can review it --");
 {
   resetFakes();
   const env = envWithProducts();
-  await buyItem(env, "ttl", "owner@example.com", "pay_rev_1");
+  await buyItem(env, "buybacks", "owner@example.com", "pay_rev_1");
 
   const stranger = await call(env, {
     method: "POST", path: "/review",
-    body: { email: "stranger@example.com", product: "ttl", rating: 5, name: "Nobody" },
+    body: { email: "stranger@example.com", product: "buybacks", rating: 5, name: "Nobody" },
   });
   eq("a non-buyer is refused", stranger.status, 403);
   eq("and nothing is written", env.DB._reviews.length, 0);
@@ -1810,14 +1828,14 @@ console.log("\n-- worker: only someone who owns a product can review it --");
   for (const bad of [0, 6, "five", null]) {
     const res = await call(env, {
       method: "POST", path: "/review",
-      body: { email: "owner@example.com", product: "ttl", rating: bad, name: "A" },
+      body: { email: "owner@example.com", product: "buybacks", rating: bad, name: "A" },
     });
     eq("rating " + JSON.stringify(bad) + " is refused", res.status, 400);
   }
 
   const noName = await call(env, {
     method: "POST", path: "/review",
-    body: { email: "owner@example.com", product: "ttl", rating: 5, name: "  " },
+    body: { email: "owner@example.com", product: "buybacks", rating: 5, name: "  " },
   });
   eq("a blank name is refused", noName.status, 400);
 }
@@ -1826,12 +1844,12 @@ console.log("\n-- worker: a review typed on the site goes straight up --");
 {
   resetFakes();
   const env = envWithProducts();
-  await buyItem(env, "ttl", "owner@example.com", "pay_rev_2");
+  await buyItem(env, "buybacks", "owner@example.com", "pay_rev_2");
   emailCalls.length = 0;
 
   const posted = await call(env, {
     method: "POST", path: "/review",
-    body: { email: "Owner@Example.com", product: "ttl", rating: 5, name: "Ganesh S", body: "Worth it." },
+    body: { email: "Owner@Example.com", product: "buybacks", rating: 5, name: "Ganesh S", body: "Worth it." },
   }).then((r) => r.json());
   eq("accepted", posted.ok, true);
   /* The confirm-by-email step was removed on 2026-09-15. It was five steps
@@ -1845,7 +1863,7 @@ console.log("\n-- worker: a review typed on the site goes straight up --");
   eq("tagged as a buyer", env.DB._reviews[0].kind, "buyer");
   eq("and no confirmation email is sent", emailCalls.length, 0);
 
-  const live = await call(env, { path: "/reviews?product=ttl" }).then((r) => r.json());
+  const live = await call(env, { path: "/reviews?product=buybacks" }).then((r) => r.json());
   eq("it is public immediately", live.reviews.length, 1);
   eq("with the name as typed", live.reviews[0].name, "Ganesh S");
   eq("marked verified", live.reviews[0].verified, true);
@@ -1854,7 +1872,7 @@ console.log("\n-- worker: a review typed on the site goes straight up --");
 
   const stranger = await call(env, {
     method: "POST", path: "/review",
-    body: { email: "nobody@example.com", product: "ttl", rating: 5, name: "Nobody" },
+    body: { email: "nobody@example.com", product: "buybacks", rating: 5, name: "Nobody" },
   });
   eq("an address with no order is still refused", stranger.status, 403);
   eq("and wrote nothing", env.DB._reviews.length, 1);
@@ -1864,17 +1882,17 @@ console.log("\n-- worker: posting again replaces the review rather than adding o
 {
   resetFakes();
   const env = envWithProducts();
-  await buyItem(env, "ttl", "owner@example.com", "pay_rev_3");
+  await buyItem(env, "buybacks", "owner@example.com", "pay_rev_3");
 
   await call(env, {
     method: "POST", path: "/review",
-    body: { email: "owner@example.com", product: "ttl", rating: 1, name: "Ganesh S", body: "Mis-tapped." },
+    body: { email: "owner@example.com", product: "buybacks", rating: 1, name: "Ganesh S", body: "Mis-tapped." },
   });
   eq("first one lands", env.DB._reviews[0].rating, 1);
 
   const edit = await call(env, {
     method: "POST", path: "/review",
-    body: { email: "owner@example.com", product: "ttl", rating: 5, name: "Ganesh S", body: "Meant five." },
+    body: { email: "owner@example.com", product: "buybacks", rating: 5, name: "Ganesh S", body: "Meant five." },
   }).then((r) => r.json());
   eq("the rating is corrected", env.DB._reviews[0].rating, 5);
   eq("the text with it", env.DB._reviews[0].body, "Meant five.");
@@ -1886,7 +1904,7 @@ console.log("\n-- worker: posting again replaces the review rather than adding o
   const token = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "owner@example.com");
   await call(env, {
     method: "POST", path: "/review",
-    body: { t: token, product: "ttl", rating: 3, name: "Ganesh S", body: "On reflection, fine." },
+    body: { t: token, product: "buybacks", rating: 3, name: "Ganesh S", body: "On reflection, fine." },
   });
   eq("an edit with a token is applied", env.DB._reviews[0].rating, 3);
   eq("and still does not duplicate", env.DB._reviews.length, 1);
@@ -1896,10 +1914,10 @@ console.log("\n-- worker: a hidden review cannot be revived by posting again --"
 {
   resetFakes();
   const env = envWithProducts({ ADMIN_KEY: "let-me-in" });
-  await buyItem(env, "ttl", "abusive@example.com", "pay_rev_hide");
+  await buyItem(env, "buybacks", "abusive@example.com", "pay_rev_hide");
   await call(env, {
     method: "POST", path: "/review",
-    body: { email: "abusive@example.com", product: "ttl", rating: 1, name: "Cross", body: "Abuse." },
+    body: { email: "abusive@example.com", product: "buybacks", rating: 1, name: "Cross", body: "Abuse." },
   });
   await adminPost(env, "let-me-in", "hide", env.DB._reviews[0].id, { reason: "abuse" });
   eq("hidden", env.DB._reviews[0].status, "hidden");
@@ -1908,19 +1926,19 @@ console.log("\n-- worker: a hidden review cannot be revived by posting again --"
      to press Post again. Deleting is the move that lets somebody start over. */
   const again = await call(env, {
     method: "POST", path: "/review",
-    body: { email: "abusive@example.com", product: "ttl", rating: 5, name: "Cross", body: "Nicer now." },
+    body: { email: "abusive@example.com", product: "buybacks", rating: 5, name: "Cross", body: "Nicer now." },
   }).then((r) => r.json());
   eq("re-posting does not publish it", again.published, false);
   eq("it stays hidden", env.DB._reviews[0].status, "hidden");
   eq("and off the public list",
-     (await call(env, { path: "/reviews?product=ttl" }).then((r) => r.json())).reviews.length, 0);
+     (await call(env, { path: "/reviews?product=buybacks" }).then((r) => r.json())).reviews.length, 0);
 }
 
 console.log("\n-- worker: a review token is not a library key --");
 {
   resetFakes();
   const env = envWithProducts();
-  await buyItem(env, "ttl", "owner@example.com", "pay_rev_4");
+  await buyItem(env, "buybacks", "owner@example.com", "pay_rev_4");
   const reviewToken = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "owner@example.com");
   const res = await call(env, { path: "/library?t=" + encodeURIComponent(reviewToken) });
   eq("the 90-day review token cannot open the purchase library", res.status, 403);
@@ -1930,7 +1948,7 @@ console.log("\n-- worker: buying a bundle earns the right to review each part --
 {
   resetFakes();
   const env = envWithProducts();
-  await buyItem(env, "bundle-research", "bundler@example.com", "pay_rev_5");
+  await buyItem(env, "bundle-research-v3", "bundler@example.com", "pay_rev_5");
   const token = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "bundler@example.com");
 
   for (const part of ["book", "checklist", "sss-playbook"]) {
@@ -1942,7 +1960,7 @@ console.log("\n-- worker: buying a bundle earns the right to review each part --
   }
   const notOwned = await call(env, {
     method: "POST", path: "/review",
-    body: { t: token, product: "ttl", rating: 4, name: "B" },
+    body: { t: token, product: "ipo-bot", rating: 4, name: "B" },
   });
   eq("but not something the bundle never contained", notOwned.status, 403);
 }
@@ -1976,50 +1994,55 @@ console.log("\n-- worker: /reviews/summary counts owners and averages ratings --
 {
   resetFakes();
   const env = envWithProducts();
-  await buyItem(env, "ttl", "a@example.com", "pay_sum_1");
-  await buyItem(env, "ttl", "b@example.com", "pay_sum_2");
+  await buyItem(env, "buybacks", "a@example.com", "pay_sum_1");
+  await buyItem(env, "buybacks", "b@example.com", "pay_sum_2");
   // Same buyer, twice: one person, not two.
-  await buyItem(env, "ttl", "b@example.com", "pay_sum_3");
-  await buyItem(env, "bundle-research", "c@example.com", "pay_sum_4");
+  await buyItem(env, "buybacks", "b@example.com", "pay_sum_3");
+  await buyItem(env, "bundle-book-checklist", "c@example.com", "pay_sum_4");
 
   for (const [email, rating] of [["a@example.com", 5], ["b@example.com", 4]]) {
     const t = await mintReviewToken(env.RAZORPAY_KEY_SECRET, email);
     await call(env, { method: "POST", path: "/review",
-      body: { t, product: "ttl", rating, name: email[0], body: rating === 4 ? "A longer, more considered note." : "Good" } });
+      body: { t, product: "buybacks", rating, name: email[0], body: rating === 4 ? "A longer, more considered note." : "Good" } });
   }
 
   const sum = await call(env, { path: "/reviews/summary" }).then((r) => r.json());
-  eq("ttl has two distinct owners", sum.products.ttl.owners, 2);
-  eq("two reviews", sum.products.ttl.count, 2);
-  eq("averaged to one decimal", sum.products.ttl.avg, 4.5);
-  eq("the best review is the 5", sum.products.ttl.best.rating, 5);
+  eq("buybacks has two distinct owners", sum.products.buybacks.owners, 2);
+  eq("two reviews", sum.products.buybacks.count, 2);
+  eq("averaged to one decimal", sum.products.buybacks.avg, 4.5);
+  eq("the best review is the 5", sum.products.buybacks.best.rating, 5);
   eq("a bundle buyer counts toward each part", sum.products.book.owners, 1);
   eq("a part nobody reviewed has no rating", sum.products.book.count, 0);
-  check("and bundles are not listed as reviewable things", !sum.products["bundle-research"]);
+  check("and bundles are not listed as reviewable things", !sum.products["bundle-book-checklist"]);
 
   /* buyers vs owners. The site prints "N buyers" over the first and
      "N downloads" over the second, so a free download must never raise the
      buyer count -- that is the whole reason the two are reported apart. */
-  eq("everyone who paid is a buyer", sum.products.ttl.buyers, 2);
+  eq("everyone who paid is a buyer", sum.products.buybacks.buyers, 2);
 
+  // Triveni is the real case of one product with both: people who paid for it
+  // before 2026-11, and people downloading it free since.
+  env.DB._orders.push({ id: "ord_ttl_paid", email: "paid-ttl@example.com", product: "ttl",
+    kind: "product", amount: 29900, currency: "INR", status: "paid", rzp_order_id: "order_ttl_paid",
+    rzp_payment_id: "pay_ttl_paid", created: Date.now(), paid_at: Date.now(), review_asked: 1 });
   await call(env, { method: "POST", path: "/lead",
-    body: { email: "free@example.com", product: "ttl-preview", consent: true } });
+    body: { email: "free@example.com", product: "oriana", consent: true } });
   await call(env, { method: "POST", path: "/lead",
     body: { email: "d@example.com", product: "ttl", consent: true } });
   const sum2 = await call(env, { path: "/reviews/summary" }).then((r) => r.json());
-  eq("a free download adds an owner", sum2.products.ttl.owners, 3);
-  eq("but never a buyer", sum2.products.ttl.buyers, 2);
-  eq("a free-only product has owners", sum2.products["ttl-preview"].owners, 1);
-  eq("and no buyers at all", sum2.products["ttl-preview"].buyers, 0);
+  eq("a free download adds an owner", sum2.products.ttl.owners, 2);
+  eq("but never a buyer", sum2.products.ttl.buyers, 1);
+  eq("a free-only product has owners", sum2.products.oriana.owners, 1);
+  eq("and no buyers at all", sum2.products.oriana.buyers, 0);
 }
 
 console.log("\n-- worker: /admin/reviews is the only way a review comes down --");
 {
   resetFakes();
   const env = envWithProducts({ ADMIN_KEY: "let-me-in" });
-  await buyItem(env, "ttl", "owner@example.com", "pay_admin_1");
+  await buyItem(env, "buybacks", "owner@example.com", "pay_admin_1");
   const t = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "owner@example.com");
-  await call(env, { method: "POST", path: "/review", body: { t, product: "ttl", rating: 1, name: "Cross" } });
+  await call(env, { method: "POST", path: "/review", body: { t, product: "buybacks", rating: 1, name: "Cross" } });
 
   /* This used to answer a wrong key with a blank 404 so the page would not
      admit it existed. The secrecy protected nothing -- the key is what guards
@@ -2061,7 +2084,7 @@ console.log("\n-- worker: /admin/reviews is the only way a review comes down --"
   eq("hidden", env.DB._reviews[0].status, "hidden");
   eq("with a reason on the record", env.DB._reviews[0].hidden_reason, "spam");
   eq("and gone from the public list",
-     (await call(env, { path: "/reviews?product=ttl" }).then((r) => r.json())).reviews.length, 0);
+     (await call(env, { path: "/reviews?product=buybacks" }).then((r) => r.json())).reviews.length, 0);
 
   await adminPost(env, "let-me-in", "show", id);
   eq("un-hiding puts it back", env.DB._reviews[0].status, "published");
@@ -2082,7 +2105,7 @@ console.log("\n-- worker: /admin/reviews is the only way a review comes down --"
      person is free to write a fresh one. This is the mis-tapped-star fix. */
   const fresh = await call(env, {
     method: "POST", path: "/review",
-    body: { email: "owner@example.com", product: "ttl", rating: 5, name: "Cross", body: "Meant this." },
+    body: { email: "owner@example.com", product: "buybacks", rating: 5, name: "Cross", body: "Meant this." },
   }).then((r) => r.json());
   eq("and they can start over", fresh.published, true);
   eq("with one row again", env.DB._reviews.length, 1);
@@ -2110,7 +2133,7 @@ console.log("\n-- worker: the weekly cron asks for a review exactly once --");
 {
   resetFakes();
   const env = envWithProducts();
-  await buyItem(env, "ttl", "week-old@example.com", "pay_cron_1");
+  await buyItem(env, "buybacks", "week-old@example.com", "pay_cron_1");
   await buyItem(env, "book", "brand-new@example.com", "pay_cron_2");
 
   const DAY = 86400000;
@@ -2138,9 +2161,9 @@ console.log("\n-- worker: someone who already reviewed is not nagged a week late
 {
   resetFakes();
   const env = envWithProducts();
-  await buyItem(env, "ttl", "quick@example.com", "pay_cron_3");
+  await buyItem(env, "buybacks", "quick@example.com", "pay_cron_3");
   const t = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "quick@example.com");
-  await call(env, { method: "POST", path: "/review", body: { t, product: "ttl", rating: 5, name: "Q" } });
+  await call(env, { method: "POST", path: "/review", body: { t, product: "buybacks", rating: 5, name: "Q" } });
 
   env.DB._orders[0].paid_at = Date.now() - 7.5 * 86400000;
   emailCalls.length = 0;
@@ -2156,10 +2179,112 @@ console.log("\n-- worker: the receipt carries a review link --");
   resetFakes();
   const env = envWithProducts();
   emailCalls.length = 0;
-  await buyItem(env, "ttl", "receipt@example.com", "pay_receipt_rev");
+  await buyItem(env, "buybacks", "receipt@example.com", "pay_receipt_rev");
   eq("one receipt", emailCalls.length, 1);
   check("with a rate-it link in it",
         /\/review\/confirm\?t=/.test(emailCalls[0].htmlContent), emailCalls[0].htmlContent.slice(0, 200));
+}
+
+console.log("\n-- 2026-11: EPC on sale, Triveni free, samples, v3 bundles --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  const pricing = await call(env, { path: "/pricing" }).then((r) => r.json());
+  eq("epc is ₹349", pricing.products.epc && pricing.products.epc.INR, "₹349");
+  eq("epc is $8.99", pricing.products.epc && pricing.products.epc.USD, "$8.99");
+  eq("epc-data is ₹499", pricing.products["epc-data"] && pricing.products["epc-data"].INR, "₹499");
+  eq("research v3 is ₹999", pricing.products["bundle-research-v3"] && pricing.products["bundle-research-v3"].INR, "₹999");
+  eq("research v3 is $29.99", pricing.products["bundle-research-v3"] && pricing.products["bundle-research-v3"].USD, "$29.99");
+  eq("ultimate v3 is ₹1299", pricing.products["bundle-ultimate-v3"] && pricing.products["bundle-ultimate-v3"].INR, "₹1299");
+  eq("ultimate v3 is $34.99", pricing.products["bundle-ultimate-v3"] && pricing.products["bundle-ultimate-v3"].USD, "$34.99");
+  check("ttl has no price any more", !pricing.products.ttl);
+
+  const ttlCheckout = await call(env, { method: "POST", path: "/checkout",
+    body: { email: "t@example.com", phone: "9999999999", product: "ttl" } });
+  eq("ttl cannot be bought", ttlCheckout.status, 400);
+  const mixTtl = await call(env, { method: "POST", path: "/checkout",
+    body: { email: "t@example.com", phone: "9999999999", product: "mix:ttl+book" } });
+  eq("nor can a cart holding it", mixTtl.status, 400);
+  for (const retired of ["bundle-ultimate-v2", "bundle-research-v2", "bundle-ultimate",
+                         "bundle-complete", "bundle-ttl-checklist", "bundle-book-ttl", "bundle-research"]) {
+    const r = await call(env, { method: "POST", path: "/checkout",
+      body: { email: "t@example.com", phone: "9999999999", product: retired } });
+    eq(retired + " is no longer sold", r.status, 400);
+  }
+
+  const lead = await call(env, { method: "POST", path: "/lead",
+    body: { email: "free-ttl@example.com", product: "ttl" } }).then((r) => r.json());
+  check("ttl is a free download now", !!lead.url, JSON.stringify(lead));
+
+  for (const s of ["epc-sample", "book-sample", "buybacks-sample", "checklist-sample"]) {
+    const r = await call(env, { method: "POST", path: "/lead",
+      body: { email: "s@example.com", product: s } }).then((x) => x.json());
+    check(s + " is a free download", !!r.url, JSON.stringify(r));
+  }
+
+  const v3 = await buyItem(env, "bundle-ultimate-v3", "v3@example.com", "pay_v3");
+  eq("ultimate v3 delivers four parts",
+     (v3.verified.downloads || []).map((d) => d.id).sort().join(","),
+     "bundle,buybacks-data,checklist-ai,epc-data");
+
+  const both = await call(env, { method: "POST", path: "/checkout",
+    body: { email: "t@example.com", phone: "9999999999", product: "mix:epc+epc-data" } });
+  eq("the two EPC tiers cannot share a cart", both.status, 400);
+
+  // A hand-built basket of the v3 parts folds into the bundle and its price.
+  const folded = await call(env, { method: "POST", path: "/checkout",
+    body: { email: "t@example.com", phone: "9999999999", product: "mix:book+checklist+sss-playbook+buybacks+epc" } })
+    .then((r) => r.json());
+  eq("a hand-built Research Starter costs the bundle price", folded.amount, 99900);
+}
+
+console.log("\n-- 2026-11: /lead gives away free things only --");
+{
+  /* /lead used to mint a download for ANY product with a FILES row, paid ones
+     included: a hand-written POST naming "book" got the ₹299 Field Guide free.
+     And a "mix:" id was recorded as a free order, which /library would then
+     have honoured part by part. Both are refused before anything is stored. */
+  resetFakes();
+  const env = envWithProducts();
+  for (const id of ["book", "epc", "buybacks-data", "bundle", "bundle-tools",
+                    "bundle-research-v3", "mix:book+checklist"]) {
+    const r = await call(env, { method: "POST", path: "/lead",
+      body: { email: "sneaky@example.com", product: id } });
+    eq("/lead refuses paid " + id, r.status, 400);
+  }
+  eq("and nothing was recorded", env.DB._orders.length, 0);
+  const ok = await call(env, { method: "POST", path: "/lead",
+    body: { email: "fine@example.com", product: "oriana" } });
+  eq("a genuinely free product still works", ok.status, 200);
+  const notify = await call(env, { method: "POST", path: "/lead",
+    body: { email: "fine@example.com", product: "notify-single-company" } }).then((r) => r.json());
+  eq("and so does a notify-only signup", notify.notify, true);
+}
+
+console.log("\n-- 2026-11: a Triveni buyer from before keeps the kit --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  // An order written before Triveni went free, exactly as D1 holds it.
+  env.DB._orders.push({ id: "ord_old", email: "old@example.com", product: "mix:ttl+book",
+    kind: "product", amount: 53900, currency: "INR", status: "paid", rzp_order_id: "order_old",
+    rzp_payment_id: "pay_old", created: Date.now(), paid_at: Date.now(), review_asked: 1 });
+  const t = await mintReviewToken(env.RAZORPAY_KEY_SECRET, "old@example.com");
+  const rev = await call(env, { method: "POST", path: "/review",
+    body: { t, product: "ttl", rating: 5, name: "Old" } });
+  eq("an old cart buyer can still review Triveni", rev.status, 200);
+}
+
+console.log("\n-- 2026-11: samples are not reviewable, so the cron never asks --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await call(env, { method: "POST", path: "/lead", body: { email: "sample@example.com", product: "book-sample" } });
+  env.DB._orders[0].paid_at = Date.now() - 7.5 * 86400000;
+  emailCalls.length = 0;
+  await worker.scheduled({}, env, ctx);
+  await Promise.all(waited.splice(0));
+  eq("no review invite for a sample", emailCalls.length, 0);
 }
 
 console.log("\n" + (fail === 0 ? "ALL " + pass + " CHECKS PASSED" : pass + " passed, " + fail + " FAILED") + "\n");

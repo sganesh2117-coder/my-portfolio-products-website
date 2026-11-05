@@ -70,7 +70,12 @@ const ITEMS = {
      a 2026 rename to "Field Guide — Complete Edition" was reverted because
      buyers already know it by this one. It is not in MIXABLE, so it can never
      end up in a cart beside "book" -- the only collision that mattered. */
-  ttl:            { name: "Triveni Turbine — Full Report Kit",       INR: 29900, USD: 1199 }, // ₹299 / $11.99
+  /* ttl (Triveni Turbine — Full Report Kit) was here at ₹299 / $11.99 until
+     2026-11. It is now FREE, through /lead, because selling research on one
+     listed company needs a SEBI research-analyst registration Ganesh does not
+     hold. Its FILES row stays (past buyers keep their download) and it stays
+     in MIXABLE (old carts must still parse), but with no ITEMS row nothing
+     can charge for it again -- see resolveItem and RETIRED. */
   checklist:      { name: "The Master Investment Checklist",         INR:  9900, USD:  599 }, // ₹99  / $5.99
   "checklist-ai": { name: "Master Investment Checklist + AI Skill",  INR: 29900, USD: 1199 }, // ₹299 / $11.99
 
@@ -96,6 +101,12 @@ const ITEMS = {
      pair is mutually exclusive in a cart (see MIX_EXCLUSIVE). ---- */
   buybacks:        { name: "Indian Buybacks Decoded",                 INR: 29900, USD:  799 }, // ₹299 / $7.99
   "buybacks-data": { name: "Indian Buybacks Decoded — Data Edition",  INR: 49900, USD: 1199 }, // ₹499 / $11.99
+
+  /* ---- Research, added 2026-11. Book 1 of Renewable EPC Decoded. Two TIERS
+     of one book: Book + Data is the same PDF plus the DataBook and the model
+     template, so the pair is mutually exclusive in a cart. ---- */
+  epc:        { name: "Solar, Wind & BESS EPC Decoded",               INR: 34900, USD:  899 }, // ₹349 / $8.99
+  "epc-data": { name: "Solar, Wind & BESS EPC Decoded — Book + Data", INR: 49900, USD: 1199 }, // ₹499 / $11.99
   /* The paid blog post is deliberately NOT here yet. Its unlock page has a
      bespoke paywall (live geo-priced render, its own unlock state) that the
      shared checkout modal does not reproduce, and it is the lowest-value
@@ -114,6 +125,12 @@ const FILES = {
   oriana:                    "Oriana-Power-The-Deep-Dive.pdf",
   /* ^ A whole company deep dive, given away (Oct 2026). Free outright rather
      than a preview of something paid, so it has no ITEMS row and no tier. */
+  "epc-sample":              "RenW-EPC-Book1-Teaser.pdf",
+  "book-sample":             "IES-Power-Field-Guide-Sample.pdf",
+  "buybacks-sample":         "Indian_Buybacks_Decoded_Sample.pdf",
+  "checklist-sample":        "Master-Investment-Checklist-Sample.pdf",
+  /* ^ Free sample chapters, email-gated through /lead (2026-11). Never
+     reviewable -- see SAMPLES -- so fourteen pages can't rate the book. */
   "html-to-mp4":             "HTML-to-MP4-Studio.zip",
   "fin-model":               "Interactive-Fin-Model.zip",
   /* ^ The two free tools. A FILES row is ALL a free product needs: /lead
@@ -121,7 +138,7 @@ const FILES = {
      of bundle-tools below without any further plumbing. */
   // paid, delivered via /checkout -> /verify (or /webhook)
   book:                      "IES-Power-Field-Guide.pdf",
-  ttl:                       "TTL-Full-Report-Kit.zip",
+  ttl:                       "TTL-Full-Report-Kit.zip",   // free since 2026-11, via /lead
   checklist:                 "Master-Investment-Checklist.zip",
   "checklist-ai":            "Master-Investment-Checklist-AI.zip",
   "sss-playbook":            "SSI-Playbook-India.pdf",
@@ -130,6 +147,8 @@ const FILES = {
   "ipo-bot":                 "IPO-Analyser-Bot.zip",
   buybacks:                  "Indian_Buybacks_Decoded.pdf",
   "buybacks-data":           "Indian_Buybacks_Decoded_Data_Edition.zip",
+  epc:                       "RenW-EPC-Book1.pdf",
+  "epc-data":                "RenW-EPC-Book1-Data-Edition.zip",
 };
 
 /* Items delivered from somewhere other than R2, mapping product id -> the name
@@ -200,9 +219,11 @@ const BUNDLES = {
   /* ^ RETIRED 2026-09-30, superseded by bundle-research-v2. Kept, override
      removed, for the same reasons as bundle-ultimate above. */
   "bundle-ultimate-v2":    { name: "The Complete Research Library",
-                             parts: ["bundle", "ttl", "checklist-ai", "buybacks-data"],
-                             INR: 119900, USD: 3699 },
-  /* ^ The flagship: the Complete Investor Bundle (Field Guide + its 2 GB source
+                             parts: ["bundle", "ttl", "checklist-ai", "buybacks-data"] },
+  /* ^ RETIRED 2026-11, superseded by bundle-ultimate-v3: Triveni went free and
+     the EPC book arrived. Parts kept, override removed, same reasons as
+     bundle-ultimate above. Its original note follows.
+     The flagship: the Complete Investor Bundle (Field Guide + its 2 GB source
      dataset), the Triveni Turbine kit, the checklist with the AI skill and the
      buyback study's Data Edition -- the top tier of every piece of research.
      ₹399 + ₹299 + ₹299 + ₹499 = ₹1,496 list; sold at ₹1,199, 19.9% off.
@@ -210,13 +231,34 @@ const BUNDLES = {
      of the BUNDLES, so componentsFor() does not recurse and downloadsFor()
      mints one token for it exactly as it would for any single product. */
   "bundle-research-v2":    { name: "The Research Starter",
-                             parts: ["book", "checklist", "sss-playbook", "buybacks"],
-                             INR: 79900, USD: 2399 },
-  /* ^ The reading, without the software: the sector Field Guide, the base
+                             parts: ["book", "checklist", "sss-playbook", "buybacks"] },
+  /* ^ RETIRED 2026-11, superseded by bundle-research-v3. Original note:
+     The reading, without the software: the sector Field Guide, the base
      checklist, the Playbook and the buyback Report. ₹299 + ₹99 + ₹299 + ₹299
      = ₹996 list; sold at ₹799, 19.8% off. Note sss-playbook here and sss-bot
      in bundle-tools: the two tiers never appear in the same order. */
+  "bundle-ultimate-v3":    { name: "The Complete Research Library",
+                             parts: ["bundle", "checklist-ai", "buybacks-data", "epc-data"],
+                             INR: 129900, USD: 3499 },
+  /* ^ 2026-11. The top tier of every paid study: the Complete Investor Bundle,
+     the checklist with the AI skill, the buyback Data Edition and EPC Book +
+     Data. Triveni left (it is free now). ₹399 + ₹299 + ₹499 + ₹499 = ₹1,696
+     list; sold at ₹1,299, 23.4% off. $45.96 list; $34.99. */
+  "bundle-research-v3":    { name: "The Research Starter",
+                             parts: ["book", "checklist", "sss-playbook", "buybacks", "epc"],
+                             INR: 99900, USD: 2999 },
+  /* ^ 2026-11. The reading plus the EPC book. ₹299 + ₹99 + ₹299 + ₹299 + ₹349
+     = ₹1,345 list; sold at ₹999, 25.7% off. $38.95 list; $29.99. */
 };
+
+/* Bundles still delivered for past orders but no longer SOLD. /checkout
+   refuses them; /verify, /webhook and /library still resolve them, because
+   they keep their parts and their ITEMS rows. Every bundle holding ttl is
+   here: Triveni is free now, and a paid bundle with it inside would still be
+   selling single-company research. */
+const RETIRED = new Set(["bundle-ttl-checklist", "bundle-book-ttl", "bundle-complete",
+                         "bundle-ultimate", "bundle-research",
+                         "bundle-ultimate-v2", "bundle-research-v2"]);
 
 /* ---- Bundle price overrides ----------------------------------------------
    Until 2026-09 every bundle price was derived: discounted() took 10% off the
@@ -266,7 +308,7 @@ for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
    orphan the rows in D1 that name them. */
 const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
                  "sss-playbook", "sss-bot", "ipo-bot", "transcriber", "any2md",
-                 "sss-scanner", "buybacks", "buybacks-data"];
+                 "sss-scanner", "buybacks", "buybacks-data", "epc", "epc-data"];
 /* ^ APPENDED, never reordered -- see the paragraph above. The five new ids
    are the paid AI tools; the two free tools are deliberately absent, because
    a cart line worth ₹0 would make the 10% discount arithmetic meaningless
@@ -276,7 +318,7 @@ const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
    the same files twice. */
 const MIX_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
                        ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"],
-                       ["buybacks", "buybacks-data"]];
+                       ["buybacks", "buybacks-data"], ["epc", "epc-data"]];
 /* Note what is NOT here: sss-playbook alongside sss-scanner. Neither contains
    the other, so a cart holding both is a legitimate basket -- it is just a
    worse deal than the ₹499 combo, which is why the page marks the combo as
@@ -360,6 +402,9 @@ function resolveItem(id) {
   if (ITEMS[id]) return ITEMS[id];
   const parts = parseMix(id);
   if (!parts) return null;
+  // ttl stays in MIXABLE so old carts still parse, but it has no ITEMS row
+  // since it went free -- a cart naming it can be delivered, never sold.
+  if (!parts.every((part) => ITEMS[part])) return null;
   return {
     name: parts.map((part) => ITEMS[part].name).join(" + "),
     INR: discounted(parts, "INR"),
@@ -397,7 +442,17 @@ const FREE_NAMES = {
   deck:          "The Indian Power Sector — Free Screen",
   "ttl-preview": "Triveni Turbine — Dossier Preview",
   oriana:        "Oriana Power — The Deep Dive",
+  ttl:           "Triveni Turbine — Full Report Kit",
+  "epc-sample":       "Solar, Wind & BESS EPC Decoded — Free Sample",
+  "book-sample":      "The Indian Power Sector Field Guide — Free Sample",
+  "buybacks-sample":  "Indian Buybacks Decoded — Free Sample",
+  "checklist-sample": "The Master Investment Checklist — Free Sample",
 };
+
+/* Free sample chapters. A sample is a taste of a paid book, not the book, so
+   it is never reviewable: its downloader gets no "rate this" email from the
+   cron, and cannot put stars on the paid product's page. */
+const SAMPLES = new Set(["epc-sample", "book-sample", "buybacks-sample", "checklist-sample"]);
 
 /* One signed link per component, named so a receipt listing seven of them is
    still readable. Single-item products come back as a one-entry array, so
@@ -568,6 +623,15 @@ async function handleLead(request, env, ctx, cors) {
   if (!isValidEmail(email)) return json({ ok: false, error: "Valid email required" }, 400, cors);
   if (!product) return json({ ok: false, error: "Product required" }, 400, cors);
 
+  /* Free things only. This used to mint a download for ANY product with a
+     FILES row, paid ones included -- a hand-written POST naming "book" got the
+     ₹299 Field Guide for nothing. A "mix:" id was worse: it was recorded as a
+     free order, and /library would then have honoured it part by part. An
+     ITEMS row is a price, so anything carrying one is refused here, before a
+     row is written. (Found 2026-11; no page on the site ever sent one.) */
+  if (ITEMS[product] || BUNDLES[product] || product.startsWith("mix:"))
+    return json({ ok: false, error: "Not a free download" }, 400, cors);
+
   // A D1 hiccup must not cost a visitor their free download (design rule:
   // "mail failure must never cost a download" extends to storage failure
   // for free items too) — so the write is best-effort here. This part is
@@ -636,6 +700,7 @@ async function handleCheckout(request, env, cors) {
      product or a price. Canonicalising first means one basket always produces
      one id, whatever order the buyer clicked things in. */
   const product = canonicalProductId(rawProduct);
+  if (RETIRED.has(product)) return json({ ok: false, error: "No longer sold" }, 400, cors);
   const item = resolveItem(product);
   if (!item) return json({ ok: false, error: "Unknown item" }, 400, cors);
 
@@ -966,6 +1031,7 @@ function handlePricing(request, cors) {
    order row for one records interest, not a delivery. */
 export function isReviewable(id) {
   if (!id || BUNDLES[id] || String(id).startsWith("mix:")) return false;
+  if (SAMPLES.has(id)) return false;
   return !!ITEMS[id] || !!FILES[id];
 }
 
@@ -1156,6 +1222,8 @@ const REVIEW_PAGES = {
   "fin-model": "fin-model",
   buybacks: "indian-buybacks",
   "buybacks-data": "indian-buybacks",
+  epc: "renewable-epc",
+  "epc-data": "renewable-epc",
   deck: "deck",
   oriana: "oriana-power",
 };
