@@ -2876,3 +2876,35 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   /* The head's own gold button sits right beside it; the strip keeps the prices. */
   .page-head--film .pv-cta .btn { display: none; }
 }
+
+/* =========================================================================
+   TABLE OF CONTENTS — every paid research page (2026-11). One part per
+   .toc-part, one chapter per <li>: a number, a bold title, then an optional
+   one-line description. Two columns on a wide screen, one on a phone.
+   ========================================================================= */
+.toc { display: grid; gap: var(--space-3); }
+.toc-part > h3 {
+  font-family: var(--font-body); font-size: var(--size-micro); letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--accent); font-weight: 600;
+  border-bottom: 1px solid var(--hairline); padding-bottom: 0.6rem; margin: 0 0 0.4rem;
+}
+.toc-list {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem;
+  list-style: none; margin: 0; padding: 0;
+}
+.toc-list li {
+  display: grid; grid-template-columns: 2.4rem 1fr; gap: 0 0.6rem; align-items: baseline;
+  padding: 0.65rem 0; border-bottom: 1px solid var(--hairline-soft);
+  font-size: var(--size-small); color: var(--muted); line-height: 1.5;
+}
+.toc-n { color: var(--faint); font-variant-numeric: tabular-nums; font-size: 0.8em; }
+.toc-list b { color: var(--ink); font-weight: 500; display: block; }
+.toc-note { margin-top: var(--space-2); font-size: var(--size-small); color: var(--faint); }
+@media (max-width: 760px) { .toc-list { grid-template-columns: 1fr; } }
+
+/* A free-sample form inside an offer card: full-width like the paid cards'
+   buy buttons beside it, instead of an input and a button squeezed on one row. */
+.offer [data-lead-mount] .notify-form { flex-direction: column; justify-content: stretch !important; }
+.offer [data-lead-mount] .notify-input { min-width: 0; width: 100%; }
+.offer [data-lead-mount] .btn { width: 100%; justify-content: center; }
+.offer [data-lead-mount] .notify-note { text-align: center; }
