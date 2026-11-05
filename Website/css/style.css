@@ -2904,7 +2904,21 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 
 /* A free-sample form inside an offer card: full-width like the paid cards'
    buy buttons beside it, instead of an input and a button squeezed on one row. */
-.offer [data-lead-mount] .notify-form { flex-direction: column; justify-content: stretch !important; }
-.offer [data-lead-mount] .notify-input { min-width: 0; width: 100%; }
-.offer [data-lead-mount] .btn { width: 100%; justify-content: center; }
-.offer [data-lead-mount] .notify-note { text-align: center; }
+.offer [data-lead-mount] .notify-form,
+.sample-strip [data-lead-mount] .notify-form { flex-direction: column; justify-content: stretch !important; }
+.offer [data-lead-mount] .notify-input,
+.sample-strip [data-lead-mount] .notify-input { min-width: 0; width: 100%; }
+.offer [data-lead-mount] .btn,
+.sample-strip [data-lead-mount] .btn { width: 100%; justify-content: center; }
+.offer [data-lead-mount] .notify-note,
+.sample-strip [data-lead-mount] .notify-note { text-align: center; }
+
+/* The free-sample box above a page's paid tiers (field-guide.html). */
+.sample-strip {
+  display: grid; grid-template-columns: 1fr minmax(16rem, 21rem); gap: var(--space-3);
+  align-items: center; max-width: 60rem; margin: 0 auto var(--space-4);
+  padding: 1.75rem 2rem; border: 1px dashed rgba(var(--accent-rgb), 0.45);
+  border-radius: 18px; background: var(--bg-raise);
+}
+.sample-strip h3 { font-size: 1.5rem; margin: 0.4rem 0 0.5rem; }
+@media (max-width: 760px) { .sample-strip { grid-template-columns: 1fr; padding: 1.5rem 1.25rem; } }

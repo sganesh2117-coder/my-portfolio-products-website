@@ -49,16 +49,6 @@
       .cover-wrap img { max-width: 220px; transform: none; }
     }
 
-    .chapters { display: grid; gap: var(--space-3); }
-    .chapters .part-label {
-      font-size: var(--size-micro); letter-spacing: 0.2em; text-transform: uppercase;
-      color: var(--accent); border-bottom: 1px solid var(--hairline);
-      padding-bottom: 0.6rem; margin-bottom: 0.4rem; font-weight: 600;
-    }
-    .chlist { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
-    .chlist div { padding: 0.6rem 0; border-bottom: 1px solid var(--hairline-soft); font-size: var(--size-small); color: var(--muted); }
-    .chlist b { color: var(--ink); font-weight: 500; }
-    @media (max-width: 760px) { .chlist { grid-template-columns: 1fr; } }
 
     .gal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
     .gal figure {
@@ -257,6 +247,7 @@
     <section class="section container" id="inside">
       <div class="section-head fade-up">
         <h2>22 chapters that map the entire chain</h2>
+        <p class="micro-label">Full contents</p>
       </div>
       <p class="text-muted fade-up" style="max-width: 44rem; margin-bottom: 2.5rem;">
         Each chapter starts from first principles — the physics and economics of
@@ -264,50 +255,51 @@
         moat, risks, the listed players, and how to value them. Every term is defined;
         every chapter ends with a glossary and key takeaways.
       </p>
-      <div class="chapters fade-up">
-        <div>
-          <p class="part-label">Part I · Orientation</p>
-          <div class="chlist">
-            <div><b>Start Here</b> — how to use the guide</div>
-            <div><b>The Power Value Chain</b> — the big map</div>
-            <div><b>Regulation &amp; Market Structure</b> — the rulebook</div>
-          </div>
+      <div class="toc fade-up">
+        <div class="toc-part">
+          <h3>Part I · Orientation</h3>
+          <ol class="toc-list">
+            <li><span class="toc-n">·</span><span><b>Start Here — How to Use This Guide</b>p. 2</span></li>
+            <li><span class="toc-n">·</span><span><b>The Power Value Chain — The Big Map</b>p. 14</span></li>
+            <li><span class="toc-n">·</span><span><b>Regulation &amp; Market Structure</b>The rulebook · p. 32</span></li>
+          </ol>
         </div>
-        <div>
-          <p class="part-label">Part II · The 15 links of the chain</p>
-          <div class="chlist">
-            <div><b>Coal &amp; Thermal</b> generation</div>
-            <div><b>Gas, Oil &amp; Diesel</b> generation</div>
-            <div><b>Hydro &amp; Pumped Storage</b></div>
-            <div><b>Nuclear</b> generation</div>
-            <div><b>Solar</b> generation &amp; developers</div>
-            <div><b>Wind &amp; Other Renewables</b></div>
-            <div><b>Transmission &amp; the Grid</b></div>
-            <div><b>Distribution &amp; Discoms</b></div>
-            <div><b>Energy Storage &amp; Batteries</b></div>
-            <div><b>Power Exchanges &amp; Trading</b> (IEX)</div>
-            <div><b>Power Equipment &amp; EPC</b> (BTG)</div>
-            <div><b>Grid Equipment</b> — cables, transformers</div>
-            <div><b>Renewable Equipment</b> manufacturing</div>
-            <div><b>Fuel &amp; Upstream</b> — coal &amp; gas</div>
-            <div><b>Power Financiers</b> — PFC, REC, IREDA</div>
-          </div>
+        <div class="toc-part">
+          <h3>Part II · The 15 links of the chain</h3>
+          <ol class="toc-list">
+            <li><span class="toc-n">1</span><span><b>Coal &amp; Thermal Generation</b>p. 54</span></li>
+            <li><span class="toc-n">2</span><span><b>Gas, Oil &amp; Diesel Generation</b>p. 72</span></li>
+            <li><span class="toc-n">3</span><span><b>Hydro &amp; Pumped Storage</b>p. 91</span></li>
+            <li><span class="toc-n">4</span><span><b>Nuclear Generation</b>p. 110</span></li>
+            <li><span class="toc-n">5</span><span><b>Solar Generation &amp; Developers</b>p. 128</span></li>
+            <li><span class="toc-n">6</span><span><b>Wind &amp; Other Renewables</b>p. 148</span></li>
+            <li><span class="toc-n">7</span><span><b>Transmission &amp; Grid</b>p. 168</span></li>
+            <li><span class="toc-n">8</span><span><b>Distribution &amp; Discoms</b>p. 188</span></li>
+            <li><span class="toc-n">9</span><span><b>Energy Storage &amp; Batteries</b>p. 207</span></li>
+            <li><span class="toc-n">10</span><span><b>Power Exchanges &amp; Trading</b>IEX and the market for a unit of power · p. 227</span></li>
+            <li><span class="toc-n">11</span><span><b>Power Equipment &amp; EPC (BTG)</b>p. 244</span></li>
+            <li><span class="toc-n">12</span><span><b>Grid Equipment</b>Cables, transformers · p. 262</span></li>
+            <li><span class="toc-n">13</span><span><b>Renewable Equipment Manufacturing</b>p. 280</span></li>
+            <li><span class="toc-n">14</span><span><b>Fuel &amp; Upstream</b>Coal and gas · p. 298</span></li>
+            <li><span class="toc-n">15</span><span><b>Power Financiers &amp; Proxies</b>PFC, REC, IREDA · p. 317</span></li>
+          </ol>
         </div>
-        <div>
-          <p class="part-label">Part III · Valuing &amp; investing</p>
-          <div class="chlist">
-            <div><b>The Valuation Playbook</b> — how to value each business model</div>
-            <div><b>The Investment Lens</b> — the sector through a Munger/Buffett frame</div>
-          </div>
+        <div class="toc-part">
+          <h3>Part III · Valuing &amp; investing</h3>
+          <ol class="toc-list">
+            <li><span class="toc-n">·</span><span><b>The Valuation Playbook</b>How to value each business model · p. 337</span></li>
+            <li><span class="toc-n">·</span><span><b>The Investment Lens</b>The sector through a Munger/Buffett frame · p. 356</span></li>
+          </ol>
         </div>
-        <div>
-          <p class="part-label">Part IV · Going deeper</p>
-          <div class="chlist">
-            <div><b>Sources Library</b> — regulators &amp; official data</div>
-            <div><b>Investor Reading &amp; Communities</b> — the best write-ups &amp; threads</div>
-          </div>
+        <div class="toc-part">
+          <h3>Part IV · Going deeper</h3>
+          <ol class="toc-list">
+            <li><span class="toc-n">·</span><span><b>Sources Library</b>Regulators and official data · p. 374</span></li>
+            <li><span class="toc-n">·</span><span><b>Investor Reading &amp; Communities</b>The best write-ups and threads · p. 393</span></li>
+          </ol>
         </div>
       </div>
+      <p class="toc-note fade-up">Not sure yet? <a href="#pricing" style="color: var(--accent);">Read the first two chapters free</a>, Start Here and The Power Value Chain, in full.</p>
     </section>
 
     <!-- =============== SAMPLE PAGES =============== -->
@@ -369,6 +361,19 @@
           <button type="button" data-cur="INR" class="is-on">₹ INR</button>
           <button type="button" data-cur="USD">$ USD</button>
         </div>
+      </div>
+      <!-- Free sample: email-gated through /lead like every free file here.
+           book-sample is deliberately NOT in data-reviews below. -->
+      <div class="sample-strip fade-up" id="sample">
+        <div>
+          <p class="micro-label micro-label--accent">Free · 31 pages</p>
+          <h3>Read the first two chapters first</h3>
+          <p class="text-muted">Start Here and The Power Value Chain, in full: how the guide works, and the whole map of India's power sector in one chapter.</p>
+        </div>
+        <div data-lead-mount="book-sample"
+             data-lead-label="Send me the chapters"
+             data-lead-file="the sample"
+             data-lead-note="We'll email you the link too. No spam."></div>
       </div>
       <div class="tiers fade-up">
         <div class="tier">
