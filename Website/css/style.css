@@ -1539,6 +1539,18 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 .shop-card--bundle:hover { border-color: rgba(var(--accent-rgb), 0.55); }
 .shop-card--bundle .badge { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.5); background: var(--accent-soft); }
 .shop-card--bundle .shop-card-foot .btn { flex: 0 0 auto; }
+/* The shared `.shop-card-body p { flex: 1 }` lets a product card's blurb soak
+   up spare height. In a bundle card that pushed the list of contents to the
+   bottom, so the shortest list (Every Tool & Skill) hung under a hole. Here
+   the list follows its blurb, and the foot alone takes the slack: prices and
+   buttons still line up across the row, under a rule that makes the space
+   above them read as deliberate. */
+.shop-card--bundle .shop-card-body p { flex: 0 0 auto; }
+.shop-card--bundle .bundle-parts { margin-bottom: 1.25rem; }
+.shop-card--bundle .shop-card-foot {
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--hairline);
+}
 
 /* What is actually in a bundle, one line per file. A run-on "A · B · C"
    sentence stopped being readable at seven parts. */
