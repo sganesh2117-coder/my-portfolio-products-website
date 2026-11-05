@@ -1868,14 +1868,18 @@ function initBundleOffer() {
     if (!panel) return;
     var cur = currentCurrency();
     panel.innerHTML =
+      // The close button stays outside .bo-body, the part that scrolls, so it
+      // is always in the corner -- see .bo in css/style.css.
       '<button type="button" class="bo-close" aria-label="Close this offer">&times;</button>' +
-      '<p class="micro-label micro-label--accent">Two ways to save 10%</p>' +
-      '<h3 class="bo-title">Take a whole shelf at once</h3>' +
-      '<div class="bo-grid">' +
-        bundles.map(function (b) { return cardHtml(b, cur); }).join("") +
-      '</div>' +
-      '<p class="bo-fine">Or build any other combination at checkout \u2014 same 10% ' +
-        'on any two products.</p>';
+      '<div class="bo-body">' +
+        '<p class="micro-label micro-label--accent">Two ways to save 10%</p>' +
+        '<h3 class="bo-title">Take a whole shelf at once</h3>' +
+        '<div class="bo-grid">' +
+          bundles.map(function (b) { return cardHtml(b, cur); }).join("") +
+        '</div>' +
+        '<p class="bo-fine">Or build any other combination at checkout \u2014 same 10% ' +
+          'on any two products.</p>' +
+      '</div>';
     panel.querySelector(".bo-close").addEventListener("click", close);
   }
 

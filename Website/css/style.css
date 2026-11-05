@@ -1954,9 +1954,15 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
   bottom: var(--space-2);
   z-index: 90;                 /* under .co-overlay, which is the real dialog */
   width: min(24rem, calc(100vw - var(--space-2) * 2));
-  max-height: calc(100vh - var(--space-2) * 2);
-  overflow-y: auto;
-  padding: 1.35rem 1.35rem 1.15rem;
+  /* Stops BELOW the fixed .nav (4.25rem tall, z-index 100). Until 2026-11 this
+     was 100vh minus a margin, so on a short laptop screen the panel's top --
+     and the close button in it -- slid under the nav, where no click could
+     reach it, and the panel could not be dismissed at all. */
+  max-height: calc(100vh - 4.25rem - var(--space-2) * 2);
+  max-height: calc(100dvh - 4.25rem - var(--space-2) * 2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;            /* .bo-body scrolls; the close button does not */
   background: var(--bg-raise);
   border: 1px solid rgba(var(--accent-rgb), 0.3);
   border-radius: 14px;
@@ -1968,9 +1974,21 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 }
 .bo.is-open { opacity: 1; transform: none; pointer-events: auto; }
 
+/* The scrolling part. The close button sits outside it, so it stays in the
+   corner however far down the offers someone has scrolled. */
+.bo-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;   /* the end of the panel is not a page scroll */
+  padding: 1.35rem 1.35rem 1.15rem;
+}
+
 .bo-close {
-  position: absolute; top: 0.45rem; right: 0.7rem;
-  background: none; border: 0; cursor: pointer;
+  position: absolute; top: 0.4rem; right: 0.5rem;
+  z-index: 1;
+  width: 2rem; height: 2rem;
+  display: grid; place-items: center;
+  background: var(--bg-raise);    /* the offers scroll underneath it */
+  border: 0; border-radius: 50%; cursor: pointer;
   font-size: 1.5rem; line-height: 1;
   color: var(--muted);
 }
