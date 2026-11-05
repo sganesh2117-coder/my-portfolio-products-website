@@ -40,6 +40,11 @@ const ITEMS          = grab(server, "const ITEMS = {", "\n};");
 const MIXABLE        = grab(server, "const MIXABLE = [", "];");
 const MIX_EXCLUSIVE  = grab(server, "const MIX_EXCLUSIVE = [", "];");
 
+/* A cart item marked `retired` is kept in CART_ITEMS only so the list stays in
+   step with MIXABLE (old carts must still parse). It is never offered and the
+   worker must not price it -- Triveni since 2026-11. */
+const LIVE = CART_ITEMS.filter((i) => !i.retired);
+
 let bad = 0;
 const fail = (...m) => { console.log("  FAIL ", ...m); bad++; };
 const pass = (...m) => console.log("  ok   ", ...m);
@@ -62,7 +67,11 @@ else pass("CART_EXCLUSIVE and MIX_EXCLUSIVE forbid the same pairs");
 
 /* ---- 3. Every advertised price matches the price that will be charged ---- */
 console.log("\n-- single-item prices agree --");
-for (const item of CART_ITEMS) {
+for (const item of CART_ITEMS.filter((i) => i.retired)) {
+  if (ITEMS[item.id]) fail(item.id, "is marked retired in the cart but the worker still sells it");
+  else pass(item.id, "retired on both sides");
+}
+for (const item of LIVE) {
   if (!ITEMS[item.id]) { fail(item.id, "is offered in the cart but has no ITEMS row"); continue; }
   const wrong = ["INR", "USD"].filter((c) => item.price[c] !== ITEMS[item.id][c]);
   if (wrong.length) wrong.forEach((c) => fail(item.id, c, item.price[c], "vs worker", ITEMS[item.id][c]));
@@ -78,8 +87,9 @@ const discount = (sum, cur) => cur === "USD"
   : Math.floor((sum * 0.9) / 1000) * 1000 - 100;
 
 let carts = 0;
-for (let mask = 1; mask < (1 << clientIds.length); mask++) {
-  const parts = clientIds.filter((_, i) => mask & (1 << i));
+const liveIds = LIVE.map((i) => i.id);
+for (let mask = 1; mask < (1 << liveIds.length); mask++) {
+  const parts = liveIds.filter((_, i) => mask & (1 << i));
   if (parts.length < 2) continue;
   if (MIX_EXCLUSIVE.some(([a, b]) => parts.includes(a) && parts.includes(b))) continue;
   carts++;
@@ -138,7 +148,7 @@ for (const b of CLIENT_BUNDLES) {
 }
 
 console.log("\n" + carts + " legal carts checked in 2 currencies, " +
-            CART_ITEMS.length + " item prices, " + CLIENT_BUNDLES.length +
+            LIVE.length + " item prices, " + CLIENT_BUNDLES.length +
             " ready-made bundles, 2 structural invariants");
 console.log(bad === 0 ? "\nCART PARITY OK" : "\n" + bad + " FAILURES");
 process.exit(bad === 0 ? 0 : 1);

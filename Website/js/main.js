@@ -116,6 +116,21 @@ const PAID_POSTS = [
 const PRODUCTS = [
   /* ---- RESEARCH ---- */
   {
+    id:           "epc",
+    kind:         "paid",
+    group:        "research",
+    badge:        "Book + data · 495 pages · Nov 2026",
+    title:        "Solar, Wind & BESS EPC Decoded",
+    blurb:        "How engineering, procurement and construction works in Indian renewables, from first principles to valuing a listed contractor. 29 chapters, 19 companies studied in depth, and one real plant followed from tender to tariff.",
+    priceDisplay: "₹349",
+    priceFrom:    true,
+    reviewIds:    ["epc", "epc-data"],
+    cartId:       "epc",
+    image:        "assets/covers/epc-3d.webp",
+    url:          "renewable-epc.html",
+    cta:          "View both tiers"
+  },
+  {
     id:           "oriana",
     kind:         "free",
     group:        "research",
@@ -126,6 +141,21 @@ const PRODUCTS = [
     image:        "assets/covers/oriana-3d.webp",
     url:          "oriana-power.html",
     cta:          "Get the free PDF"
+  },
+  /* Free since 2026-11. A company deep dive is single-company research, which
+     cannot be sold without a SEBI research-analyst registration, so the whole
+     kit is given away. The 10-page preview card it used to have is gone. */
+  {
+    id:           "ttl",
+    kind:         "free",
+    group:        "research",
+    badge:        "Free deep dive · 4 files",
+    title:        "Triveni Turbine — Full Report Kit",
+    blurb:        "1,200+ primary sources synthesised into a 172-page dossier, a management report card, a working financial model and an answered checklist. Everything needed to form your own view, free.",
+    priceDisplay: "Free",
+    image:        "assets/covers/ttl-3d.webp",
+    url:          "ttl.html#get",
+    cta:          "Get the free kit"
   },
   {
     id:           "deck",
@@ -201,32 +231,6 @@ const PRODUCTS = [
     image:        "assets/covers/checklist-3d.webp",
     url:          "checklist.html",
     cta:          "View both tiers"
-  },
-  /* A company deep dive, and its free preview. */
-  {
-    id:           "ttl-preview",
-    kind:         "free",
-    group:        "research",
-    badge:        "Free preview · 10 pages",
-    title:        "Triveni Turbine — Dossier Preview",
-    blurb:        "Three of the fourteen lead findings from the full dossier, given away in full. It reaches no verdict — it shows you how the work is done.",
-    priceDisplay: "Free",
-    image:        "assets/covers/ttl-preview-3d.webp",
-    url:          "ttl.html#preview",
-    cta:          "Read the preview"
-  },
-  {
-    id:           "ttl",
-    kind:         "paid",
-    group:        "research",
-    badge:        "Deep dive · 4 files",
-    title:        "Triveni Turbine — Full Report Kit",
-    blurb:        "1,200+ primary sources synthesised into a 172-page dossier, a management report card, a working financial model and an answered checklist. Everything needed to form your own view.",
-    priceDisplay: "₹299",
-    cartId:       "ttl",
-    image:        "assets/covers/ttl-3d.webp",
-    url:          "ttl.html",
-    cta:          "View details & buy"
   },
 
   /* ---- TOOLS & SKILLS ----
@@ -659,13 +663,15 @@ const BUNDLES = [
      parts, because a buyer's library reads a bundle's contents live -- editing
      the old ones would have given everyone who already bought them the study
      for free. The worker keeps the old ids so those orders still resolve. */
+  /* The -v3 ids replaced the -v2s on 2026-11, when Triveni went free and the
+     EPC book arrived. Same reason for new ids as last time. */
   {
-    id:    "bundle-ultimate-v2",
+    id:    "bundle-ultimate-v3",
     name:  "The Complete Research Library",
-    blurb: "The top tier of every piece of research published here, in one order.",
-    parts: ["bundle", "ttl", "checklist-ai", "buybacks-data"],
-    price: { INR: 119900, USD: 3699 },
-    list:  { INR: 149600, USD: 4596 }
+    blurb: "The top tier of every paid study published here, in one order.",
+    parts: ["bundle", "checklist-ai", "buybacks-data", "epc-data"],
+    price: { INR: 129900, USD: 3499 },
+    list:  { INR: 169600, USD: 4596 }
   },
   {
     id:    "bundle-tools",
@@ -680,12 +686,12 @@ const BUNDLES = [
     list:  { INR: 149500, USD: 6395 }
   },
   {
-    id:    "bundle-research-v2",
+    id:    "bundle-research-v3",
     name:  "The Research Starter",
-    blurb: "The reading, without the software: a sector, a market study, a discipline and a strategy.",
-    parts: ["book", "checklist", "sss-playbook", "buybacks"],
-    price: { INR: 79900, USD: 2399 },
-    list:  { INR: 99600, USD: 2996 }
+    blurb: "The reading, without the software: two sectors, a market study, a discipline and a strategy.",
+    parts: ["book", "checklist", "sss-playbook", "buybacks", "epc"],
+    price: { INR: 99900, USD: 2999 },
+    list:  { INR: 134500, USD: 3895 }
   }
 ];
 
@@ -706,6 +712,8 @@ const BUNDLE_PART_NAMES = {
   any2md:          "Any2MD — Markdown Converter",
   buybacks:        "Indian Buybacks Decoded",
   "buybacks-data": "Indian Buybacks Decoded — Data Edition",
+  epc:             "Solar, Wind & BESS EPC Decoded",
+  "epc-data":      "Solar, Wind & BESS EPC Decoded — Book + Data",
   /* The two free tools. They never appear in a cart -- only as parts of
      bundle-tools, where the popup tags them "Free". */
   "html-to-mp4":   "HTML to MP4 Studio",
@@ -742,7 +750,12 @@ const BUNDLE_PART_NAMES = {
    ============================================================ */
 const CART_ITEMS = [
   {
+    /* Free since 2026-11 (SEBI: single-company research). Kept, first, so
+       this list stays in step with MIXABLE and carts already sold still
+       parse; `retired` keeps it out of the popup, and the worker no longer
+       has a price for it. */
     id:    "ttl",
+    retired: true,
     group: "research",
     name:  "Triveni Turbine — Full Report Kit",
     note:  "172-page dossier, report card, model, answered checklist",
@@ -851,6 +864,23 @@ const CART_ITEMS = [
     note:  "The report, plus 2 dashboards, 2 study workbooks and 2 clean datasets",
     cover: "assets/covers/buybacks-3d.webp",
     price: { INR: 49900, USD: 1199 }
+  },
+  /* Appended 2026-11, for the same reason as sss-scanner. */
+  {
+    id:    "epc",
+    group: "research",
+    name:  "Solar, Wind & BESS EPC Decoded",
+    note:  "495 pages · 29 chapters · 19 company studies",
+    cover: "assets/covers/epc-3d.webp",
+    price: { INR: 34900, USD: 899 }
+  },
+  {
+    id:    "epc-data",
+    group: "research",
+    name:  "Solar, Wind & BESS EPC Decoded — Book + Data",
+    note:  "The book, plus the 50-sheet DataBook and the valuation model template",
+    cover: "assets/covers/epc-3d.webp",
+    price: { INR: 49900, USD: 1199 }
   }
 ];
 
@@ -860,7 +890,7 @@ const CART_ITEMS = [
    combination too, so this is convenience, not the safeguard. */
 const CART_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
                         ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"],
-                        ["buybacks", "buybacks-data"]];
+                        ["buybacks", "buybacks-data"], ["epc", "epc-data"]];
 
 /* The sections the cart popup draws, in order. Ten ungrouped rows in one
    column was the thing that made the popup feel like a chore; three short
@@ -898,7 +928,7 @@ function cartTopTier(ids, cur) {
    one-tap presets. */
 function cartGroupIds(groups, cur) {
   return cartTopTier(
-    CART_ITEMS.filter(function (i) { return groups.indexOf(i.group) > -1; })
+    CART_ITEMS.filter(function (i) { return groups.indexOf(i.group) > -1 && !i.retired; })
               .map(function (i) { return i.id; }),
     cur
   );
@@ -1166,7 +1196,7 @@ function initPaidCheckout() {
     /* One labelled block of tiles. Skipped entirely when a group is empty, so
        adding a group to CART_GROUPS that nothing uses yet costs nothing. */
     function groupHtml(group, cur) {
-      var items = CART_ITEMS.filter(function (i) { return i.group === group.id; });
+      var items = CART_ITEMS.filter(function (i) { return i.group === group.id && !i.retired; });
       if (!items.length) return "";
       /* CART_ITEMS is in the worker's canonical order, which is append-only and
          so does not always put the tiers of one product next to each other. On
@@ -1775,7 +1805,7 @@ function initBundleOffer() {
      ₹1,159 ask sixty seconds into a first visit is not an offer, it is a
      wall. These two are "all of one kind", which is a decision someone can
      make without a spreadsheet. */
-  var OFFERED = ["bundle-tools", "bundle-research-v2"];
+  var OFFERED = ["bundle-tools", "bundle-research-v3"];
   var SKIP_PAGES = ["policies", "contact", "library", "my-library", "cv"];
 
   function stored(store, key) {
@@ -3876,24 +3906,24 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "Digital products are delivered instantly — all sales are final." },
 
     // ---- Products ----
-    { title: "Triveni Turbine — Full Report Kit", type: "product", url: "ttl.html#offers",
-      keywords: "triveni turbine triturbine deep dive dossier company report model checklist 399",
-      snippet: "172-page dossier, management report card, financial model and answered checklist — ₹399." },
-    { title: "Triveni Turbine — Free Preview", type: "product", url: "ttl.html#preview",
-      keywords: "triveni turbine preview free sample dossier 10 pages",
-      snippet: "Three of the fourteen lead findings, in full. Free." },
+    { title: "Solar, Wind & BESS EPC Decoded", type: "product", url: "renewable-epc.html#offers",
+      keywords: "solar wind battery bess epc renewable contractor engineering procurement construction sterling wilson waaree kpi green tender lcoe valuation databook model free sample 349 499",
+      snippet: "495 pages on renewable EPC, from first principles to valuing a listed contractor — from ₹349, with a free sample." },
+    { title: "Triveni Turbine — The Deep Dive (Free)", type: "product", url: "ttl.html#get",
+      keywords: "triveni turbine triturbine deep dive dossier company report model checklist free",
+      snippet: "172-page dossier, management report card, financial model and answered checklist — free." },
     { title: "The Master Investment Checklist", type: "product", url: "checklist.html#offers",
-      keywords: "checklist 594 questions munger buffett li lu framework tracker india 199 399 ai skill",
-      snippet: "594 questions across 13 parts, plus an 18-sheet tracker — from ₹199." },
+      keywords: "checklist 594 questions munger buffett li lu framework tracker india 99 299 ai skill free sample chapter",
+      snippet: "594 questions across 13 parts, plus an 18-sheet tracker — from ₹99, with a free sample." },
     { title: "The Field Guide", type: "product", url: "field-guide.html#pricing",
-      keywords: "field guide book 399 419 pages",
-      snippet: "The complete 419-page master book — ₹399." },
+      keywords: "field guide book 299 419 pages free sample chapter",
+      snippet: "The complete 419-page master book — ₹299, with two chapters free." },
     { title: "Complete Investor Bundle", type: "product", url: "field-guide.html#pricing",
-      keywords: "bundle 499 dataset filings excel",
-      snippet: "The Field Guide plus the 194-company dataset and 162 filings — ₹499." },
+      keywords: "bundle 399 dataset filings excel",
+      snippet: "The Field Guide plus the 194-company dataset and 162 filings — ₹399." },
 
     { title: "Indian Buybacks Decoded", type: "product", url: "indian-buybacks.html#offers",
-      keywords: "buyback buybacks tender offer open market acceptance ratio premium sebi backtest dataset data edition dashboard 299 499",
+      keywords: "buyback buybacks tender offer open market acceptance ratio premium sebi backtest dataset data edition dashboard 299 499 free sample chapter",
       snippet: "606 Indian buybacks since 2005, backtested trade by trade — the report from ₹299, the Data Edition ₹499." },
     { title: "Oriana Power — The Deep Dive (Free)", type: "product", url: "oriana-power.html#get",
       keywords: "oriana power solar epc spv spvs batteries bess captive open access nse emerge sme deep dive company report forensic red flags free pdf",
