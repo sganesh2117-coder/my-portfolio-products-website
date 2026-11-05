@@ -48,20 +48,52 @@
 
   <main>
     <!-- =============== PAGE HEAD =============== -->
-    <section class="page-head container">
-      <p class="micro-label micro-label--accent">Playbook + scanner bot · 2026 Edition</p>
-      <h1>A spread is <em class="serif-italic">not a profit.</em></h1>
-      <p class="lede">
-        Buybacks, open offers, delistings, rights issues, demergers — fourteen kinds of Indian corporate deal, each with its own arithmetic and its own way of disappointing you. This is the arithmetic, worked in full, plus an optional bot that finds every live one before breakfast.
-      </p>
-      <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
-        <a class="btn btn--gold" href="#offers">See all three options <span class="arrow">→</span></a>
-        <a class="btn" href="#inside">What it covers</a>
-        <!-- The rating block, filled by REVIEWS.paintHero() in js/main.js. It takes
-             its product ids from the [data-reviews] section below, so this page
-             names them exactly once. Stays hidden until there is a real number in
-             it: an empty rating box only advertises that nobody has bought this. -->
-        <a class="btn rv-hero" href="#reviews" data-rv-hero hidden></a>
+    <section class="page-head page-head--film container">
+      <div class="ph-copy">
+        <p class="micro-label micro-label--accent">Playbook + scanner bot · 2026 Edition</p>
+        <h1>A spread is <em class="serif-italic">not a profit.</em></h1>
+        <p class="lede">
+          Buybacks, open offers, delistings, rights issues, demergers — fourteen kinds of Indian corporate deal, each with its own arithmetic and its own way of disappointing you. This is the arithmetic, worked in full, plus an optional bot that finds every live one before breakfast.
+        </p>
+        <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+          <a class="btn btn--gold" href="#offers">See all three options <span class="arrow">→</span></a>
+          <a class="btn" href="#inside">What it covers</a>
+          <!-- The rating block, filled by REVIEWS.paintHero() in js/main.js. It takes
+               its product ids from the [data-reviews] section below, so this page
+               names them exactly once. Stays hidden until there is a real number in
+               it: an empty rating box only advertises that nobody has bought this. -->
+          <a class="btn rv-hero" href="#reviews" data-rv-hero hidden></a>
+        </div>
+      </div>
+
+      <!-- =============== PROMO FILM ===============
+           Same component as indian-buybacks.html, wired by wirePromoVideo()
+           in js/main.js: autoplays muted, loops, pauses off screen, with
+           Pause and Sound buttons. 720p for phones, 1080p otherwise. -->
+      <div class="ph-film">
+        <figure class="promo-video" data-promo-video>
+          <video controls muted loop playsinline preload="metadata"
+                 poster="assets/promo-special-situations/poster.webp" width="1920" height="1080"
+                 aria-label="24-second film: a look inside Special Situations, the Playbook and the Scanner">
+            <source src="assets/promo-special-situations/promo-720.mp4" type="video/mp4" media="(max-width: 720px)">
+            <source src="assets/promo-special-situations/promo-1080.mp4" type="video/mp4">
+          </video>
+          <div class="pv-controls" hidden>
+            <button type="button" class="pv-btn" data-pv-play aria-pressed="false" aria-label="Pause the film">
+              <svg class="pv-i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+              <svg class="pv-i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.2v13.6a.6.6 0 00.9.5l10.6-6.8a.6.6 0 000-1L8.9 4.7a.6.6 0 00-.9.5z"/></svg>
+            </button>
+            <button type="button" class="pv-btn pv-btn--sound" data-pv-sound aria-pressed="false" aria-label="Turn sound on">
+              <svg class="pv-i-muted" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.5h3.2L12 5.2v13.6l-4.8-4.3H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+              <svg class="pv-i-sound" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.5h3.2L12 5.2v13.6l-4.8-4.3H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 9a4.2 4.2 0 010 6M18.3 6.5a8 8 0 010 11"/></svg>
+              <span class="pv-hint">Tap for sound</span>
+            </button>
+          </div>
+        </figure>
+        <div class="pv-cta">
+          <p><b>Playbook ₹299</b> · <b>Scanner ₹399</b> · <b>Both ₹499</b> · one-time, instant download</p>
+          <a class="btn btn--gold" href="#offers">See all three options <span class="arrow">→</span></a>
+        </div>
       </div>
     </section>
 

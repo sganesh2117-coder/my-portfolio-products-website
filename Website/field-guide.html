@@ -17,38 +17,8 @@
   <script src="js/main.js?v=23" defer></script>
   <style>
     /* ---- page-specific styles (product) ---- */
-    .product-hero {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: var(--space-4);
-      align-items: center;
-      padding-top: 9rem;
-      padding-bottom: var(--space-4);
-    }
-    .product-hero h1 { font-size: clamp(2.2rem, 5.5vw, 4rem); margin: 1rem 0; }
-    .product-hero .lead { color: var(--muted); font-size: 1.1rem; max-width: 34rem; }
-    .product-hero .trustline { margin-top: 1.5rem; font-size: var(--size-small); color: var(--faint); }
-    .product-hero .trustline b { color: var(--ink); }
-    .cover-wrap { position: relative; }
-    .cover-wrap img {
-      max-width: 340px; margin: 0 auto; border-radius: 6px;
-      box-shadow: 0 40px 80px -30px rgba(0,0,0,0.8);
-      transform: rotateY(-8deg) rotateX(1deg);
-      perspective: 1200px;
-      border: 1px solid var(--hairline);
-    }
-    .cover-badge {
-      position: absolute; top: 8px; left: 4px; z-index: 2;
-      background: var(--accent); color: #0B0B0C;
-      font-size: var(--size-micro); font-weight: 600; letter-spacing: 0.1em;
-      padding: 0.4rem 1rem; border-radius: 100px; transform: rotate(-4deg);
-    }
-    @media (max-width: 900px) {
-      .product-hero { grid-template-columns: 1fr; padding-top: 7rem; text-align: left; }
-      .cover-wrap { order: -1; }
-      .cover-wrap img { max-width: 220px; transform: none; }
-    }
-
+    .trustline { margin-top: 1.5rem; font-size: var(--size-small); color: var(--faint); }
+    .trustline b { color: var(--ink); }
 
     .gal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
     .gal figure {
@@ -153,12 +123,16 @@
   </header>
 
   <main>
-    <!-- =============== PRODUCT HERO =============== -->
-    <section class="product-hero container">
-      <div>
-        <span class="micro-label micro-label--accent">A Value Investor's Field Guide · 2026 Edition</span>
+    <!-- =============== PAGE HEAD ===============
+         The film replaced the static 3D cover here in 2026-11: the cover is
+         in the film's first seconds and in the carousel below. Same layout as
+         indian-buybacks.html -- beside the headline on a wide screen, straight
+         under it on a phone. -->
+    <section class="page-head page-head--film container">
+      <div class="ph-copy">
+        <p class="micro-label micro-label--accent">A Value Investor's Field Guide · 2026 Edition</p>
         <h1>The Indian Power Sector, <em class="serif-italic">decoded</em> for value investors.</h1>
-        <p class="lead">
+        <p class="lede">
           A <b>419-page field guide</b> that maps <b>all 194 listed companies</b> across
           the power value chain — generation, the grid, storage, the exchanges, the
           financiers — explained from first principles for an investor with
@@ -175,9 +149,35 @@
         </div>
         <p class="trustline"><b>22 chapters</b> · <b>194 companies</b> mapped · <b>162 filings</b> · <b>217 curated sources</b></p>
       </div>
-      <div class="cover-wrap fade-up">
-        <span class="cover-badge">419 pages</span>
-        <img src="assets/cover-field-guide.webp" alt="The Indian Power Sector — A Value Investor's Field Guide cover" width="800" height="1131">
+
+      <!-- =============== PROMO FILM ===============
+           Same component as indian-buybacks.html, wired by wirePromoVideo()
+           in js/main.js: autoplays muted, loops, pauses off screen, with
+           Pause and Sound buttons. 720p for phones, 1080p otherwise. -->
+      <div class="ph-film">
+        <figure class="promo-video" data-promo-video>
+          <video controls muted loop playsinline preload="metadata"
+                 poster="assets/promo-field-guide/poster.webp" width="1920" height="1080"
+                 aria-label="24-second film: a look inside The Indian Power Sector field guide">
+            <source src="assets/promo-field-guide/promo-720.mp4" type="video/mp4" media="(max-width: 720px)">
+            <source src="assets/promo-field-guide/promo-1080.mp4" type="video/mp4">
+          </video>
+          <div class="pv-controls" hidden>
+            <button type="button" class="pv-btn" data-pv-play aria-pressed="false" aria-label="Pause the film">
+              <svg class="pv-i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+              <svg class="pv-i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.2v13.6a.6.6 0 00.9.5l10.6-6.8a.6.6 0 000-1L8.9 4.7a.6.6 0 00-.9.5z"/></svg>
+            </button>
+            <button type="button" class="pv-btn pv-btn--sound" data-pv-sound aria-pressed="false" aria-label="Turn sound on">
+              <svg class="pv-i-muted" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.5h3.2L12 5.2v13.6l-4.8-4.3H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+              <svg class="pv-i-sound" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.5h3.2L12 5.2v13.6l-4.8-4.3H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 9a4.2 4.2 0 010 6M18.3 6.5a8 8 0 010 11"/></svg>
+              <span class="pv-hint">Tap for sound</span>
+            </button>
+          </div>
+        </figure>
+        <div class="pv-cta">
+          <p><b>Two chapters free</b> · <b>Field Guide ₹299</b> · <b>Complete Investor Bundle ₹399</b></p>
+          <a class="btn btn--gold" href="#pricing">See both editions <span class="arrow">→</span></a>
+        </div>
       </div>
     </section>
 
