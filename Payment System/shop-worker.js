@@ -63,13 +63,15 @@
         stays deployed as a rollback path but has no caller. ---- */
 const ITEMS = {
   book:           { name: "The Field Guide (Book)",                  INR: 29900, USD:  799 }, // ₹299 / $7.99
-  bundle:         { name: "Complete Investor Bundle",                 INR: 39900, USD:  999 }, // ₹399 / $9.99
+  bundle:         { name: "Indian Power Sector Field Guide — Complete Bundle", INR: 39900, USD:  999 }, // ₹399 / $9.99
   /* ^ NOT one of the BUNDLES defined below: this is the Field Guide plus its
      own source dataset -- a deluxe edition of ONE product, delivered from
-     Drive (see EXTERNAL). It keeps the name it has always been sold under;
-     a 2026 rename to "Field Guide — Complete Edition" was reverted because
-     buyers already know it by this one. It is not in MIXABLE, so it can never
-     end up in a cart beside "book" -- the only collision that mattered. */
+     Drive (see EXTERNAL). Sold for years as "Complete Investor Bundle"; since
+     2026-11 the name says whose bundle it is, because in the build-your-own
+     cart, beside "The Complete Research Library", a bare "Complete Investor
+     Bundle" read like the whole shop. It still ends in "Complete Bundle", so
+     past buyers recognise it. MIX_EXCLUSIVE keeps it out of any cart that
+     also holds "book" -- the only collision that matters. */
   /* ttl (Triveni Turbine — Full Report Kit) was here at ₹299 / $11.99 until
      2026-11. It is now FREE, through /lead, because selling research on one
      listed company needs a SEBI research-analyst registration Ganesh does not

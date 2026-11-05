@@ -1156,7 +1156,7 @@ for (const [product, amount, label, external] of [
   // answers with a 302 to the configured link instead of streaming bytes.
   ["transcriber", 19900, "Offline Transcriber", "https://drive.example.com/transcriber"],
   ["any2md", 19900, "Any2MD", "https://drive.example.com/any2md"],
-  ["bundle", 39900, "Complete Investor Bundle", "https://drive.example.com/bundle"],
+  ["bundle", 39900, "Indian Power Sector Field Guide — Complete Bundle", "https://drive.example.com/bundle"],
   ["epc", 34900, "Solar, Wind & BESS EPC Decoded"],
   ["epc-data", 49900, "EPC Decoded — Book + Data"],
   ["checklist", 9900, "Master Investment Checklist"],

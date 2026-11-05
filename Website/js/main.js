@@ -699,7 +699,7 @@ const BUNDLES = [
    because "book" is the worker's id for the Field Guide while the catalog
    card calls it "field-guide" — the popup has to speak the worker's ids. */
 const BUNDLE_PART_NAMES = {
-  bundle:          "Complete Investor Bundle (Field Guide + 162 filings)",
+  bundle:          "Indian Power Sector Field Guide — Complete Bundle (with 162 filings)",
   book:            "The Power Sector Field Guide",
   ttl:             "Triveni Turbine — Full Report Kit",
   checklist:       "The Master Investment Checklist",
@@ -773,7 +773,7 @@ const CART_ITEMS = [
   {
     id:    "bundle",
     group: "research",
-    name:  "Complete Investor Bundle",
+    name:  "Indian Power Sector Field Guide — Complete Bundle",
     note:  "The Field Guide, plus the 194-company dataset and 162 filings (~2 GB)",
     cover: "assets/covers/field-guide-3d.webp",
     price: { INR: 39900, USD: 999 }
@@ -3918,8 +3918,8 @@ document.addEventListener("DOMContentLoaded", function () {
     { title: "The Field Guide", type: "product", url: "field-guide.html#pricing",
       keywords: "field guide book 299 419 pages free sample chapter",
       snippet: "The complete 419-page master book — ₹299, with two chapters free." },
-    { title: "Complete Investor Bundle", type: "product", url: "field-guide.html#pricing",
-      keywords: "bundle 399 dataset filings excel",
+    { title: "Indian Power Sector Field Guide — Complete Bundle", type: "product", url: "field-guide.html#pricing",
+      keywords: "bundle complete investor bundle indian power sector 399 dataset filings excel",
       snippet: "The Field Guide plus the 194-company dataset and 162 filings — ₹399." },
 
     { title: "Indian Buybacks Decoded", type: "product", url: "indian-buybacks.html#offers",
