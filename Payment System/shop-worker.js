@@ -240,24 +240,34 @@ const BUNDLES = {
      = ₹996 list; sold at ₹799, 19.8% off. Note sss-playbook here and sss-bot
      in bundle-tools: the two tiers never appear in the same order. */
   "bundle-ultimate-v3":    { name: "The Complete Research Library",
-                             parts: ["bundle", "checklist-ai", "buybacks-data", "epc-data"],
-                             INR: 129900, USD: 3499 },
-  /* ^ 2026-11. The top tier of every paid study: the Complete Investor Bundle,
-     the checklist with the AI skill, the buyback Data Edition and EPC Book +
-     Data. Triveni left (it is free now). ₹399 + ₹299 + ₹499 + ₹499 = ₹1,696
-     list; sold at ₹1,299, 23.4% off. $45.96 list; $34.99. */
+                             parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data",
+                                     "epc-data", "deck", "oriana", "ttl"],
+                             INR: 149900, USD: 3999 },
+  /* ^ 2026-11. Every paid study: the Field Guide's Complete Bundle, the
+     checklist with the AI skill, the Special Situations Playbook, the buyback
+     Data Edition and EPC Book + Data. ₹399 + ₹299 + ₹299 + ₹499 + ₹499 =
+     ₹1,995 list; sold at ₹1,499, 24.9% off. $53.95 list; $39.99.
+     The last three parts are the FREE research (no ITEMS row, so they add ₹0;
+     see discounted()). They are delivered with the order for the same reason
+     bundle-tools carries the free tools. Single-company research is free for
+     everyone at /lead, and stays ₹0 here: the price is for the paid parts.
+     The Playbook and the free parts were added in place the week v3 launched
+     -- adding to a bundle only ever gives its past buyers more. It was ₹1,299
+     / $34.99 without them. */
   "bundle-research-v3":    { name: "The Research Starter",
-                             parts: ["book", "checklist", "sss-playbook", "buybacks", "epc"],
+                             parts: ["book", "checklist", "sss-playbook", "buybacks", "epc",
+                                     "deck", "oriana", "ttl"],
                              INR: 99900, USD: 2999 },
   /* ^ 2026-11. The reading plus the EPC book. ₹299 + ₹99 + ₹299 + ₹299 + ₹349
-     = ₹1,345 list; sold at ₹999, 25.7% off. $38.95 list; $29.99. */
+     = ₹1,345 list; sold at ₹999, 25.7% off. $38.95 list; $29.99. Plus the
+     same three free parts as the Library. */
 };
 
 /* Bundles still delivered for past orders but no longer SOLD. /checkout
    refuses them; /verify, /webhook and /library still resolve them, because
-   they keep their parts and their ITEMS rows. Every bundle holding ttl is
-   here: Triveni is free now, and a paid bundle with it inside would still be
-   selling single-company research. */
+   they keep their parts and their ITEMS rows. Every bundle that CHARGED for
+   ttl is here: Triveni is free now. The two v3 bundles also hold ttl, but as a
+   free part worth ₹0, beside the other free research. */
 const RETIRED = new Set(["bundle-ttl-checklist", "bundle-book-ttl", "bundle-complete",
                          "bundle-ultimate", "bundle-research",
                          "bundle-ultimate-v2", "bundle-research-v2"]);
@@ -387,7 +397,8 @@ function bundleMatching(parts) {
    advertises. Kept as one shared helper so the two can never drift apart. */
 function discounted(parts, cur) {
   /* A part with no ITEMS row is a FREE product bundled in for goodwill --
-     bundle-tools carries two of them. It contributes nothing to the price and
+     bundle-tools carries the two free tools, the v3 research bundles the free
+     research. It contributes nothing to the price and
      everything to the delivery, so it is scored as zero here rather than being
      rejected. Every OTHER caller has already validated its parts: parseMix()
      only admits MIXABLE ids, all of which have rows. */
@@ -441,7 +452,7 @@ function isDeliverable(env, id) {
 const FREE_NAMES = {
   "html-to-mp4": "HTML to MP4 Studio",
   "fin-model":   "Interactive Excel Model Generator",
-  deck:          "The Indian Power Sector — Free Screen",
+  deck:          "70 Indian Power Stocks, Screened",   // "The Indian Power Sector — Free Screen" until 2026-11
   "ttl-preview": "Triveni Turbine — Dossier Preview",
   oriana:        "Oriana Power — The Deep Dive",
   ttl:           "Triveni Turbine — Full Report Kit",

@@ -11,13 +11,15 @@ the real kerning, the real accent colour and real CSS 3D perspective for free.
 Source art lives outside the repo (the "- secrets" folder and the Substack
 working directory). Only the derived WebPs under Website/assets/ are tracked.
 
-Usage:  python tools/build-images.py [covers|panels|all]
+Usage:  python tools/build-images.py [covers|panels|deck|all]
+        ("deck" rebuilds only the free deck's cover and hero slide)
 """
 
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import fitz  # PyMuPDF
@@ -62,6 +64,7 @@ def shoot(html: str, out_png: Path, w: int, h: int, scale: int = 2) -> None:
     """Render an HTML string to a PNG at exactly w*scale by h*scale."""
     page = WORK / (out_png.stem + ".html")
     page.write_text(html, encoding="utf-8")
+    out_png.unlink(missing_ok=True)   # never mistake last run's PNG for this one
     subprocess.run(
         [
             str(EDGE),
@@ -77,6 +80,15 @@ def shoot(html: str, out_png: Path, w: int, h: int, scale: int = 2) -> None:
         capture_output=True,
         check=False,
     )
+    # msedge.exe can hand the job to a child process and return before the PNG
+    # is on disk (seen 2026-11), so wait for the file rather than trusting the
+    # exit -- and for its size to settle, so we never read a half-written one.
+    last = -1
+    for _ in range(120):
+        if out_png.exists() and out_png.stat().st_size == last > 0:
+            break
+        last = out_png.stat().st_size if out_png.exists() else -1
+        time.sleep(0.5)
     if not out_png.exists():
         raise RuntimeError(f"headless render produced nothing for {out_png.name}")
 
@@ -225,11 +237,86 @@ FIELD_GUIDE_FACE = (
 )
 
 
+# The free deck. Until 2026-11 its face was the old hero promo panel, headed
+# "THE INDIAN POWER SECTOR" -- the same three words, in the same type, as the
+# Field Guide sitting beside it on the products grid, so the two read as one
+# product. Renamed "70 Indian Power Stocks, Screened" and given its own face in
+# the Field Guide's structure, led by the number and the word "stocks".
+DECK_FACE = (
+    f"<meta charset='utf-8'><style>{BASE_CSS}{FACE_CSS}"
+    ".f-title{font-size:136px}</style>"
+    "<div class='f-top'>"
+    "<div class='f-eyebrow'>Free · 160+ pages · 2026</div>"
+    "<div class='f-mark'>Ganesh S / Power</div></div>"
+    "<div class='f-mid'>"
+    "<div class='f-kicker'>One month of research, distilled — two pages on every "
+    "listed name in India's power chain.</div>"
+    "<div class='f-title'>70 INDIAN<br>POWER STOCKS<br><em>SCREENED</em></div>"
+    "<div class='f-rule'></div>"
+    "<div class='f-body'><b>One Munger–Buffett filter</b>, applied twice — once to "
+    "the business, once to the price. The five that pass both, and the sixteen "
+    "quality names you probably missed.</div>"
+    "<div class='f-stats'>"
+    "<div class='s'><div class='n'>70</div><div class='l'>Listed power stocks</div></div>"
+    "<div class='s'><div class='n'>2</div><div class='l'>Pages on each</div></div>"
+    "<div class='s'><div class='n'>5</div><div class='l'>Pass both filters</div></div>"
+    "<div class='s'><div class='n'>16</div><div class='l'>Names you missed</div></div>"
+    "</div>"
+    "<div class='f-author'>Ganesh S</div>"
+    "<div class='f-cred'>CA Finalist · Passed Level II, CFA Program · iamgani.com</div>"
+    "</div>"
+    "<div class='f-foot'><span>70 Indian Power Stocks, Screened · 2026</span>"
+    "<span>Educational content — not investment advice</span></div>"
+)
+
+# The same title as the deck page's first carousel slide (4:5), replacing the
+# old hero panel. It is also the page's og:image and the thumbnail in the
+# site-wide "free deck" slide-in, so all three change together.
+DECK_HERO = (
+    f"<meta charset='utf-8'><style>{BASE_CSS}"
+    f"body{{width:{PANEL_W}px;height:{PANEL_H}px;overflow:hidden;padding:96px 98px 80px;"
+    "display:flex;flex-direction:column;"
+    f"background:radial-gradient(62% 40% at 94% 0%, rgba(191,245,74,.10) 0%, transparent 62%),{BG}}}"
+    ".top{display:flex;justify-content:space-between;align-items:baseline}"
+    f".eb{{font-family:Inter,sans-serif;font-size:20px;font-weight:600;letter-spacing:.32em;"
+    f"text-transform:uppercase;color:{ACCENT}}}"
+    f".mark{{font-family:Anton,Impact,sans-serif;font-size:27px;text-transform:uppercase;color:{INK}}}"
+    f".mark b{{font-weight:400;color:{ACCENT}}} .mark i{{font-style:normal;color:{MUTED}}}"
+    ".mid{flex:1;display:flex;flex-direction:column;justify-content:center}"
+    f".kick{{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:38px;color:{MUTED};"
+    "margin-bottom:26px}"
+    ".t{font-family:Anton,Impact,sans-serif;font-size:168px;line-height:.9;"
+    "text-transform:uppercase;letter-spacing:.005em}"
+    f".t em{{font-style:normal;color:{ACCENT}}}"
+    f".rule{{width:124px;height:9px;background:{ACCENT};border-radius:2px;margin:52px 0 46px}}"
+    f".b{{font-family:Fraunces,Georgia,serif;font-size:40px;line-height:1.42;color:{INK};max-width:1000px}}"
+    f".b b{{color:{ACCENT}}}"
+    f".btn{{align-self:flex-start;margin-top:64px;background:{ACCENT};color:{BG};"
+    "font-family:Inter,sans-serif;font-size:30px;font-weight:600;padding:22px 38px;border-radius:10px}"
+    f".foot{{display:flex;justify-content:space-between;border-top:1px solid rgba(242,239,232,.14);"
+    f"padding-top:24px;font-family:Inter,sans-serif;font-size:15px;font-weight:600;"
+    f"letter-spacing:.16em;text-transform:uppercase;color:{MUTED}}}"
+    "</style>"
+    "<div class='top'><div class='eb'>Free · 160+ pages</div>"
+    "<div class='mark'>Ganesh S <b>/</b> <i>Power</i></div></div>"
+    "<div class='mid'>"
+    "<div class='kick'>One month of research, distilled —</div>"
+    "<div class='t'>70 Indian<br>power stocks<br><em>screened</em></div>"
+    "<div class='rule'></div>"
+    "<div class='b'><b>Two pages on each.</b> One Munger–Buffett filter. "
+    "The five that pass — and the names you missed.</div>"
+    "<div class='btn'>Free 160+ page deck ↓</div>"
+    "</div>"
+    "<div class='foot'><span>70 Indian Power Stocks, Screened</span>"
+    "<span>Educational content — not investment advice</span></div>"
+)
+
+
 COVERS = [
     # slug,        face image,                                       caption,                                   sub
     ("deck",         "face_deck.png",
-     "160+ PAGES · <i>70 COMPANIES</i> · FREE",
-     "A value investor's screen · iamgani.com"),
+     "160+ PAGES · <i>70 STOCKS</i> · FREE",
+     "Two pages on each · iamgani.com"),
     ("ttl",          "face_ttl.png",
      "172 PAGES · <i>1,200+ SOURCES</i> · 4 FILES",
      "Triveni Turbine · deep dive · iamgani.com"),
@@ -274,34 +361,44 @@ def prepare_faces() -> None:
     to_webp(WORK / "face_field-guide.png", WEB / "assets" / "cover-field-guide.webp",
             800, 1131, budget_kb=110)
 
-    # Pitch deck — the source PDF is landscape and would break the grid, so we
-    # use its hero promo panel, which is the deck's de-facto cover art. Cropped
-    # from 4:5 to A4 proportions so it sits as the same shaped object.
-    hero = Image.open(WEB / "assets" / "promo" / "1_hero.webp").convert("RGB")
-    target_ratio = 1 / 1.414
-    new_w = int(hero.height * target_ratio)
-    left = (hero.width - new_w) // 2
-    hero.crop((left, 0, left + new_w, hero.height)).save(WORK / "face_deck.png")
+    # Pitch deck — the source PDF is landscape and would break the grid, so its
+    # face is composed here instead. See DECK_FACE above.
+    shoot(DECK_FACE, WORK / "face_deck.png", FACE_W, FACE_H)
 
     for slug, face, _, _ in COVERS:
         print(f"  {face}  {Image.open(WORK / face).size}")
+
+
+def render_cover(slug: str, face: str, caption: str, sub: str) -> None:
+    html = (
+        f"<meta charset='utf-8'><style>{BASE_CSS}{COVER_CSS}</style>"
+        f"<div class='glow'></div><div class='floor'></div>"
+        f"<div class='stage'><div class='book'>"
+        f"<img src='{(WORK / face).as_uri()}'></div></div>"
+        f"<div class='caption'><div class='big'>{caption}</div>"
+        f"<div class='sub'>{sub}</div></div>"
+    )
+    png = WORK / f"cover_{slug}.png"
+    shoot(html, png, COVER_W, COVER_H)
+    to_webp(png, COVERS_OUT / f"{slug}-3d.webp", COVER_W, COVER_H, budget_kb=120)
 
 
 def build_covers() -> None:
     prepare_faces()
     print("Rendering 3D covers…")
     for slug, face, caption, sub in COVERS:
-        html = (
-            f"<meta charset='utf-8'><style>{BASE_CSS}{COVER_CSS}</style>"
-            f"<div class='glow'></div><div class='floor'></div>"
-            f"<div class='stage'><div class='book'>"
-            f"<img src='{(WORK / face).as_uri()}'></div></div>"
-            f"<div class='caption'><div class='big'>{caption}</div>"
-            f"<div class='sub'>{sub}</div></div>"
-        )
-        png = WORK / f"cover_{slug}.png"
-        shoot(html, png, COVER_W, COVER_H)
-        to_webp(png, COVERS_OUT / f"{slug}-3d.webp", COVER_W, COVER_H, budget_kb=120)
+        render_cover(slug, face, caption, sub)
+
+
+def build_deck() -> None:
+    """Only the free deck's art: its 3D cover and its first carousel slide.
+    Needs none of the source folders, unlike build_covers()."""
+    print("Rendering the deck cover and hero slide…")
+    shoot(DECK_FACE, WORK / "face_deck.png", FACE_W, FACE_H)
+    render_cover(*next(c for c in COVERS if c[0] == "deck"))
+    shoot(DECK_HERO, WORK / "deck_hero.png", PANEL_W, PANEL_H)
+    to_webp(WORK / "deck_hero.png", WEB / "assets" / "promo" / "1_hero.webp",
+            PANEL_W, PANEL_H, budget_kb=120)
 
 
 # --------------------------------------------------------------------------
@@ -501,6 +598,8 @@ def build_checklist_promo() -> None:
 
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if what == "deck":
+        build_deck()
     if what in ("checklist", "all"):
         build_checklist_promo()
     if what in ("covers", "all"):

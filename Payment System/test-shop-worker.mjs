@@ -1197,7 +1197,9 @@ for (const [product, amount, label, external] of [
 for (const [bundle, parts, inr, usd] of [
   ["bundle-book-checklist", ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip"], 34900, 1199],
   // ₹299 + ₹99 + ₹299 + ₹299 + ₹349 = ₹1,345 list; sold at the hand-set ₹999 / $29.99.
-  ["bundle-research-v3",    ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf", "Indian_Buybacks_Decoded.pdf", "RenW-EPC-Book1.pdf"], 99900, 2999],
+  // The last three files are the free research, delivered at ₹0.
+  ["bundle-research-v3",    ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf", "Indian_Buybacks_Decoded.pdf", "RenW-EPC-Book1.pdf",
+                             "IES_Power_Pitch_Deck.pdf", "Oriana-Power-The-Deep-Dive.pdf", "TTL-Full-Report-Kit.zip"], 99900, 2999],
   // Every bundle holding Triveni, and both -v2s, are RETIRED since 2026-11:
   // /checkout refuses them (asserted in the 2026-11 block at the end).
 ]) {
@@ -1454,7 +1456,7 @@ console.log("\n-- worker: the two new bundles are priced exactly as advertised -
   for (const [bundle, inr, usd] of [
     ["bundle-tools",        119900, 5099],
     ["bundle-research-v3",   99900, 2999],
-    ["bundle-ultimate-v3",  129900, 3499],
+    ["bundle-ultimate-v3",  149900, 3999],
   ]) {
     for (const [currency, want] of [["INR", inr], ["USD", usd]]) {
       const price = (await call(env, {
@@ -1484,7 +1486,7 @@ console.log("\n-- worker: a bundle bought with a dead tab is still delivered in 
   eq("webhook 200", res.status, 200);
   eq("exactly one receipt", emailCalls.length, 1);
   const receipt = emailCalls[0].htmlContent || emailCalls[0].html || JSON.stringify(emailCalls[0]);
-  eq("receipt carries five download links", (receipt.match(/\/download\?t=/g) || []).length, 5);
+  eq("receipt carries eight download links (five paid, three free)", (receipt.match(/\/download\?t=/g) || []).length, 8);
 }
 
 console.log("\n-- worker: /library lists all of a bundle's files, not just the first --");
@@ -2195,8 +2197,8 @@ console.log("\n-- 2026-11: EPC on sale, Triveni free, samples, v3 bundles --");
   eq("epc-data is ₹499", pricing.products["epc-data"] && pricing.products["epc-data"].INR, "₹499");
   eq("research v3 is ₹999", pricing.products["bundle-research-v3"] && pricing.products["bundle-research-v3"].INR, "₹999");
   eq("research v3 is $29.99", pricing.products["bundle-research-v3"] && pricing.products["bundle-research-v3"].USD, "$29.99");
-  eq("ultimate v3 is ₹1299", pricing.products["bundle-ultimate-v3"] && pricing.products["bundle-ultimate-v3"].INR, "₹1299");
-  eq("ultimate v3 is $34.99", pricing.products["bundle-ultimate-v3"] && pricing.products["bundle-ultimate-v3"].USD, "$34.99");
+  eq("ultimate v3 is ₹1499", pricing.products["bundle-ultimate-v3"] && pricing.products["bundle-ultimate-v3"].INR, "₹1499");
+  eq("ultimate v3 is $39.99", pricing.products["bundle-ultimate-v3"] && pricing.products["bundle-ultimate-v3"].USD, "$39.99");
   check("ttl has no price any more", !pricing.products.ttl);
 
   const ttlCheckout = await call(env, { method: "POST", path: "/checkout",
@@ -2223,9 +2225,11 @@ console.log("\n-- 2026-11: EPC on sale, Triveni free, samples, v3 bundles --");
   }
 
   const v3 = await buyItem(env, "bundle-ultimate-v3", "v3@example.com", "pay_v3");
-  eq("ultimate v3 delivers four parts",
+  eq("ultimate v3 delivers its five paid parts and the three free ones",
      (v3.verified.downloads || []).map((d) => d.id).sort().join(","),
-     "bundle,buybacks-data,checklist-ai,epc-data");
+     "bundle,buybacks-data,checklist-ai,deck,epc-data,oriana,sss-playbook,ttl");
+  check("the free parts carry their free names in the receipt",
+        /70 Indian Power Stocks, Screened/.test(emailCalls[emailCalls.length - 1].htmlContent || ""));
 
   const both = await call(env, { method: "POST", path: "/checkout",
     body: { email: "t@example.com", phone: "9999999999", product: "mix:epc+epc-data" } });
@@ -2236,6 +2240,25 @@ console.log("\n-- 2026-11: EPC on sale, Triveni free, samples, v3 bundles --");
     body: { email: "t@example.com", phone: "9999999999", product: "mix:book+checklist+sss-playbook+buybacks+epc" } })
     .then((r) => r.json());
   eq("a hand-built Research Starter costs the bundle price", folded.amount, 99900);
+  const foldedLib = await call(env, { method: "POST", path: "/checkout",
+    body: { email: "t@example.com", phone: "9999999999",
+            product: "mix:bundle+checklist-ai+sss-playbook+buybacks-data+epc-data" } })
+    .then((r) => r.json());
+  eq("a hand-built Library costs the bundle price", foldedLib.amount, 149900);
+
+  // The free research adds nothing to either price: the bundle with the free
+  // parts costs exactly what its paid parts alone fold into (asserted above),
+  // and a Library buyer now owns the free studies, so may review them.
+  resetFakes();
+  const env2 = envWithProducts();
+  await buyItem(env2, "bundle-ultimate-v3", "lib@example.com", "pay_lib");
+  const libToken = await mintLibraryToken(env2.RAZORPAY_KEY_SECRET, "lib@example.com");
+  const lib = await call(env2, { path: "/library?t=" + encodeURIComponent(libToken) }).then((r) => r.json());
+  const libIds = (lib.orders[0].downloads || []).map((d) => d.id);
+  eq("the Library order lists eight downloads", libIds.length, 8);
+  for (const free of ["deck", "oriana", "ttl"]) {
+    check("the Library's buyer finds " + free + " in their library", libIds.includes(free), libIds.join(","));
+  }
 }
 
 console.log("\n-- 2026-11: /lead gives away free things only --");

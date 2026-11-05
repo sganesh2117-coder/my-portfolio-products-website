@@ -161,9 +161,13 @@ const PRODUCTS = [
     id:           "deck",
     kind:         "free",
     group:        "research",
-    badge:        "Free download",
-    title:        "The Indian Power Sector — A Value Investor's Screen",
-    blurb:        "A free, primary-source screen of India's power sector — how the value chain fits together and where a value investor should look first.",
+    badge:        "Free download · 160+ pages · 70 stocks",
+    /* Renamed 2026-11 from "The Indian Power Sector — A Value Investor's
+       Screen": beside "The Indian Power Sector — A Value Investor's Field
+       Guide" the two cards read as one product. The new name leads with the
+       number and the word "stocks". */
+    title:        "70 Indian Power Stocks, Screened",
+    blurb:        "Two pages on every listed name in India's power chain — the business, the moat, the numbers, the red flags — put through one Munger–Buffett filter. The five that pass, and the names you missed.",
     priceDisplay: "Free",
     image:        "assets/covers/deck-3d.webp",
     url:          "pitch-deck.html",
@@ -664,14 +668,20 @@ const BUNDLES = [
      the old ones would have given everyone who already bought them the study
      for free. The worker keeps the old ids so those orders still resolve. */
   /* The -v3 ids replaced the -v2s on 2026-11, when Triveni went free and the
-     EPC book arrived. Same reason for new ids as last time. */
+     EPC book arrived. Same reason for new ids as last time. Later the same
+     week the Library gained the Special Situations Playbook (₹1,299 -> ₹1,499)
+     and both gained the free research as free parts. That was done in place,
+     not as -v4: adding to a bundle only ever gives its past buyers more. */
   {
     id:    "bundle-ultimate-v3",
     name:  "The Complete Research Library",
-    blurb: "The top tier of every paid study published here, in one order.",
-    parts: ["bundle", "checklist-ai", "buybacks-data", "epc-data"],
-    price: { INR: 129900, USD: 3499 },
-    list:  { INR: 169600, USD: 4596 }
+    blurb: "Every paid study published here, in one order, with the data wherever there is any — and the free research thrown in.",
+    parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data", "epc-data"],
+    /* The free research, delivered with the order at ₹0 -- same mechanism as
+       the free tools in bundle-tools below. */
+    freeParts: ["deck", "oriana", "ttl"],
+    price: { INR: 149900, USD: 3999 },
+    list:  { INR: 199500, USD: 5395 }
   },
   {
     id:    "bundle-tools",
@@ -690,6 +700,7 @@ const BUNDLES = [
     name:  "The Research Starter",
     blurb: "The reading, without the software: two sectors, a market study, a discipline and a strategy.",
     parts: ["book", "checklist", "sss-playbook", "buybacks", "epc"],
+    freeParts: ["deck", "oriana", "ttl"],
     price: { INR: 99900, USD: 2999 },
     list:  { INR: 134500, USD: 3895 }
   }
@@ -714,10 +725,12 @@ const BUNDLE_PART_NAMES = {
   "buybacks-data": "Indian Buybacks Decoded — Data Edition",
   epc:             "Solar, Wind & BESS EPC Decoded",
   "epc-data":      "Solar, Wind & BESS EPC Decoded — Book + Data",
-  /* The two free tools. They never appear in a cart -- only as parts of
-     bundle-tools, where the popup tags them "Free". */
+  /* The free products. They never appear in a cart -- only as free parts of
+     a bundle, where the popup tags them "Free". */
   "html-to-mp4":   "HTML to MP4 Studio",
-  "fin-model":     "Interactive Excel Model Generator"
+  "fin-model":     "Interactive Excel Model Generator",
+  deck:            "70 Indian Power Stocks, Screened",
+  oriana:          "Oriana Power — The Deep Dive"
 };
 
 /* ============================================================
@@ -3849,9 +3862,9 @@ document.addEventListener("DOMContentLoaded", function () {
     { title: "Contact", type: "page", url: "contact.html",
       keywords: "contact email linkedin substack special situations india listings tracker x youtube patreon",
       snippet: "Email, LinkedIn, Substack, X, YouTube and Patreon." },
-    { title: "The Indian Power Sector — A Value Investor's Screen (Free)", type: "page", url: "pitch-deck.html",
-      keywords: "free pitch deck screen 70 companies power sector download lead magnet no strings",
-      snippet: "A free 160+ page screen of India's power sector — 70 listed companies graded on business quality and investibility." },
+    { title: "70 Indian Power Stocks, Screened (Free)", type: "page", url: "pitch-deck.html",
+      keywords: "free pitch deck screen screened 70 stocks companies primers tearsheets power sector value investor's screen download no strings",
+      snippet: "Free, 160+ pages: two pages on each of 70 listed power stocks, graded on business quality and on price." },
     { title: "The Indian Power Sector — Field Guide", type: "page", url: "field-guide.html",
       keywords: "field guide power sector book chapters",
       snippet: "A 419-page field guide mapping all 194 listed companies across India's power value chain." },
@@ -4761,14 +4774,14 @@ document.addEventListener("DOMContentLoaded", function () {
       panel = document.createElement("div");
       panel.className = "deck-slidein";
       panel.setAttribute("role", "dialog");
-      panel.setAttribute("aria-label", "Get the free Indian Power Sector deck");
+      panel.setAttribute("aria-label", "Get the free deck: 70 Indian Power Stocks, Screened");
       panel.innerHTML =
         '<button type="button" class="deck-slidein-close" aria-label="Close">✕</button>' +
         '<div class="deck-slidein-top">' +
           '<div class="deck-slidein-thumb"><img src="assets/promo/1_hero.webp" alt="" loading="lazy"></div>' +
           '<div class="deck-slidein-copy">' +
-            '<p class="micro-label micro-label--accent">Free 160+ page deck</p>' +
-            '<p>70 listed companies, one Munger–Buffett filter — free, no strings.</p>' +
+            '<p class="micro-label micro-label--accent">Free · 70 Indian Power Stocks, Screened</p>' +
+            '<p>Two pages on each, one Munger–Buffett filter — free, no strings.</p>' +
           '</div>' +
         '</div>' +
         '<form class="notify-form" novalidate>' +

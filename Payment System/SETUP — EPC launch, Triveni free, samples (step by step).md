@@ -17,7 +17,8 @@ It takes about **25 minutes**, most of it waiting for uploads.
    - The old 10-page preview is gone from the site, but links already emailed still work.
 3. **New bundle versions.** People who bought the old versions keep exactly what they bought.
    - **The Research Starter** is now **₹999** ($29.99). The EPC Book is added.
-   - **The Complete Research Library** is now **₹1,299** ($34.99). EPC Book + Data is added and Triveni is gone.
+   - **The Complete Research Library** is now **₹1,499** ($39.99). EPC Book + Data and the Special Situations Playbook are added; Triveni is no longer a paid part.
+   - **Both also deliver the free research** at ₹0, tagged *Free* on the card, the way Every Tool & Skill delivers the free tools: 70 Indian Power Stocks, Oriana Power and Triveni Turbine.
 4. **Free sample chapters**, each email-gated:
    - **Field Guide:** Start Here and The Power Value Chain, 31 pages
    - **Buybacks:** the opening 13 pages
@@ -26,7 +27,10 @@ It takes about **25 minutes**, most of it waiting for uploads.
    Each sample ends with a page linking back to the full product. Sample downloads are **not** counted as buyers and can't leave reviews on the paid product.
 5. **A full table of contents** on the Field Guide, Buybacks, Checklist, Special Situations and EPC pages.
 6. **Promo films** on the Field Guide, Checklist, Special Situations and IPO Analyser pages. They work the same way as the Buybacks film: autoplay muted, loop, Pause and Sound buttons.
-7. **A security fix** (details at the end).
+7. **The free deck is renamed "70 Indian Power Stocks, Screened"**, with a new cover, so it no longer looks like the Field Guide beside it. Its page, its first slide and the "free deck" pop-up use the new name. The PDF itself is unchanged.
+8. **The Field Guide's top tier is called "Indian Power Sector Field Guide — Complete Bundle"** in the cart, checkout, receipts and library. On its own it read like the whole shop.
+9. **The bundle pop-up can be closed again.** On shorter laptop screens its top, and the × in it, sat under the site's header.
+10. **A security fix** (details at the end).
 
 **The order matters:** the files and the shop worker have to go up **before**
 the website. If the website goes first:
@@ -104,7 +108,7 @@ Press **Ctrl+F** and search for each of these:
 
 - **`"epc"`**: you should see `"INR":"₹349"` and `"USD":"$8.99"` right after it.
 - **`bundle-research-v3`**: you should see `"INR":"₹999"`.
-- **`bundle-ultimate-v3`**: you should see `"INR":"₹1299"`. The worker writes it without a comma; that's normal.
+- **`bundle-ultimate-v3`**: you should see `"INR":"₹1499"`. The worker writes it without a comma; that's normal.
 - **`"ttl"`**: there should be **no match**. Triveni has no price any more.
 
 If `epc` isn't there, the paste didn't take. Do steps 3–6 again, and make sure you replaced everything.
@@ -127,7 +131,8 @@ Open your site in a **private / incognito window**, so you see the new version, 
    - The first card under *Research* is **Solar, Wind & BESS EPC Decoded**, *From ₹349*.
    - **Triveni Turbine** shows *Free*.
    - There is no "Dossier Preview" card any more.
-   - The bundles further down show **₹1,299** and **₹999**.
+   - The free deck's card reads **70 Indian Power Stocks, Screened**, with the new cover.
+   - The bundles further down show **₹1,499** and **₹999**. Each lists 70 Indian Power Stocks, Oriana and Triveni with a green *Free* tag, and the Library lists the Special Situations Playbook.
 2. **`iamgani.com/renewable-epc`.**
    - The film plays silently beside the headline (above the text on a phone). Tap **Tap for sound** to hear it.
    - The slides swipe.
@@ -158,6 +163,8 @@ for, delivered and emailed end to end.
 
 # Things worth knowing
 
+- **Already pasted the shop worker earlier today?** Paste it once more: the Library's new price and the free extras live in it. Do the `/pricing` check again; the Library should now say ₹1499.
+- **Anyone who bought a v3 bundle before this change** gets the Playbook and the free extras in their library too. Adding to a bundle only ever gives its buyers more, so nothing needs doing.
 - **Past Triveni buyers are fine.**
   - Their download stays in their library (`/my-library`).
   - They still count on the Triveni page.
