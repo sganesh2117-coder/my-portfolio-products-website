@@ -65,20 +65,11 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <!-- ======================= HERO (mega editorial) ======================= -->
-    <section class="mega-hero container">
-      <div class="mega-corners">
-        <div class="corner-l">
-          <span class="micro-label micro-label--accent"><span class="pulse"></span>Open to opportunities</span>
-          <span class="micro-label">Investment Banking &amp; Hedge Funds</span>
-        </div>
-        <div class="corner-r">
-          <span class="micro-label">CA Finalist · CFA Level II</span>
-          <span class="micro-label">Bengaluru, India</span>
-        </div>
-      </div>
-
-      <!-- Concentric rings, centered behind the name, slowly rotating -->
+    <!-- ======================= H-1 HERO =======================
+         Name, what he does, credentials and the CV, all on the first screen
+         at 1440x900 and 375x812. The real <h1> text is the sr-only line; the
+         painted wordmark is aria-hidden so a screen reader hears one name. -->
+    <section class="mega-hero home-hero container" aria-labelledby="hero-name">
       <div class="hero-rings" aria-hidden="true">
         <svg class="rings-spin" viewBox="0 0 400 400" fill="none">
           <circle cx="200" cy="200" r="58"  stroke-width="9"/>
@@ -88,156 +79,266 @@
         </svg>
       </div>
 
-      <!-- The giant wordmark. The real <h1> is always present (SEO / no-JS /
-           reduced-motion / mobile fallback). On capable desktops the WebGL
-           canvas overlays it with the mouse-reactive warp + RGB-split. -->
+      <p class="home-avail"><span class="pulse" aria-hidden="true"></span>Open to equity research &amp; investment analysis roles · Bengaluru</p>
+
       <div class="gl-stage">
-        <h1 class="gl-head gl-head--mega">
-          <span class="gl-line">Ganesh S<span class="accent">.</span></span>
+        <h1 class="gl-head gl-head--mega" id="hero-name">
+          <span class="gl-line" aria-hidden="true">Ganesh S<span class="accent">.</span></span>
+          <span class="sr-only">Ganesh S, equity research analyst in Bengaluru</span>
         </h1>
         <canvas class="hero-gl" aria-hidden="true"></canvas>
       </div>
 
-      <p class="mega-tag">
-        Deep, primary-research equity analysis on India's power sector. I write
-        about <em>value investing</em> and build research products for serious investors.
+      <p class="mega-tag home-lede">
+        Equity research built from <em>primary filings</em>: company deep
+        dives, event-driven backtests, and the AI tools that run them.
       </p>
 
-      <div class="mega-actions">
-        <a class="btn btn--solid" href="/work">See my work <span class="arrow">→</span></a>
-        <a class="btn" href="/contact">Get in touch</a>
-      </div>
+      <ul class="chips home-chips" aria-label="Credentials">
+        <li class="chip chip--key"><span class="chip-dot" aria-hidden="true"></span>Passed CFA Level II</li>
+        <li class="chip">CA Final · May 2027</li>
+        <li class="chip">3-yr articleship · K C Mehta &amp; Co</li>
+        <li class="chip">Bengaluru</li>
+      </ul>
 
-      <span class="mega-scroll">Selected work <span class="down">↓</span></span>
-    </section>
-
-    <!-- ======================= TICKER ======================= -->
-    <div class="ticker" aria-hidden="true">
-      <div class="ticker-track">
-        <span>Equity Research</span><span>Value Investing</span><span>Financial Modelling</span><span>Valuation</span><span>India Power Sector</span><span>IND AS · IFRS</span><span>Audit &amp; Assurance</span><span>Capital Markets</span>
-      </div>
-    </div>
-
-    <!-- ======================= SELECTED WORK (hover-reveal) ======================= -->
-    <section class="section container">
-      <p class="micro-label fade-up" style="margin-bottom: 2rem;">Selected work</p>
-      <div class="worklist fade-up">
-        <a class="work-row" href="/field-guide">
-          <span class="wr-index">01</span>
-          <span class="wr-title">The Power Sector Field Guide</span>
-          <span class="wr-meta">419-page research</span>
-          <span class="wr-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a class="work-row" href="/work">
-          <span class="wr-index">02</span>
-          <span class="wr-title">Equity Research &amp; Valuation</span>
-          <span class="wr-meta">194 companies analysed</span>
-          <span class="wr-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a class="work-row" href="/ttl">
-          <span class="wr-index">03</span>
-          <span class="wr-title">Triveni Turbine — A Deep Dive</span>
-          <span class="wr-meta">1,200+ primary sources</span>
-          <span class="wr-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a class="work-row" href="/checklist">
-          <span class="wr-index">04</span>
-          <span class="wr-title">The Master Investment Checklist</span>
-          <span class="wr-meta">594 questions · 13 parts</span>
-          <span class="wr-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a class="work-row" href="/blog">
-          <span class="wr-index">05</span>
-          <span class="wr-title">Value Investing Essays</span>
-          <span class="wr-meta">Writing · Substack</span>
-          <span class="wr-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a class="work-row" href="/about">
-          <span class="wr-index">06</span>
-          <span class="wr-title">Audit &amp; Assurance</span>
-          <span class="wr-meta">Articleship · K C Mehta</span>
-          <span class="wr-arrow" aria-hidden="true">↗</span>
-        </a>
+      <div class="mega-actions home-actions">
+        <a class="btn btn--gold" href="#featured">View my research <span class="arrow" aria-hidden="true">↓</span></a>
+        <a class="btn" href="/assets/Ganesh-S-CV.pdf" download>Download CV <span class="btn-meta">PDF · 74 KB</span></a>
+        <a class="link-arrow" href="/hire">Hiring? Start here <span class="arrow" aria-hidden="true">→</span></a>
       </div>
     </section>
 
-    <!-- ======================= JOURNEY TEASER =======================
-         Five markers pulled from the JOURNEY array in js/main.js — the ones
-         flagged `home: true` there. Edit that list, not this markup. The rail
-         scrolls sideways inside itself on a phone; the page never does. -->
-    <section class="section container" id="journey-teaser">
-      <div class="section-head fade-up">
-        <h2>The path so far</h2>
-        <span class="micro-label">2020 — 2026</span>
-      </div>
-      <ol class="journey-rail fade-up" id="journey-rail"></ol>
-      <p style="margin-top: 2rem;">
-        <a class="link-arrow" href="/about#journey">See the full journey <span class="arrow">→</span></a>
-      </p>
-    </section>
-
-    <!-- ======================= STATS ======================= -->
-    <section class="section container">
-      <p class="micro-label fade-up" style="margin-bottom: 2rem;">The work so far</p>
-      <div class="stats fade-up">
-        <div class="stat"><span class="num">714</span><span class="label">Pages of research</span></div>
-        <div class="stat"><span class="num">1,362</span><span class="label">Primary sources read</span></div>
-        <div class="stat"><span class="num">194</span><span class="label">Companies analysed</span></div>
-        <div class="stat"><span class="num">22</span><span class="label">Chapters written</span></div>
-        <div class="stat"><span class="num">594</span><span class="label">Checklist questions</span></div>
-        <div class="stat"><span class="num">18</span><span class="label">Tracker sheets built</span></div>
-        <div class="stat"><span class="num">30</span><span class="label">Source defects caught</span></div>
-        <div class="stat"><span class="num">5</span><span class="label">Products published</span></div>
-      </div>
-    </section>
-
-    <!-- ======================= FEATURED PRODUCT ======================= -->
-    <section class="section--tight container">
-      <div class="feature fade-up">
+    <!-- ======================= H-2 WHAT I BRING =======================
+         One capability per tile, each with the evidence and a link to it.
+         Every figure here is on the product or case-study page it links to. -->
+    <section class="section container home-sec" id="bring" aria-labelledby="bring-h">
+      <div class="home-head fade-up">
         <div>
-          <span class="badge">Featured research</span>
-          <h2>The Indian Power Sector — A Value Investor's Field Guide</h2>
-          <p>
-            A 419-page field guide to India's energy transition: 22 chapters of
-            primary research across 194 companies — the economics of coal, solar,
-            wind, hydro, transmission and distribution, distilled for investors.
-          </p>
-          <div style="margin-top: 1.75rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
-            <a class="btn btn--gold" href="/field-guide">Get the guide <span class="arrow">→</span></a>
-            <span class="text-muted" style="font-size: 0.9rem;">From <span data-price="book">₹299</span> · Instant download</span>
-          </div>
+          <p class="micro-label">What I bring</p>
+          <h2 id="bring-h">Six things I can do for a research desk, each with the evidence.</h2>
         </div>
-        <img src="assets/covers/field-guide-3d.webp" alt="The Indian Power Sector — A Value Investor's Field Guide, cover" width="1000" height="1250" loading="lazy">
+      </div>
+      <div class="tiles fade-up">
+        <a class="tile" href="/work/oriana-power">
+          <svg class="tile-thumb" viewBox="0 0 112 68" aria-hidden="true"><rect x="12" y="11" width="52" height="6" rx="2" fill="#F2EFE8" opacity=".85"/><rect x="12" y="25" width="88" height="3" rx="1.5" fill="#3A3833"/><rect x="12" y="33" width="80" height="3" rx="1.5" fill="#3A3833"/><rect x="12" y="41" width="84" height="3" rx="1.5" fill="#3A3833"/><rect x="12" y="51" width="46" height="5" rx="2" fill="#BFF54A"/></svg>
+          <h3>Equity research &amp; writing</h3>
+          <p>Oriana Power, a 108-page deep dive: six years of accounts rebuilt as one group and 186 management promises tracked against what happened.</p>
+          <span class="tile-more">See the evidence <span class="arrow" aria-hidden="true">→</span></span>
+        </a>
+        <a class="tile" href="/work/excel-model-generator">
+          <svg class="tile-thumb" viewBox="0 0 112 68" aria-hidden="true"><g fill="#24231F"><rect x="10" y="10" width="20" height="10" rx="2"/><rect x="34" y="10" width="20" height="10" rx="2"/><rect x="58" y="10" width="20" height="10" rx="2"/><rect x="82" y="10" width="20" height="10" rx="2"/><rect x="10" y="24" width="20" height="10" rx="2"/><rect x="34" y="24" width="20" height="10" rx="2"/><rect x="82" y="24" width="20" height="10" rx="2"/><rect x="10" y="38" width="20" height="10" rx="2"/><rect x="34" y="38" width="20" height="10" rx="2"/><rect x="58" y="38" width="20" height="10" rx="2"/><rect x="82" y="38" width="20" height="10" rx="2"/></g><rect x="58" y="24" width="20" height="10" rx="2" fill="#BFF54A"/><rect x="10" y="53" width="92" height="5" rx="2" fill="#3A3833"/></svg>
+          <h3>Financial modelling &amp; valuation</h3>
+          <p>A working model and management report card for Triveni Turbine, and a generator that turns a prompt into an eight-sheet Excel model with nothing hard-coded.</p>
+          <span class="tile-more">See the evidence <span class="arrow" aria-hidden="true">→</span></span>
+        </a>
+        <a class="tile" href="/work/indian-buybacks">
+          <svg class="tile-thumb" viewBox="0 0 112 68" aria-hidden="true"><rect x="16" y="12" width="20" height="46" rx="2" fill="#8C877B"/><rect x="46" y="28" width="20" height="30" rx="2" fill="#8C877B"/><rect x="76" y="37" width="20" height="21" rx="2" fill="#BFF54A"/></svg>
+          <h3>Event-driven &amp; special situations</h3>
+          <p>Every Indian buyback since 2005, 606 in all, read from 2,337 SEBI filings and backtested trade by trade.</p>
+          <span class="tile-more">See the evidence <span class="arrow" aria-hidden="true">→</span></span>
+        </a>
+        <a class="tile" href="/work/triveni-turbine">
+          <svg class="tile-thumb" viewBox="0 0 112 68" aria-hidden="true"><polyline points="10,50 28,44 44,46 60,30 76,34 92,16 102,20" fill="none" stroke="#8C877B" stroke-width="2.5" stroke-linejoin="round"/><circle cx="92" cy="16" r="5" fill="#BFF54A"/><circle cx="92" cy="16" r="10" fill="none" stroke="#BFF54A" opacity=".45"/></svg>
+          <h3>Forensic accounting &amp; audit</h3>
+          <p>30 source defects found and logged in Triveni Turbine's public record, and Oriana Power's FY26 profit rebuilt as one group: about ₹7.46 crore, not ₹252 crore.</p>
+          <span class="tile-more">See the evidence <span class="arrow" aria-hidden="true">→</span></span>
+        </a>
+        <a class="tile" href="/work/special-situations-scanner">
+          <svg class="tile-thumb" viewBox="0 0 112 68" aria-hidden="true"><rect x="10" y="10" width="64" height="18" rx="7" fill="#24231F"/><rect x="16" y="17" width="40" height="4" rx="2" fill="#8C877B"/><rect x="40" y="34" width="62" height="14" rx="6" fill="#26331A"/><rect x="48" y="39" width="34" height="4" rx="2" fill="#BFF54A"/><rect x="10" y="52" width="44" height="10" rx="5" fill="#24231F"/></svg>
+          <h3>AI-built research tools</h3>
+          <p>A bot that sweeps the NSE and BSE each morning and prices fourteen deal types after costs and tax, and an IPO bot that re-adds every subtotal in a 500-page prospectus.</p>
+          <span class="tile-more">See the evidence <span class="arrow" aria-hidden="true">→</span></span>
+        </a>
+        <a class="tile" href="/work/power-sector-field-guide">
+          <svg class="tile-thumb" viewBox="0 0 112 68" aria-hidden="true"><path d="M8 56 L30 40 L52 46 L74 28 L104 22 L104 60 L8 60Z" fill="#24231F"/><path d="M8 56 L30 46 L52 50 L74 40 L104 36 L104 60 L8 60Z" fill="#3A3833"/><path d="M8 58 L30 52 L52 55 L74 50 L104 48 L104 60 L8 60Z" fill="#BFF54A"/></svg>
+          <h3>Sector depth</h3>
+          <p>419 pages on India's power chain across 194 listed companies, and 495 pages on how solar, wind and battery EPC contractors make money.</p>
+          <span class="tile-more">See the evidence <span class="arrow" aria-hidden="true">→</span></span>
+        </a>
       </div>
     </section>
 
-    <!-- ======================= WHAT READERS SAY =======================
-         The best few reviews from anywhere on the site. Filled by REVIEWS in
-         js/main.js and hidden outright until there is something to show, so a
-         shop with no reviews yet doesn't advertise the fact. -->
-    <section class="section--tight container fade-up" data-reviews-strip hidden>
-      <div class="section-head">
-        <h2>What buyers say</h2>
-        <a class="link-arrow" href="/products">See everything <span class="arrow">→</span></a>
+    <!-- ======================= H-3 FEATURED RESEARCH =======================
+         Three studies, no prices. Every figure is from the study itself:
+         buybacks p.14 (acceptance), Oriana chapter 18 (profit) and the
+         promise tracker (186 / 99 / 33). -->
+    <section class="section container home-sec" id="featured" aria-labelledby="feat-h">
+      <div class="home-head fade-up">
+        <div>
+          <p class="micro-label">Featured research</p>
+          <h2 id="feat-h">Three studies, start to finish.</h2>
+        </div>
+        <a class="link-arrow" href="/work">See all ten projects <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+
+      <div class="feat">
+        <article class="feat-card feat-card--wide fade-up">
+          <div class="feat-col">
+            <p class="micro-label">Event-driven study · 2026</p>
+            <h3>Indian Buybacks Decoded</h3>
+            <p class="feat-q">What actually pays in an Indian buyback?</p>
+            <ul class="feat-facts">
+              <li><b>606</b> buybacks</li>
+              <li><b>2,337</b> SEBI filings</li>
+              <li><b>2005–2026</b>, backtested trade by trade</li>
+            </ul>
+            <figure class="acc-chart">
+              <figcaption>A small shareholder's tendered shares accepted, typical tender buyback</figcaption>
+              <div class="acc-row"><span class="acc-label">2012–19</span><span class="acc-track"><span class="acc-fill" style="--w: 95%"></span></span><span class="acc-val">95%</span></div>
+              <div class="acc-row"><span class="acc-label">Since 2020</span><span class="acc-track"><span class="acc-fill acc-fill--key" style="--w: 43%"></span></span><span class="acc-val">43%</span></div>
+              <p class="acc-src">The crowd found buybacks, and acceptance halved. Source: the study, p.14.</p>
+            </figure>
+            <div class="feat-ctas">
+              <a class="btn btn--sm" href="/work/indian-buybacks">Read the case study <span class="arrow" aria-hidden="true">→</span></a>
+              <a class="btn btn--sm" href="https://sganesh17.substack.com/p/i-studied-600-buybacks-from-2004" target="_blank" rel="noopener">Read on Substack <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+
+          <form class="calc" id="buyback-calc" aria-labelledby="calc-h" novalidate>
+            <h4 id="calc-h">Try the tender-buyback maths</h4>
+            <p class="calc-hint">Example inputs, not a real deal.</p>
+            <div class="calc-fields">
+              <div class="calc-field"><label for="c-bp">Buyback price (₹)</label><input id="c-bp" type="number" inputmode="decimal" min="0" step="any" value="1200"></div>
+              <div class="calc-field"><label for="c-mp">Market price (₹)</label><input id="c-mp" type="number" inputmode="decimal" min="1" step="any" value="1000"></div>
+              <div class="calc-field"><label for="c-n">Shares tendered</label><input id="c-n" type="number" inputmode="numeric" min="0" step="1" value="100"></div>
+            </div>
+            <div class="calc-ranges">
+              <div class="calc-field"><div class="calc-range-top"><label for="c-acc">Acceptance ratio</label><output id="c-acc-out" for="c-acc">35%</output></div><input id="c-acc" type="range" min="0" max="100" value="35"></div>
+              <div class="calc-field"><div class="calc-range-top"><label for="c-ct">Costs &amp; tax, share of profit</label><output id="c-ct-out" for="c-ct">30%</output></div><input id="c-ct" type="range" min="0" max="60" value="30"></div>
+            </div>
+            <div class="calc-bars" role="group" aria-label="Return on the capital you put in">
+              <div class="calc-bar"><span>Headline spread</span><span class="calc-track"><span class="calc-fill" data-bar="spread"></span></span><span class="calc-val" data-val="spread">0%</span></div>
+              <div class="calc-bar"><span>After acceptance</span><span class="calc-track"><span class="calc-fill" data-bar="blend"></span></span><span class="calc-val" data-val="blend">0%</span></div>
+              <div class="calc-bar"><span>What you keep</span><span class="calc-track"><span class="calc-fill calc-fill--key" data-bar="net"></span></span><span class="calc-val" data-val="net">0%</span></div>
+            </div>
+            <p class="calc-sum" id="calc-sum" aria-live="polite"></p>
+            <p class="calc-foot">Ignores what the unaccepted shares do next. The study measures that.</p>
+          </form>
+        </article>
+
+        <article class="feat-card fade-up">
+          <p class="micro-label">AI tool · 2026</p>
+          <h3>Special Situations Scanner</h3>
+          <p class="feat-q">Can a bot find and price every live special situation before the market opens?</p>
+          <ul class="feat-facts">
+            <li><b>NSE + BSE</b> swept daily</li>
+            <li><b>14</b> deal types</li>
+            <li>priced <b>after costs &amp; tax</b></li>
+          </ul>
+          <div class="phone" role="img" aria-label="Sample of the scanner's morning message on Telegram: three live situations, each priced after costs and tax">
+            <div class="phone-screen" aria-hidden="true">
+              <div class="chat-head"><span class="avatar">SS</span><div>Special Situations Scanner<small>bot · 07:30</small></div></div>
+              <div class="msg">Good morning. 3 live situations, priced after costs and tax.
+                <div class="msg-row"><span class="msg-pill">Tender buyback</span><span>Company A</span></div>
+                <div class="msg-row"><span class="msg-pill">Open offer</span><span>Company B</span></div>
+                <div class="msg-row"><span class="msg-pill msg-pill--warn">Delisting</span><span>Company C · price not set</span></div>
+              </div>
+              <div class="msg msg--me">Analyse Company A</div>
+              <div class="msg"><div class="msg-file"><span class="fi">PDF</span><div>Company-A-report.pdf<br><small>Downside card · gates and dates</small></div></div></div>
+            </div>
+          </div>
+          <p class="phone-cap">Sample layout, not a live report.</p>
+          <!-- TODO(owner): swap in three real Telegram screenshots when sent. -->
+          <div class="feat-ctas">
+            <a class="btn btn--sm" href="/work/special-situations-scanner">Read the case study <span class="arrow" aria-hidden="true">→</span></a>
+          </div>
+        </article>
+
+        <article class="feat-card fade-up">
+          <p class="micro-label">Company deep dive · October 2026</p>
+          <h3>Oriana Power</h3>
+          <p class="feat-q">Is Oriana Power's profit real?</p>
+          <p class="feat-big" aria-describedby="oriana-big-cap">34×</p>
+          <p class="feat-big-cap" id="oriana-big-cap">Reported FY26 profit of ₹252.34 crore against about ₹7.46 crore once its SPVs sit inside the group. Most of the gap is margin deferred, not invented. Chapter 18.</p>
+          <ul class="feat-facts">
+            <li><b>₹1 lakh</b> company to a <b>₹1,814 crore</b> solar group in 13 years</li>
+            <li><b>6</b> years of accounts rebuilt</li>
+          </ul>
+          <figure class="promise">
+            <div class="promise-dots" data-promise-dots role="img" aria-label="186 squares, one per management promise: 33 kept in full, 66 kept in part or not at all, 87 that could not be judged yet"></div>
+            <figcaption>
+              <span><i class="pd pd--kept" aria-hidden="true"></i>33 kept in full</span>
+              <span><i class="pd pd--miss" aria-hidden="true"></i>66 partly or not</span>
+              <span><i class="pd pd--open" aria-hidden="true"></i>87 not yet judged</span>
+            </figcaption>
+          </figure>
+          <div class="feat-ctas">
+            <a class="btn btn--sm" href="/work/oriana-power">Read the case study <span class="arrow" aria-hidden="true">→</span></a>
+            <a class="btn btn--sm" href="https://sganesh17.substack.com/p/is-oriana-power-a-ponzi-scheme" target="_blank" rel="noopener">Read on Substack <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
       </div>
     </section>
 
-    <!-- ======================= WRITING ======================= -->
-    <section class="section container">
-      <div class="section-head fade-up">
-        <h2>Latest writing</h2>
-        <a class="link-arrow" href="/blog">All posts <span class="arrow">→</span></a>
+    <!-- ======================= H-4 THE PATH SO FAR =======================
+         Eight milestones from HOME_PATH in js/main.js; they fit the width
+         at every size, with no sideways scroll. -->
+    <section class="section container home-sec" id="path" aria-labelledby="path-h">
+      <div class="home-head fade-up">
+        <div>
+          <p class="micro-label">The path so far</p>
+          <h2 id="path-h">From CA Foundation to published research.</h2>
+        </div>
+        <a class="link-arrow" href="/about#journey">See the full record <span class="arrow" aria-hidden="true">→</span></a>
       </div>
-      <div id="home-posts" class="fade-up">
-        <!-- Latest posts load here automatically once the blog worker is connected.
-             Until then, readers see the Substack link below. -->
+      <div class="home-path fade-up">
+        <span class="hp-line" aria-hidden="true"></span>
+        <ol class="hp-list" id="home-path"></ol>
+      </div>
+    </section>
+
+    <!-- ======================= H-5 LATEST WRITING ======================= -->
+    <section class="section container home-sec" id="writing" aria-labelledby="writing-h">
+      <div class="home-head fade-up">
+        <div>
+          <p class="micro-label">Latest writing</p>
+          <h2 id="writing-h">From the Substack.</h2>
+        </div>
+        <a class="link-arrow" href="/blog">All posts <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+      <div id="home-posts" class="home-posts fade-up">
+        <!-- Filled from the blog worker. Without it, readers see this. -->
         <p class="text-muted">
-          I write about value investing and India's energy sector on Substack —
-          analyses, findings, and a bit more.
+          I write about value investing and India's energy sector on Substack:
+          company deep dives, event-driven studies and what the filings say.
         </p>
-        <p style="margin-top: 1.25rem;">
-          <a class="link-arrow" data-config="substackUrl" href="#">Read on Substack <span class="arrow">→</span></a>
-        </p>
+      </div>
+      <div class="home-sub fade-up">
+        <p>Get the next deep dive by email.</p>
+        <a class="btn" href="https://sganesh17.substack.com/subscribe" data-substack-subscribe target="_blank" rel="noopener">Subscribe on Substack <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <!-- ======================= H-6 RESEARCH LIBRARY ======================= -->
+    <section class="section--tight container" aria-labelledby="lib-h">
+      <a class="home-lib fade-up" href="/products">
+        <div>
+          <p class="micro-label">Research library</p>
+          <h2 id="lib-h">Some of this research is also published as books and tools.</h2>
+          <span class="link-arrow">Browse the research library <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+        <div class="home-lib-covers" aria-hidden="true">
+          <img src="/assets/covers/buybacks-3d.webp" alt="" width="1000" height="1250" loading="lazy">
+          <img src="/assets/covers/special-situations-3d.webp" alt="" width="1000" height="1250" loading="lazy">
+          <img src="/assets/covers/field-guide-3d.webp" alt="" width="1000" height="1250" loading="lazy">
+          <img src="/assets/covers/epc-3d.webp" alt="" width="1000" height="1250" loading="lazy">
+        </div>
+      </a>
+    </section>
+
+    <!-- ======================= H-7 LET'S TALK ======================= -->
+    <section class="section container home-talk" aria-labelledby="talk-h">
+      <p class="micro-label">Next move</p>
+      <h2 id="talk-h">Let's talk<span class="accent-dot">.</span></h2>
+      <div class="home-talk-row">
+        <a class="btn btn--gold" data-config="email" href="/contact">Email me <span class="arrow" aria-hidden="true">→</span></a>
+        <button class="icon-btn" type="button" data-copy="email" aria-label="Copy email address"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
+        <span class="home-talk-addr" data-config-text="email"></span>
+      </div>
+      <div class="home-talk-row">
+        <a class="btn btn--sm" href="/assets/Ganesh-S-CV.pdf" download>Download CV <span class="btn-meta">PDF</span></a>
+        <a class="btn btn--sm" data-config="linkedinUrl" href="#">LinkedIn <span aria-hidden="true">↗</span></a>
+        <a class="link-arrow" href="/hire">Hiring? Start here <span class="arrow" aria-hidden="true">→</span></a>
       </div>
     </section>
   </main>

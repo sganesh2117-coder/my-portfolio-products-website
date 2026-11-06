@@ -331,7 +331,6 @@ const PRODUCTS = [
      detail  optional HTML shown when the card is expanded
      href    optional — makes the whole card a link instead
      cta     link text, when href is set
-     home    true = also appears on the home page teaser rail
    ============================================================ */
 const JOURNEY = [
   {
@@ -345,7 +344,7 @@ const JOURNEY = [
         meta:  "94.67% · passed with distinction"
       },
       {
-        year: "2020", lane: "edu", home: true,
+        year: "2020", lane: "edu",
         title: "CA Foundation — ICAI",
         meta:  "323/400 (80.75%) · first attempt, with distinction",
         detail: "<p>The entry exam to the Chartered Accountancy course. Cleared at the " +
@@ -373,7 +372,7 @@ const JOURNEY = [
     blurb: "Three years of writing equity research in the open, before anyone was paying for it.",
     nodes: [
       {
-        year: "Oct 2021 — May 2023", lane: "work", home: true,
+        year: "Oct 2021 — May 2023", lane: "work",
         title: "Financial Odyssey",
         meta:  "80 write-ups · 255 subscribers",
         detail: "<p>A self-published blog on Indian listed companies, written alongside " +
@@ -408,7 +407,7 @@ const JOURNEY = [
     blurb: "Three years inside the books of six businesses — and the automation that changed how a branch worked.",
     nodes: [
       {
-        year: "Mar 2023 — Mar 2026", lane: "work", home: true,
+        year: "Mar 2023 — Mar 2026", lane: "work",
         title: "Article Trainee — K C Mehta &amp; Co LLP",
         meta:  "Bengaluru · Incubation Support Service · six client businesses",
         href:  "/experience",
@@ -464,7 +463,7 @@ const JOURNEY = [
                 "Training Academy, Chennai.</p>"
       },
       {
-        year: "Feb 2024", lane: "edu", home: true,
+        year: "Feb 2024", lane: "edu",
         title: "CFA Level I",
         meta:  "Passed at the first attempt · above the 90th percentile",
         detail: "<p>Ethics, quantitative methods, economics, financial reporting, " +
@@ -472,7 +471,7 @@ const JOURNEY = [
                 "and portfolio management.</p>"
       },
       {
-        year: "May 2025", lane: "edu", home: true,
+        year: "May 2025", lane: "edu",
         title: "Passed CFA Level II",
         meta:  "Valuation and applied analysis",
         detail: "<p>The level where the syllabus stops describing instruments and starts " +
@@ -494,7 +493,7 @@ const JOURNEY = [
     blurb: "Three long-form works, two publications and a channel — all of it built from primary sources.",
     nodes: [
       {
-        year: "2025 — 2026", lane: "work", home: true,
+        year: "2025 — 2026", lane: "work",
         title: "The Indian Power Sector — A Value Investor's Field Guide",
         meta:  "419 pages · 194 listed companies · 162 primary filings",
         href:  "/work#project",
@@ -530,6 +529,20 @@ const JOURNEY = [
       }
     ]
   }
+];
+
+/* The home page's "path so far": eight milestones in one row on a laptop,
+   a list on a phone. The short version of JOURNEY above, not a second
+   source: change a fact there first, then here. */
+const HOME_PATH = [
+  { when: "2020",     title: "CA Foundation",               note: "80.75%, first attempt, with distinction" },
+  { when: "2021",     title: "Financial Odyssey",           note: "80 write-ups, 255 subscribers" },
+  { when: "Mar 2023", title: "Articleship",                 note: "K C Mehta & Co, six client businesses" },
+  { when: "Feb 2024", title: "CFA Level I",                 note: "First attempt, above the 90th percentile" },
+  { when: "May 2025", title: "Passed CFA Level II",         note: "Valuation and applied analysis" },
+  { when: "2025–26",  title: "Field Guide · Triveni",       note: "419-page sector guide, 172-page dossier" },
+  { when: "2026",     title: "Buybacks · Oriana · Scanner", note: "606 buybacks, 186 promises, a daily bot" },
+  { when: "May 2027", title: "CA Final",                    note: "Both groups", upcoming: true }
 ];
 /* ============================================================ */
 
@@ -3035,6 +3048,51 @@ document.addEventListener("DOMContentLoaded", function () {
     return a;
   }
 
+  /* A home-page post: the cover image Substack returns, or a plain brand
+     panel when a post has none (or the image fails to load). Only https
+     links and images are used, whatever the feed sends. */
+  function safeHttps(u) {
+    return /^https:\/\//i.test(String(u || "")) ? String(u) : "";
+  }
+  function homePostCard(post) {
+    var a = document.createElement("a");
+    a.className = "hp-post";
+    a.href = safeHttps(post.link) || CONFIG.substackUrl;
+    a.target = "_blank";
+    a.rel = "noopener";
+
+    var media = document.createElement("span");
+    media.className = "hp-post-media";
+    var src = safeHttps(post.image);
+    if (src) {
+      var img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.width = 640;
+      img.height = 360;
+      img.addEventListener("error", function () { img.remove(); });
+      media.appendChild(img);
+    }
+
+    var date = document.createElement("span");
+    date.className = "hp-post-date";
+    date.textContent = formatDate(post.date);
+
+    var h3 = document.createElement("h3");
+    h3.textContent = post.title || "";
+
+    var p = document.createElement("p");
+    p.textContent = post.subtitle || "";
+
+    a.appendChild(media);
+    a.appendChild(date);
+    a.appendChild(h3);
+    a.appendChild(p);
+    return a;
+  }
+
   function substackFallback(container) {
     container.innerHTML = "";
     var p = document.createElement("p");
@@ -3152,7 +3210,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       if (homePosts) {
         homePosts.innerHTML = "";
-        list.slice(0, 3).forEach(function (post) { homePosts.appendChild(postCard(post)); });
+        list.slice(0, 3).forEach(function (post) { homePosts.appendChild(homePostCard(post)); });
       }
     }
 
@@ -3942,29 +4000,111 @@ document.addEventListener("DOMContentLoaded", function () {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
   }
 
-  /* The home page teaser: the same data, five markers, no path. Its job is
-     only to make someone click through to the real thing. */
-  function initJourneyRail() {
-    var rail = document.getElementById("journey-rail");
-    if (!rail) return;
-    var picks = [];
-    JOURNEY.forEach(function (era) {
-      era.nodes.forEach(function (node) {
-        if (node.home) picks.push(node);
-      });
+  /* The home page's eight milestones (HOME_PATH). Built with text nodes, so
+     an "&" in a note can never turn into markup. The lime line draws itself
+     when the block scrolls into view: .home-path is a .fade-up, and the
+     stylesheet scales the line in once it gets .is-visible. */
+  function initHomePath() {
+    var list = document.getElementById("home-path");
+    if (!list) return;
+    HOME_PATH.forEach(function (m) {
+      var li = document.createElement("li");
+      if (m.upcoming) li.className = "is-next";
+      var dot = document.createElement("span");
+      dot.className = "hp-dot";
+      dot.setAttribute("aria-hidden", "true");
+      var when = document.createElement("span");
+      when.className = "hp-when";
+      when.textContent = m.when;
+      var title = document.createElement("strong");
+      title.textContent = m.title;
+      if (m.upcoming) {
+        var tag = document.createElement("span");
+        tag.className = "hp-tag";
+        tag.textContent = "Upcoming";
+        title.appendChild(tag);
+      }
+      var note = document.createElement("span");
+      note.className = "hp-note";
+      note.textContent = m.note;
+      li.appendChild(dot);
+      li.appendChild(when);
+      li.appendChild(title);
+      li.appendChild(note);
+      list.appendChild(li);
     });
-    rail.innerHTML = picks.map(function (node) {
-      return '<li class="jr-item" data-lane="' + node.lane + '">' +
-          '<span class="jr-dot" aria-hidden="true"></span>' +
-          '<span class="jr-year">' + node.year + '</span>' +
-          '<span class="jr-title">' + node.title + '</span>' +
-        '</li>';
-    }).join("");
   }
 
   document.addEventListener("DOMContentLoaded", function () {
     initJourney();
-    initJourneyRail();
+    initHomePath();
+  });
+
+  /* Home: the tender-buyback calculator. Return on the capital put in:
+       headline   buyback price over market price
+       blended    only the accepted shares earn it; the rest are left at
+                  market price (what they do next is the study's subject)
+       keep       blended, less the share that goes on costs and tax */
+  document.addEventListener("DOMContentLoaded", function () {
+    var form = document.getElementById("buyback-calc");
+    if (!form) return;
+    var pct = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    var inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+    function num(id) {
+      var v = parseFloat(document.getElementById(id).value);
+      return isFinite(v) ? v : 0;
+    }
+    function run() {
+      var bp = num("c-bp"), mp = num("c-mp"), n = Math.max(0, Math.floor(num("c-n")));
+      var acc = num("c-acc"), ct = num("c-ct");
+      document.getElementById("c-acc-out").textContent = acc + "%";
+      document.getElementById("c-ct-out").textContent = ct + "%";
+      var spread = mp > 0 ? (bp / mp - 1) * 100 : 0;
+      var accepted = Math.floor(n * acc / 100);
+      var gross = accepted * (bp - mp);
+      var blend = n * mp > 0 ? gross / (n * mp) * 100 : 0;
+      var keep = blend * (1 - ct / 100);
+      var vals = { spread: spread, blend: blend, net: keep };
+      var max = Math.max(0.1, spread, blend, keep);
+      Object.keys(vals).forEach(function (k) {
+        var v = vals[k];
+        form.querySelector('[data-bar="' + k + '"]').style.width = (Math.max(v, 0) / max * 100) + "%";
+        form.querySelector('[data-val="' + k + '"]').textContent = (v > 0 ? "+" : "") + pct.format(v) + "%";
+      });
+      document.getElementById("calc-sum").textContent = spread <= 0
+        ? "No spread: the buyback price is at or below the market price."
+        : inr.format(accepted) + " of " + inr.format(n) + " shares accepted · ₹" +
+          inr.format(gross) + " gross · ₹" + inr.format(gross * (1 - ct / 100)) + " after costs & tax";
+    }
+    form.addEventListener("input", run);
+    form.addEventListener("submit", function (e) { e.preventDefault(); });
+    run();
+  });
+
+  /* Home: Oriana's 186 management promises, one square each, in the order
+     the legend reads: kept in full, kept in part or not at all, not yet
+     judgeable. Counts from the deep dive's promise tracker. */
+  document.addEventListener("DOMContentLoaded", function () {
+    var host = document.querySelector("[data-promise-dots]");
+    if (!host) return;
+    var groups = [["kept", 33], ["miss", 66], ["open", 87]];
+    var frag = document.createDocumentFragment();
+    groups.forEach(function (g) {
+      for (var i = 0; i < g[1]; i++) {
+        var d = document.createElement("i");
+        d.className = "pd pd--" + g[0];
+        frag.appendChild(d);
+      }
+    });
+    host.appendChild(frag);
+  });
+
+  /* Subscribe buttons go to the publication in CONFIG. */
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!CONFIG.substackUrl) return;
+    document.querySelectorAll("[data-substack-subscribe]").forEach(function (a) {
+      a.href = CONFIG.substackUrl.replace(/\/+$/, "") + "/subscribe";
+    });
   });
 
   /* ============================================================
@@ -3976,8 +4116,8 @@ document.addEventListener("DOMContentLoaded", function () {
   var SEARCH_INDEX = [
     // ---- Pages ----
     { title: "Home", type: "page", url: "/",
-      keywords: "ganesh s home equity research value investing financial modelling valuation india power sector ind as ifrs audit assurance capital markets",
-      snippet: "Deep, primary-research equity analysis on India's power sector." },
+      keywords: "ganesh s home equity research analyst bengaluru value investing financial modelling valuation event-driven special situations buybacks india power sector cv resume",
+      snippet: "Equity research built from primary filings: company deep dives, event-driven backtests and the AI tools that run them." },
     { title: "About", type: "page", url: "/about",
       keywords: "about bio ca finalist cfa level 2 education experience toolkit",
       snippet: "Passed CFA Level II, CA Final in May 2027. Education, experience, skills and the person behind the analysis." },
