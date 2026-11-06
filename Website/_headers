@@ -1,0 +1,39 @@
+# Netlify response headers for every page. See https://docs.netlify.com/routing/headers/
+#
+# THE CONTENT-SECURITY-POLICY IS REPORT-ONLY. It blocks nothing yet: the
+# browser only logs what it WOULD have blocked, in the console. Run the site
+# for a week, open the console on each kind of page (home, a product page with
+# a test checkout, /blog, /youtube, /contact), and look for "[Report Only]"
+# lines. When there are none, rename the header to Content-Security-Policy.
+#
+# What it allows, and why:
+#   script-src   this site; the one inline line in every <head> that sets the
+#                "js" class (allowed by its hash: change that line and the hash
+#                must change too); Razorpay's checkout; Google Analytics (only
+#                loaded after cookie consent); Cloudflare's cookieless analytics.
+#   connect-src  the four Cloudflare workers (*.winxyz.workers.dev), Razorpay's
+#                API, and the two analytics services.
+#   frame-src    Razorpay's payment window.
+#   img-src      https: because blog covers (Substack's CDN) and YouTube
+#                thumbnails come from hosts that change; data: and blob: for
+#                the few generated images.
+#   style-src    'unsafe-inline' because many pages carry style="" attributes.
+#
+# Strict-Transport-Security covers iamgani.com only, not its subdomains: add
+# "; includeSubDomains" once every subdomain you will ever use serves HTTPS.
+# (Browsers remember the header for a year, so it is not easy to take back.)
+#
+# Every page's only inline script is that "js" line; /my-library's own code
+# lives in js/library.js. Known to report before enforcement:
+#   /posts/india-energy-final  a legacy paid post with its own inline script
+#                and an eager Razorpay load. Move the script to a file (or
+#                add its hash) before enforcing.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-pfgOMgfVZwm2ODyms34QYW9h8EwicylhV77q5LHK8c0=' https://checkout.razorpay.com https://www.googletagmanager.com https://static.cloudflareinsights.com; connect-src 'self' https://*.winxyz.workers.dev https://api.razorpay.com https://lumberjack.razorpay.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://cloudflareinsights.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

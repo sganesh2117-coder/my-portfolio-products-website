@@ -2516,9 +2516,13 @@ var REVIEWS = (function () {
     if (document.querySelector("script[data-baked-reviews]")) return;
     var tag = document.createElement("script");
     tag.type = "application/ld+json";
+    var canon = document.querySelector('link[rel="canonical"]');
     tag.textContent = JSON.stringify({
       "@context": "https://schema.org",
       "@type": "Product",
+      // Same @id as the offers block tools/structured-data.py writes into the
+      // page head, so the two read as one product.
+      "@id": (canon ? canon.href : location.origin + location.pathname) + "#product",
       name: name,
       aggregateRating: {
         "@type": "AggregateRating",

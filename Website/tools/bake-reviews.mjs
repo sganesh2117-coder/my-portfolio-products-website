@@ -137,6 +137,9 @@ function blockFor(name, url, avg, count) {
     {
       "@context": "https://schema.org",
       "@type": "Product",
+      // The same @id tools/structured-data.py gives this page's Product (with
+      // its offers), so the rating and the offers read as one product.
+      "@id": url + "#product",
       name,
       url,
       aggregateRating: {
