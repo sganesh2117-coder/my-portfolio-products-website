@@ -23,6 +23,8 @@
      /download  streams a file from R2 to a holder of a valid signed token.
      /library   a passwordless "my purchases" page: mail a signed link,
                 then look purchases up by that link's token.
+     /contact   the site's contact form. Mails Ganesh (CONTACT_TO), with a
+                honeypot and a 5-per-IP-per-hour limit (see handleContact).
 
    You DON'T edit this file by hand in place — it is deployed as its own
    Cloudflare Worker. Bindings and variables (dashboard -> Settings):
@@ -38,7 +40,11 @@
                              dry run — every route still works, mail just
                              doesn't fire. Ships false until Brevo is ready.
      SITE_URL               your site origin, used to build links in emails
-     ALLOWED_ORIGIN          your site URL. Unset allows all origins.
+     ALLOWED_ORIGIN          your site URL, or a comma-separated list of them
+                             (e.g. https://iamgani.com,https://www.iamgani.com).
+                             Unset allows all origins.
+     CONTACT_TO             (optional) where contact-form messages go.
+                             Defaults to the address the site publishes.
      ADMIN_KEY              (secret) the password on /admin/reviews, which is
                              how an abusive review comes down. Unset means that
                              route 404s for everyone, including you.
@@ -523,15 +529,33 @@ const ROUTES = {
   "/reviews": ["GET"],
   "/reviews/summary": ["GET"],
   "/admin/reviews": ["GET", "POST"],
+  /* Added 2026-11 for the site's contact form (/contact and /hire). Mails
+     Ganesh through the same Brevo account; see handleContact. */
+  "/contact": ["POST"],
 };
+
+/* ALLOWED_ORIGIN may be one origin or a comma-separated list
+   ("https://iamgani.com,https://www.iamgani.com,http://localhost:8123").
+   CORS only lets a server name ONE origin per response, so with a list the
+   request's own Origin is echoed back when it is on the list, and the first
+   entry is sent otherwise (which the browser then refuses, as it should).
+   Unset still means "*". */
+function allowOrigin(request, env) {
+  const raw = String(env.ALLOWED_ORIGIN || "").trim();
+  if (!raw) return "*";
+  const list = raw.split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
+  const origin = (request.headers.get("Origin") || "").replace(/\/+$/, "");
+  return list.includes(origin) ? origin : list[0];
+}
 
 export default {
   async fetch(request, env, ctx) {
     const cors = {
-      "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
+      "Access-Control-Allow-Origin": allowOrigin(request, env),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, X-Razorpay-Signature",
     };
+    if (env.ALLOWED_ORIGIN) cors.Vary = "Origin";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
     const url = new URL(request.url);
@@ -566,6 +590,7 @@ export default {
       if (path === "/reviews") return await handleReviewsGet(env, cors, url);
       if (path === "/reviews/summary") return await handleReviewSummary(env, cors);
       if (path === "/admin/reviews") return await handleAdminReviews(request, env, cors, url);
+      if (path === "/contact") return await handleContact(request, env, cors);
 
       return json({ ok: false, error: "Not found" }, 404, cors);
     } catch (err) {
@@ -1675,20 +1700,133 @@ async function maybeSendEmail(env, ctx, { to, subject, html }) {
   ctx.waitUntil(sendEmail(env, { to, subject, html }).catch(() => {}));
 }
 
-async function sendEmail(env, { to, subject, html }) {
-  await fetch("https://api.brevo.com/v3/smtp/email", {
+/* replyTo is optional. Only the contact form sets it, so that pressing Reply
+   in Gmail answers the person who wrote rather than no-reply@. The response
+   is returned for the one caller (the contact form) that needs to know
+   whether Brevo actually accepted the message; everything else ignores it. */
+async function sendEmail(env, { to, subject, html, replyTo }) {
+  const payload = {
+    sender: { email: "no-reply@iamgani.com", name: "Ganesh S" },
+    to: [{ email: to }],
+    subject,
+    htmlContent: html,
+  };
+  if (replyTo) payload.replyTo = replyTo;
+  return fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "api-key": env.BREVO_API_KEY,
     },
-    body: JSON.stringify({
-      sender: { email: "no-reply@iamgani.com", name: "Ganesh S" },
-      to: [{ email: to }],
-      subject,
-      htmlContent: html,
-    }),
+    body: JSON.stringify(payload),
   });
+}
+
+/* ---------------------------------------------------------------------------
+   /contact -- the form on /contact and /hire. It mails Ganesh and nobody
+   else: there is deliberately no "thanks, we got it" copy to the sender,
+   because a form that mails any address it is given is a free spam relay.
+
+   Abuse controls, cheapest first:
+     1. a honeypot field ("website") real people never see. A bot that fills
+        it gets an ordinary { ok: true } and nothing is sent or stored, so it
+        learns nothing.
+     2. length caps and a fixed list of reasons.
+     3. at most CONTACT_PER_HOUR accepted messages per IP per hour, counted in
+        a contact_log table this route creates for itself (no dashboard
+        step). Only an HMAC of the IP is stored, never the address, and rows
+        older than a day are deleted as new ones arrive.
+   A D1 failure skips the rate limit rather than losing a recruiter's
+   message. A mail failure is reported, so the page can offer the plain
+   email address instead.
+--------------------------------------------------------------------------- */
+const CONTACT_REASONS = ["Hiring, full-time", "Research collaboration", "Product support", "Other"];
+const CONTACT_MAX = { name: 80, email: 254, company: 120, message: 4000, page: 200 };
+const CONTACT_MIN_MESSAGE = 10;
+const CONTACT_PER_HOUR = 5;
+const CONTACT_TO_DEFAULT = "sganesh1721@gmail.com"; // the address the site already publishes
+
+function oneLine(s) {
+  return String(s == null ? "" : s).replace(/[\r\n\t]+/g, " ").trim();
+}
+
+async function handleContact(request, env, cors) {
+  const body = await safeJson(request);
+
+  if (oneLine(body.website)) return json({ ok: true }, 200, cors);
+
+  const name = oneLine(body.name);
+  const email = normalizeEmail(body.email);
+  const company = oneLine(body.company);
+  const reason = oneLine(body.reason);
+  const message = String(body.message == null ? "" : body.message).replace(/\r\n?/g, "\n").trim();
+  const page = oneLine(body.page);
+
+  const bad = (field, error) => json({ ok: false, field, error }, 400, cors);
+  if (!name) return bad("name", "Please add your name.");
+  if (name.length > CONTACT_MAX.name) return bad("name", "That name is too long.");
+  if (!isValidEmail(email) || email.length > CONTACT_MAX.email) return bad("email", "Please check the email address.");
+  if (company.length > CONTACT_MAX.company) return bad("company", "That company name is too long.");
+  if (!CONTACT_REASONS.includes(reason)) return bad("reason", "Please choose a reason.");
+  if (message.length < CONTACT_MIN_MESSAGE) return bad("message", "A line or two more, please.");
+  if (message.length > CONTACT_MAX.message) return bad("message", "Please keep it under " + CONTACT_MAX.message + " characters.");
+
+  if (env.EMAIL_ENABLED !== "true" || !env.BREVO_API_KEY)
+    return json({ ok: false, error: "The form is switched off right now. Please email me instead." }, 503, cors);
+
+  if (env.DB) {
+    try {
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const who = await hmacHex(env.RAZORPAY_KEY_SECRET || "contact-log", "contact:" + ip);
+      const now = Date.now();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS contact_log (who TEXT NOT NULL, created INTEGER NOT NULL)").run();
+      const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM contact_log WHERE who = ? AND created > ?")
+        .bind(who, now - 3600000)
+        .first();
+      if (row && Number(row.n) >= CONTACT_PER_HOUR)
+        return json({ ok: false, error: "That's a lot of messages in an hour. Please email me instead." }, 429, cors);
+      await env.DB.prepare("INSERT INTO contact_log (who, created) VALUES (?, ?)").bind(who, now).run();
+      await env.DB.prepare("DELETE FROM contact_log WHERE created < ?").bind(now - 86400000).run();
+    } catch (e) {
+      // fall through: a storage hiccup must not cost a real message
+    }
+  }
+
+  let res;
+  try {
+    res = await sendEmail(env, {
+      to: env.CONTACT_TO || CONTACT_TO_DEFAULT,
+      subject: "iamgani.com · " + reason + " · " + name,
+      html: contactEmailHtml({ name, email, company, reason, message, page }),
+      replyTo: { email, name },
+    });
+  } catch (e) {
+    res = null;
+  }
+  if (!res || !res.ok)
+    return json({ ok: false, error: "That didn't send. Please email me instead." }, 502, cors);
+  return json({ ok: true }, 200, cors);
+}
+
+function contactEmailHtml({ name, email, company, reason, message, page }) {
+  const row = (k, v) =>
+    '<tr><td style="padding: 4px 16px 4px 0; color: ' + EMAIL_MUTED + '; white-space: nowrap; vertical-align: top;">' + k +
+    '</td><td style="padding: 4px 0; color: ' + EMAIL_INK + ';">' + v + "</td></tr>";
+  return (
+    '<div style="font-family: ' + EMAIL_FONT + "; font-size: 15px; line-height: 1.55; color: " + EMAIL_INK +
+    '; max-width: 600px;">' +
+    '<p style="margin: 0 0 16px; font-size: 13px; color: ' + EMAIL_MUTED + ';">New message from the iamgani.com contact form. Reply to answer them directly.</p>' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px; margin: 0 0 20px;">' +
+    row("Name", escapeHtml(name)) +
+    row("Email", '<a href="mailto:' + encodeURIComponent(email).replace(/%40/g, "@") + '" style="color: ' + EMAIL_INK + ';">' + escapeHtml(email) + "</a>") +
+    (company ? row("Company", escapeHtml(company)) : "") +
+    row("Reason", escapeHtml(reason)) +
+    (page ? row("Sent from", escapeHtml(page.slice(0, CONTACT_MAX.page))) : "") +
+    "</table>" +
+    '<div style="border-left: 3px solid ' + EMAIL_ACCENT + '; padding: 4px 0 4px 16px; white-space: pre-wrap;">' +
+    escapeHtml(message) +
+    "</div></div>"
+  );
 }
 
 /* ---------------------------------------------------------------------------

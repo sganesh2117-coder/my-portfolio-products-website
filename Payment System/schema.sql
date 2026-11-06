@@ -69,3 +69,12 @@ CREATE INDEX idx_reviews_product ON reviews(product, status);
 -- Set once by the daily cron so the 7-day "how was it?" email is sent exactly
 -- once per order, however many times the cron runs.
 ALTER TABLE orders ADD COLUMN review_asked INTEGER NOT NULL DEFAULT 0;
+
+-- Contact-form rate limit (2026-11). The worker creates this itself with
+-- CREATE TABLE IF NOT EXISTS on the first message, so running it here is
+-- optional. "who" is an HMAC of the sender's IP, never the IP itself; rows
+-- older than a day are deleted as new ones arrive.
+CREATE TABLE IF NOT EXISTS contact_log (
+  who      TEXT NOT NULL,
+  created  INTEGER NOT NULL
+);

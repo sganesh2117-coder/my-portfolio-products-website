@@ -44,6 +44,8 @@ function makeFakeD1() {
   // reviews.(email, product) is UNIQUE in schema.sql; enforced on insert below
   // so a worker that forgot to check for an existing row would fail here too.
   const reviews = [];
+  // contact_log: rows of { who, created } for the /contact rate limit.
+  const contactLog = [];
 
   // Race-mode rendezvous: used ONLY by the deliberate concurrency test below
   // to make two "concurrent" readers of orders-by-rzp_order_id genuinely
@@ -113,6 +115,10 @@ function makeFakeD1() {
               const [email, product] = params;
               const row = reviews.find((r) => r.email === email && r.product === product);
               return row ? { ...row } : null;
+            }
+            if (s.startsWith("SELECT COUNT(*) AS n FROM contact_log WHERE who = ? AND created > ?")) {
+              const [who, after] = params;
+              return { n: contactLog.filter((r) => r.who === who && r.created > after).length };
             }
             throw new Error("fake D1 first(): unrecognized SQL: " + s);
           },
@@ -250,6 +256,21 @@ function makeFakeD1() {
               row.paid_at = paid_at;
               return { success: true, meta: { changes: 1 } };
             }
+            if (s.startsWith("CREATE TABLE IF NOT EXISTS contact_log")) {
+              return { success: true, meta: { changes: 0 } };
+            }
+            if (s.startsWith("INSERT INTO contact_log")) {
+              const [who, created] = params;
+              contactLog.push({ who, created });
+              return { success: true, meta: { changes: 1 } };
+            }
+            if (s.startsWith("DELETE FROM contact_log WHERE created < ?")) {
+              const [before] = params;
+              const keep = contactLog.filter((r) => r.created >= before);
+              const changes = contactLog.length - keep.length;
+              contactLog.splice(0, contactLog.length, ...keep);
+              return { success: true, meta: { changes } };
+            }
             throw new Error("fake D1 run(): unrecognized SQL: " + s);
           },
         };
@@ -262,6 +283,7 @@ function makeFakeD1() {
     _customers: customers,
     _orders: orders,
     _reviews: reviews,
+    _contactLog: contactLog,
     _setRaceMode(v) {
       raceMode = v;
     },
@@ -2308,6 +2330,176 @@ console.log("\n-- 2026-11: samples are not reviewable, so the cron never asks --
   await worker.scheduled({}, env, ctx);
   await Promise.all(waited.splice(0));
   eq("no review invite for a sample", emailCalls.length, 0);
+}
+
+/* ==================================================================
+   /contact (2026-11): the site's contact form
+================================================================== */
+const CONTACT_OK = {
+  name: "Priya Recruiter",
+  email: "Priya@Fund.example",
+  company: "Example Capital",
+  reason: "Hiring, full-time",
+  message: "We are hiring an analyst for our consumer desk.\nCould we talk this week?",
+  page: "/hire",
+};
+function contactCall(env, body, ip) {
+  return call(env, {
+    method: "POST",
+    path: "/contact",
+    headers: { "CF-Connecting-IP": ip || "203.0.113.7" },
+    body,
+  });
+}
+
+console.log("\n-- /contact: a valid message is mailed to Ganesh --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const r = await contactCall(env, CONTACT_OK);
+  eq("valid message -> 200", r.status, 200);
+  eq("ok:true", (await r.json()).ok, true);
+  eq("exactly one email", emailCalls.length, 1);
+  const m = emailCalls[0];
+  eq("sent to the published address", m.to[0].email, "sganesh1721@gmail.com");
+  eq("Reply-To is the sender", m.replyTo && m.replyTo.email, "priya@fund.example");
+  eq("Reply-To carries the name", m.replyTo && m.replyTo.name, "Priya Recruiter");
+  check("subject names the reason and sender",
+    m.subject.includes("Hiring, full-time") && m.subject.includes("Priya Recruiter"), m.subject);
+  check("body carries the message", m.htmlContent.includes("consumer desk"));
+  check("body carries the company and page", m.htmlContent.includes("Example Capital") && m.htmlContent.includes("/hire"));
+  eq("one rate-limit row written", env.DB._contactLog.length, 1);
+  check("the raw IP is never stored", !JSON.stringify(env.DB._contactLog).includes("203.0.113.7"));
+
+  resetFakes();
+  const env2 = freshEnv({ CONTACT_TO: "inbox@example.com" });
+  await contactCall(env2, CONTACT_OK);
+  eq("CONTACT_TO overrides the address", emailCalls[0].to[0].email, "inbox@example.com");
+}
+
+console.log("\n-- /contact: hostile input is escaped, not rendered --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const r = await contactCall(env, {
+    ...CONTACT_OK,
+    name: "Eve\r\nBcc: victim@example.com",
+    company: "<img src=x onerror=alert(1)>",
+    message: "<script>alert('x')</script> and more text",
+  });
+  eq("still accepted", r.status, 200);
+  const m = emailCalls[0];
+  check("no newline survives into the subject", !/[\r\n]/.test(m.subject), JSON.stringify(m.subject));
+  check("script tag escaped", !m.htmlContent.includes("<script>") && m.htmlContent.includes("&lt;script&gt;"));
+  check("img tag escaped", !m.htmlContent.includes("<img"));
+}
+
+console.log("\n-- /contact: the honeypot is silent --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const r = await contactCall(env, { ...CONTACT_OK, website: "http://spam.example" });
+  eq("honeypot -> 200 (the bot learns nothing)", r.status, 200);
+  eq("honeypot ok:true", (await r.json()).ok, true);
+  eq("honeypot sends nothing", emailCalls.length, 0);
+  eq("honeypot stores nothing", env.DB._contactLog.length, 0);
+}
+
+console.log("\n-- /contact: validation --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const cases = [
+    ["bad email", { ...CONTACT_OK, email: "not-an-email" }, "email"],
+    ["missing name", { ...CONTACT_OK, name: "   " }, "name"],
+    ["long name", { ...CONTACT_OK, name: "x".repeat(81) }, "name"],
+    ["long company", { ...CONTACT_OK, company: "x".repeat(121) }, "company"],
+    ["unknown reason", { ...CONTACT_OK, reason: "Sell me a car" }, "reason"],
+    ["missing reason", { ...CONTACT_OK, reason: "" }, "reason"],
+    ["too short", { ...CONTACT_OK, message: "hi" }, "message"],
+    ["too long", { ...CONTACT_OK, message: "x".repeat(4001) }, "message"],
+  ];
+  for (const [label, body, field] of cases) {
+    const r = await contactCall(env, body);
+    const j = await r.json();
+    eq(label + " -> 400", r.status, 400);
+    eq(label + " names the field", j.field, field);
+  }
+  const empty = await call(env, { method: "POST", path: "/contact", body: "not json" });
+  eq("unparseable body -> 400", empty.status, 400);
+  eq("nothing mailed for any invalid message", emailCalls.length, 0);
+  eq("and nothing counted against the limit", env.DB._contactLog.length, 0);
+  const get = await call(env, { method: "GET", path: "/contact" });
+  eq("GET /contact -> 405", get.status, 405);
+}
+
+console.log("\n-- /contact: 5 per IP per hour --");
+{
+  resetFakes();
+  const env = freshEnv();
+  for (let i = 1; i <= 5; i++) {
+    const r = await contactCall(env, CONTACT_OK, "198.51.100.1");
+    eq("message " + i + " of 5 accepted", r.status, 200);
+  }
+  const sixth = await contactCall(env, CONTACT_OK, "198.51.100.1");
+  eq("6th in the hour -> 429", sixth.status, 429);
+  check("429 says to email instead", /email/i.test((await sixth.json()).error));
+  eq("only five emails went out", emailCalls.length, 5);
+  const other = await contactCall(env, CONTACT_OK, "198.51.100.2");
+  eq("a different IP is unaffected", other.status, 200);
+
+  const savedNow = Date.now;
+  Date.now = () => savedNow() + 3600000 + 1000;
+  const later = await contactCall(env, CONTACT_OK, "198.51.100.1");
+  Date.now = savedNow;
+  eq("an hour later the first IP may write again", later.status, 200);
+
+  Date.now = () => savedNow() + 2 * 86400000;
+  await contactCall(env, CONTACT_OK, "198.51.100.9");
+  Date.now = savedNow;
+  eq("rows older than a day are pruned", env.DB._contactLog.length, 1);
+}
+
+console.log("\n-- /contact: failures are reported, never swallowed --");
+{
+  resetFakes();
+  const off = await contactCall(freshEnv({ EMAIL_ENABLED: "false" }), CONTACT_OK);
+  eq("email switched off -> 503", off.status, 503);
+  eq("and nothing sent", emailCalls.length, 0);
+
+  const savedFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("{}", { status: 401 });
+  const refused = await contactCall(freshEnv(), CONTACT_OK);
+  globalThis.fetch = async () => { throw new Error("network down brevo_test_key"); };
+  const thrown = await contactCall(freshEnv(), CONTACT_OK);
+  globalThis.fetch = savedFetch;
+  eq("Brevo refuses -> 502", refused.status, 502);
+  eq("fetch throws -> 502", thrown.status, 502);
+  check("no secret in the error", !JSON.stringify(await thrown.json()).includes("brevo_test_key"));
+
+  // A broken D1 skips the limit rather than losing the message.
+  resetFakes();
+  const broken = freshEnv();
+  broken.DB = { prepare() { throw new Error("D1 down"); } };
+  const r = await contactCall(broken, CONTACT_OK);
+  eq("D1 down -> message still sent", r.status, 200);
+  eq("one email", emailCalls.length, 1);
+}
+
+console.log("\n-- CORS: ALLOWED_ORIGIN as a comma list --");
+{
+  resetFakes();
+  const env = freshEnv({ ALLOWED_ORIGIN: "https://iamgani.com, https://www.iamgani.com,http://localhost:8123/" });
+  const www = await call(env, { method: "OPTIONS", path: "/contact", headers: { Origin: "https://www.iamgani.com" } });
+  eq("www is echoed", www.headers.get("Access-Control-Allow-Origin"), "https://www.iamgani.com");
+  eq("Vary: Origin is set", www.headers.get("Vary"), "Origin");
+  const local = await call(env, { path: "/", headers: { Origin: "http://localhost:8123" } });
+  eq("localhost is echoed (trailing slash in the list ignored)", local.headers.get("Access-Control-Allow-Origin"), "http://localhost:8123");
+  const evil = await call(env, { path: "/", headers: { Origin: "https://evil.example" } });
+  eq("an unlisted origin gets the first entry", evil.headers.get("Access-Control-Allow-Origin"), "https://iamgani.com");
+  const open = await call(freshEnv(), { path: "/", headers: { Origin: "https://evil.example" } });
+  eq("unset still means *", open.headers.get("Access-Control-Allow-Origin"), "*");
+  eq("and no Vary when unset", open.headers.get("Vary"), null);
 }
 
 console.log("\n" + (fail === 0 ? "ALL " + pass + " CHECKS PASSED" : pass + " passed, " + fail + " FAILED") + "\n");
