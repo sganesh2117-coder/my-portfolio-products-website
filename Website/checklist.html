@@ -318,6 +318,30 @@
         </p>
       </div>
     </section>
+    <!-- product-kit:fit:start · written by tools/build-product-kit.py, edit the data there -->
+    <section class="section--tight container" aria-labelledby="pk-fit-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-fit-h">Is it for you?</h2>
+      </div>
+      <div class="pk-fit fade-up">
+        <div class="pk-fit-col pk-fit-col--yes">
+          <h3>For you if</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You buy individual companies and hold them for years</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You want a fixed order to work through a business, so nothing gets skipped</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You would like the source-hunting done for you (the AI Skill tier)</span></li>
+          </ul>
+        </div>
+        <div class="pk-fit-col pk-fit-col--no">
+          <h3>Not for you if</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg><span>You want a stock screen or a list of names</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg><span>You want a quick score: it is 594 questions, and that is the point</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <!-- product-kit:fit:end -->
 
     <!-- =============== THE TWO TIERS =============== -->
     <section class="section container" id="offers">
@@ -431,6 +455,46 @@
         </div>
       </div>
     </section>
+    <!-- product-kit:more:start · written by tools/build-product-kit.py, edit the data there -->
+    <section class="section--tight container" aria-labelledby="pk-faq-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-faq-h">Questions</h2>
+      </div>
+      <div class="faq fade-up">
+        <details class="faq-item"><summary>What formats does it come in?</summary><div class="faq-a"><p>The 78-page PDF, the same document as an editable DOCX, and the 18-sheet Excel tracker for working through it, with three appendices: the rapid kill sequence, the red-flag registry and the sources.</p></div></details>
+        <details class="faq-item"><summary>What does the AI skill do?</summary><div class="faq-a"><p>The Study Material Collector hunts down the sources needed to answer the 594 items. It maps every item to the source types that can answer it, and returns a verified research library with an honest list of what it could not find. It is written for Claude Code, where it installs as a skill folder, but the instructions are plain text and work pasted into any capable assistant. A how-to guide for non-developers is included.</p></div></details>
+        <details class="faq-item"><summary>Can I read some of it first?</summary><div class="faq-a"><p>Yes. The free sample has the introduction, and Part 0 (the gate) and Part I (the industry) in full.</p></div></details>
+        <details class="faq-item"><summary>How do I get it after paying?</summary><div class="faq-a"><p>The download link appears on screen the moment your payment goes through, and the same link is emailed to you. If you ever lose it, <a href="/my-library">your library</a> re-sends every file you bought to the email you paid with.</p></div></details>
+        <details class="faq-item"><summary>Can I get a refund?</summary><div class="faq-a"><p>Sales are final, because the files are delivered the moment you pay. If a download fails or a file is faulty, email me and you will get a working copy; if you are ever charged twice, the duplicate is refunded in full, usually within 5–7 working days. The full terms are on the <a href="/policies#refund">policies page</a>.</p></div></details>
+      </div>
+    </section>
+    <section class="section--tight container">
+      <div class="pk-author fade-up">
+        <span class="cred-mono" aria-hidden="true">GS</span>
+        <div class="pk-author-text">
+          <p class="pk-author-name">Written by Ganesh S</p>
+          <p class="pk-author-meta">Passed CFA Level II · CA Final (May 2027) · Bengaluru</p>
+          <p class="pk-author-meta">2026 Edition · released August 2026</p>
+        </div>
+        <a class="link-arrow" href="/about">About me <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <section class="section--tight container" aria-labelledby="pk-rel-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-rel-h">More from the library</h2>
+      </div>
+      <div class="pk-related fade-up" data-related="fin-model,field-guide,sss"></div>
+    </section>
+    <!-- The sticky buy bar: shown by initBuyBar() in js/main.js once the
+         hero has scrolled away, hidden again while #offers is on screen. -->
+    <div class="buy-bar" data-buy-bar="checklist" data-from data-offers="offers" hidden>
+      <div class="container buy-bar-in">
+        <span class="buy-bar-name">The Master Investment Checklist</span>
+        <span class="buy-bar-price"><span class="price-from">From </span><b data-bar-price></b></span>
+        <a class="btn btn--gold btn--sm" href="#offers">See the options <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <!-- product-kit:more:end -->
 
     <!-- =============== CROSS-SELL =============== -->
     <section class="section--tight container">

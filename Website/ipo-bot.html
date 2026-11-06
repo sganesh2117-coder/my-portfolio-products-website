@@ -223,6 +223,30 @@
         </ul>
       </div>
     </section>
+    <!-- product-kit:fit:start · written by tools/build-product-kit.py, edit the data there -->
+    <section class="section--tight container" aria-labelledby="pk-fit-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-fit-h">Is it for you?</h2>
+      </div>
+      <div class="pk-fit fade-up">
+        <div class="pk-fit-col pk-fit-col--yes">
+          <h3>For you if</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You look at Indian IPOs and want the offer document read before you decide</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You would like new filings found every morning without checking three websites</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You want every figure traced back to a page in the filing</span></li>
+          </ul>
+        </div>
+        <div class="pk-fit-col pk-fit-col--no">
+          <h3>Not for you if</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg><span>You use a Mac: it runs on Windows 10 or 11</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg><span>You want it in the cloud: it runs on your own PC</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <!-- product-kit:fit:end -->
     <!-- =============== PRICING ===============
          The buttons carry data-buy, which the delegated handler in
          js/main.js turns into the order builder — so every product page
@@ -255,6 +279,47 @@
         </div>
       </div>
     </section>
+    <!-- product-kit:more:start · written by tools/build-product-kit.py, edit the data there -->
+    <section class="section--tight container" aria-labelledby="pk-faq-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-faq-h">Questions</h2>
+      </div>
+      <div class="faq fade-up">
+        <details class="faq-item"><summary>How do I choose which IPOs to analyse?</summary><div class="faq-a"><p>Every morning the day's new filings arrive as one Telegram message, with the price band and dates. Tick the ones you want on your phone, and each report comes back in the same chat.</p></div></details>
+        <details class="faq-item"><summary>What comes back for each IPO?</summary><div class="faq-a"><p>A full research note as PDF and Markdown: a ten-point scorecard with reasons, ranked red flags, valuation multiples computed rather than guessed, and a 39-statement reconciliation of the filing.</p></div></details>
+        <details class="faq-item"><summary>Do I need a paid AI subscription?</summary><div class="faq-a"><p>No. It runs on free AI by default: there is no subscription of any kind.</p></div></details>
+        <details class="faq-item"><summary>What does it need to run?</summary><div class="faq-a"><p>A Windows 10 or 11 PC and about thirty minutes to set up, once, with a guided installer, a setup guide for non-technical users and twenty self-tests.</p></div></details>
+        <details class="faq-item"><summary>How do I get it after paying?</summary><div class="faq-a"><p>The download link appears on screen the moment your payment goes through, and the same link is emailed to you. If you ever lose it, <a href="/my-library">your library</a> re-sends every file you bought to the email you paid with.</p></div></details>
+        <details class="faq-item"><summary>Can I get a refund?</summary><div class="faq-a"><p>Sales are final, because the files are delivered the moment you pay. If a download fails or a file is faulty, email me and you will get a working copy; if you are ever charged twice, the duplicate is refunded in full, usually within 5–7 working days. The full terms are on the <a href="/policies#refund">policies page</a>.</p></div></details>
+      </div>
+    </section>
+    <section class="section--tight container">
+      <div class="pk-author fade-up">
+        <span class="cred-mono" aria-hidden="true">GS</span>
+        <div class="pk-author-text">
+          <p class="pk-author-name">Built by Ganesh S</p>
+          <p class="pk-author-meta">Passed CFA Level II · CA Final (May 2027) · Bengaluru</p>
+          <p class="pk-author-meta">Released September 2026</p>
+        </div>
+        <a class="link-arrow" href="/about">About me <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <section class="section--tight container" aria-labelledby="pk-rel-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-rel-h">More from the library</h2>
+      </div>
+      <div class="pk-related fade-up" data-related="any2md,checklist,transcriber"></div>
+    </section>
+    <!-- The sticky buy bar: shown by initBuyBar() in js/main.js once the
+         hero has scrolled away, hidden again while #offers is on screen. -->
+    <div class="buy-bar" data-buy-bar="ipo-bot" data-offers="offers" hidden>
+      <div class="container buy-bar-in">
+        <span class="buy-bar-name">Auto IPO Analyser</span>
+        <span class="buy-bar-price"><b data-bar-price></b></span>
+        <button type="button" class="btn btn--gold btn--sm" data-buy="ipo-bot" data-buy-name="Auto IPO Analyser Bot">Buy now <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <!-- product-kit:more:end -->
     <!-- =============== CROSS-SELL =============== -->
     <section class="section--tight container">
       <div class="notice fade-up" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">

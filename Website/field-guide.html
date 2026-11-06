@@ -367,6 +367,30 @@
         <div class="card"><p style="font-style: italic; font-size: 1rem;">"Reads like a premium research report, but explains everything from scratch. The valuation playbook is gold."</p><p style="margin-top: 1rem; color: var(--faint);">— Suhas R Shetty</p></div>
       </div>
     </section>
+    <!-- product-kit:fit:start · written by tools/build-product-kit.py, edit the data there -->
+    <section class="section--tight container" aria-labelledby="pk-fit-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-fit-h">Is it for you?</h2>
+      </div>
+      <div class="pk-fit fade-up">
+        <div class="pk-fit-col pk-fit-col--yes">
+          <h3>For you if</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You invest in Indian power, or want to, with no energy background</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You want the whole value chain mapped: all 194 listed companies</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You would rather read the filings than the headlines</span></li>
+          </ul>
+        </div>
+        <div class="pk-fit-col pk-fit-col--no">
+          <h3>Not for you if</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg><span>You want stock tips or a ranked buy list</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg><span>You need figures newer than early 2026: verify before acting</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <!-- product-kit:fit:end -->
 
     <!-- =============== PRICING =============== -->
     <section class="section container" id="pricing">
@@ -428,7 +452,7 @@
       <div class="section-head fade-up">
         <h2>Frequently asked</h2>
       </div>
-      <div style="max-width: 48rem;" class="fade-up">
+      <div class="faq fade-up">
         <details><summary>How do I get the files after paying?</summary><p>The moment your payment succeeds, you'll get a secure download link on screen and by email. It's instant and automatic — no waiting for a manual send.</p></details>
         <details><summary>What format is it in? What can I read it on?</summary><p>Everything is PDF (plus one Excel file in the Complete Investor Bundle). It reads on any phone, tablet, laptop or e-reader that opens PDFs. It's yours to keep forever.</p></details>
         <details><summary>Which payment methods work?</summary><p>In India: UPI, debit/credit cards and netbanking, all in ₹. Outside India: international cards and <b>PayPal</b>, charged in US dollars — the page switches automatically, and you can flip the currency yourself with the ₹/$ toggle next to the price.</p></details>
@@ -475,6 +499,34 @@
 
     <!-- Reviews. Filled by REVIEWS in js/main.js from /reviews on the shop
          worker; the section stays empty and silent if nobody has rated it. -->
+    <!-- product-kit:more:start · written by tools/build-product-kit.py, edit the data there -->
+    <section class="section--tight container">
+      <div class="pk-author fade-up">
+        <span class="cred-mono" aria-hidden="true">GS</span>
+        <div class="pk-author-text">
+          <p class="pk-author-name">Written by Ganesh S</p>
+          <p class="pk-author-meta">Passed CFA Level II · CA Final (May 2027) · Bengaluru</p>
+          <p class="pk-author-meta">2026 Edition · data current to early 2026</p>
+        </div>
+        <a class="link-arrow" href="/about">About me <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <section class="section--tight container" aria-labelledby="pk-rel-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-rel-h">More from the library</h2>
+      </div>
+      <div class="pk-related fade-up" data-related="epc,deck,oriana"></div>
+    </section>
+    <!-- The sticky buy bar: shown by initBuyBar() in js/main.js once the
+         hero has scrolled away, hidden again while #pricing is on screen. -->
+    <div class="buy-bar" data-buy-bar="book" data-from data-offers="pricing" hidden>
+      <div class="container buy-bar-in">
+        <span class="buy-bar-name">The Field Guide</span>
+        <span class="buy-bar-price"><span class="price-from">From </span><b data-bar-price></b></span>
+        <a class="btn btn--gold btn--sm" href="#pricing">See the options <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <!-- product-kit:more:end -->
     <section id="reviews" class="section--tight container rv-section" data-reviews="book,bundle"></section>
   </main>
 

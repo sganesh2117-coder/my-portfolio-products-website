@@ -2153,6 +2153,9 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 .co-sent { margin-top: 1rem; font-size: 0.88rem; line-height: 1.6; color: var(--muted); }
 .co-sent b { color: var(--ink); }
 .co-sent a { color: var(--accent); }
+.co-next { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--hairline-soft); font-size: 0.88rem; line-height: 1.6; color: var(--muted); }
+.co-next a { color: var(--ink); font-weight: 500; }
+.co-next a:hover { color: var(--accent); }
 
 /* ============================================================
    OFFER COLUMNS — the free/paid pair on ttl.html and the two
@@ -4284,3 +4287,101 @@ a.pcard:hover .pcard-cover img { transform: scale(1.03); }
 @media (prefers-reduced-motion: reduce) {
   a.pcard:hover, a.pcard:hover .pcard-cover img { transform: none; }
 }
+
+/* ============================================================
+   PRODUCT PAGES (spec S-4): "Is it for you?", the questions, the
+   author line, "More from the library" and the sticky buy bar.
+   Stamped by tools/build-product-kit.py; finished by initRelated()
+   and initBuyBar() in js/main.js.
+   ============================================================ */
+.pk-fit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 760px) { .pk-fit { grid-template-columns: 1fr; } }
+.pk-fit-col { padding: 1.4rem 1.5rem; border: 1px solid var(--hairline-soft); border-radius: 14px; background: var(--bg-raise); }
+.pk-fit-col--yes { border-color: rgba(var(--accent-rgb), 0.3); }
+.pk-fit-col h3 { margin-bottom: 0.9rem; font-size: 1.2rem; }
+.pk-fit-col ul { list-style: none; display: grid; gap: 0.7rem; margin: 0; padding: 0; }
+.pk-fit-col li { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); gap: 0.7rem; align-items: start; color: var(--muted); font-size: var(--size-small); line-height: 1.55; }
+.pk-fit-col li svg { width: 1.1rem; height: 1.1rem; margin-top: 0.15rem; }
+.pk-fit-col--yes li svg { color: var(--accent); }
+.pk-fit-col--no li svg { color: var(--faint); }
+.pk-fit-col a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* The questions: one rule per question, a + that turns to a − when open. */
+.faq { max-width: 50rem; border-top: 1px solid var(--hairline-soft); }
+.faq details { border-bottom: 1px solid var(--hairline-soft); }
+.faq summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  min-height: 3.5rem;
+  padding: 0.9rem 0;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 500;
+  color: var(--ink);
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: "";
+  flex: none;
+  width: 0.8rem; height: 0.8rem;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+  color: var(--accent);
+  transition: transform var(--dur-2) var(--ease);
+}
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq summary:hover { color: var(--accent); }
+.faq details p { padding: 0 2rem 1.2rem 0; margin: 0; color: var(--muted); font-size: var(--size-small); line-height: 1.7; }
+.faq details a { color: var(--accent); }
+
+/* Written by. */
+.pk-author {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem;
+  max-width: 50rem;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--hairline-soft);
+  border-radius: 14px;
+  background: var(--bg-raise);
+}
+.pk-author .cred-mono { width: 3.25rem; height: 3.25rem; font-size: 1.25rem; }
+.pk-author-text { flex: 1 1 16rem; min-width: 0; }
+.pk-author-name { font-family: var(--font-display); font-size: 1.2rem; margin: 0 0 0.2rem; }
+.pk-author-meta { margin: 0; color: var(--muted); font-size: var(--size-small); line-height: 1.55; }
+.pk-author-meta + .pk-author-meta { color: var(--faint); }
+
+/* More from the library: small cards turned sideways at every width. */
+.pk-related { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 1000px) { .pk-related { grid-template-columns: 1fr; max-width: 40rem; } }
+.pcard--row { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+.pcard--row .pcard-cover { align-self: start; border-radius: 8px; }
+.pcard--row .pcard-body { padding: 0; gap: 0.45rem; }
+.pcard--row .pcard-title { font-size: 1.05rem; }
+.pcard--row .link-arrow { font-size: 0.84rem; margin-top: 0.2rem; }
+
+/* The sticky buy bar. */
+.buy-bar {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  z-index: 80;                       /* under the pop-ups (90), nav (100), cookies (250), checkout (310) */
+  padding: 0.7rem 0 calc(0.7rem + env(safe-area-inset-bottom, 0px));
+  background: rgba(11, 11, 12, 0.92);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-top: 1px solid var(--hairline);
+  transform: translateY(105%);
+  transition: transform var(--dur-3) var(--ease);
+}
+.buy-bar.is-on { transform: none; }
+.buy-bar[hidden] { display: none; }
+.buy-bar-in { display: flex; align-items: center; gap: 0.75rem 1.25rem; }
+.buy-bar-name { flex: 1; min-width: 0; font-family: var(--font-display); font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.buy-bar-price { white-space: nowrap; color: var(--ink); }
+.buy-bar-price b { font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; }
+.buy-bar .btn { flex: none; }
+@media (max-width: 560px) {
+  .buy-bar-name { display: none; }
+  .buy-bar-price { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buy-bar { transition: none; }
+  .faq summary::after { transition: none; }
+}
+@media print { .buy-bar { display: none !important; } }

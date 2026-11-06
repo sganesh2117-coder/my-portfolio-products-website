@@ -72,10 +72,11 @@ const PAID_POSTS = [
                  software. A product with no shelf is not drawn.
    rank          optional — its place on that shelf, lowest first.
                  Unranked cards follow, in the order of this list
-   label         short "kind · size" line for the small cards on the
-                 free and tools shelves (the flagships show `badge`)
-   short         one sentence for the small cards (the flagships show
-                 the full `blurb`)
+   label         short "kind · size" line for the small cards: the free
+                 and tools shelves, and "More from the library" on the
+                 product pages. The large flagship cards show `badge`
+   short         one sentence for the same small cards. The large
+                 flagship cards show the full `blurb`
    group         "research" | "tools" — what kind of thing it is. No
                  longer drawn on the Products page (the shelves replaced
                  the category chips in the 2026-11 redesign); kept as
@@ -130,6 +131,8 @@ const PRODUCTS = [
     kind:         "paid",
     shelf:        "flagship",
     rank:         4,
+    label:        "Book + data · 495 pages",
+    short:        "How EPC works in Indian renewables, from first principles to valuing a listed contractor.",
     group:        "research",
     badge:        "Book + data · 495 pages · Nov 2026",
     title:        "Solar, Wind & BESS EPC Decoded",
@@ -199,6 +202,8 @@ const PRODUCTS = [
     kind:         "paid",
     shelf:        "flagship",
     rank:         3,
+    label:        "Book + dataset · 419 pages",
+    short:        "All 194 listed companies across India's power value chain, from first principles, built from 162 filings.",
     group:        "research",
     badge:        "Digital book + dataset · 2026 Edition",
     title:        "The Indian Power Sector — A Value Investor's Field Guide",
@@ -217,6 +222,8 @@ const PRODUCTS = [
     kind:         "paid",
     shelf:        "flagship",
     rank:         1,
+    label:        "Report + data · 606 buybacks",
+    short:        "Every tender and open-market buyback since 2005, read off 2,337 SEBI filings, with a seven-step playbook.",
     group:        "research",
     badge:        "Research report + data · 606 buybacks · 2005–2026",
     title:        "Indian Buybacks Decoded",
@@ -234,6 +241,8 @@ const PRODUCTS = [
     kind:         "paid",
     shelf:        "flagship",
     rank:         2,
+    label:        "Playbook + scanner bot",
+    short:        "How fourteen kinds of Indian deal actually pay, costs and tax worked in full, plus an optional scanner bot.",
     group:        "research",
     alsoIn:       ["tools"],
     badge:        "Playbook · scanner bot · both · 2026",
@@ -1595,7 +1604,27 @@ function initPaidCheckout() {
   /* `out` is the /verify response. A bundle comes back with a `downloads`
      array — every file gets its own visible button, because a bundle buyer
      who is shown one link will assume that is all they bought. */
-  function succeed(card, out, email) {
+  /* One next step after a purchase (spec S-5): the first card in this page's
+     "More from the library" row that the buyer did not just buy. Nothing on a
+     page without that row (the Products page), and nothing if they bought it
+     all. One suggestion, quietly, under the download -- never instead of it. */
+  function nextRead(product) {
+    var host = document.querySelector("[data-related]");
+    if (!host || typeof PRODUCTS === "undefined") return "";
+    var bought = String(product || "").replace(/^mix:/, "").split("+");
+    var pick = host.getAttribute("data-related").split(",").map(function (id) {
+      return PRODUCTS.filter(function (p) { return p.id === id.trim(); })[0];
+    }).filter(function (p) {
+      if (!p || !p.url) return false;
+      var ids = (p.reviewIds || []).concat(p.cartId ? [p.cartId] : [], [p.id]);
+      return !ids.some(function (id) { return bought.indexOf(id) > -1; });
+    })[0];
+    if (!pick) return "";
+    return '<p class="co-next">You might also want ' +
+      '<a href="' + pick.url + '">' + escape(pick.title) + ' <span aria-hidden="true">→</span></a></p>';
+  }
+
+  function succeed(card, out, email, product) {
     /* Read by initBundleOffer(): someone who has just paid should not be sold
        a bundle on their next visit. Wrapped because a locked-down browser
        throws on localStorage, and a storage failure must never come between a
@@ -1623,8 +1652,18 @@ function initPaidCheckout() {
       buttons +
       '<p class="co-sent">We\'ve also emailed ' + (links.length > 1 ? "these links" : "this link") +
         ' to <b>' + escape(email) + '</b> — ' +
-        'and you can re-download any time from <a href="my-library">your library</a>.</p>';
+        'and you can re-download any time from <a href="/my-library">your library</a>.</p>' +
+      (document.getElementById("reviews")
+        ? '<p class="co-sent">Once you have used it, <a href="#reviews" data-co-review>a short review</a> ' +
+          'helps the next reader decide.</p>'
+        : "") +
+      nextRead(product);
     wireClose(card);
+    var toReviews = card.querySelector("[data-co-review]");
+    if (toReviews) toReviews.addEventListener("click", function () {
+      var x = card.querySelector(".co-close");
+      if (x) x.click();
+    });
     card.querySelector(".co-download").focus();
   }
 
@@ -1712,7 +1751,7 @@ function initPaidCheckout() {
               })
                 .then(function (r) { return r.json(); })
                 .then(function (out) {
-                  if (out && out.ok && out.url) return succeed(card, out, email);
+                  if (out && out.ok && out.url) return succeed(card, out, email, product);
                   /* The money is taken at this point, so never show a bare
                      failure. The webhook will still deliver by email; give
                      them the payment id so support can trace it instantly. */
@@ -4619,12 +4658,108 @@ document.addEventListener("DOMContentLoaded", function () {
     if (document.body.classList.contains("hire-page")) track("hire_page_view");
   }
 
+  /* ============================================================
+     PRODUCT PAGES (spec S-4). The static parts are stamped into each
+     paid page by tools/build-product-kit.py; these two finish them.
+
+     initRelated()  [data-related="id,id,id"] becomes small cards for
+                    those PRODUCTS ids: cover, kind, title, one line.
+                    No prices, so nothing here needs the ₹/$ repaint.
+     initBuyBar()   [data-buy-bar="<cart id>"] is the sticky bar at the
+                    foot of the screen. It shows once the hero has
+                    scrolled away, and hides while the prices it points
+                    to are on screen (they already say everything it
+                    does), while a pop-up or the cookie banner is using
+                    the same strip of screen, and at the very bottom of
+                    the page, where it would sit over the footer.
+     ============================================================ */
+  function initRelated() {
+    document.querySelectorAll("[data-related]").forEach(function (host) {
+      var ids = host.getAttribute("data-related").split(",");
+      host.innerHTML = ids.map(function (id) {
+        var p = PRODUCTS.filter(function (x) { return x.id === id.trim(); })[0];
+        if (!p || !p.url) return "";
+        return '<a class="pcard pcard--row" href="' + p.url + '">' +
+            (p.image ? '<div class="pcard-cover"><img src="' + p.image + '" alt="" width="1000" height="1250" loading="lazy" decoding="async"></div>' : "") +
+            '<div class="pcard-body">' +
+              '<span class="pcard-kind">' + (p.label || p.badge) + '</span>' +
+              '<h3 class="pcard-title">' + p.title + '</h3>' +
+              '<p class="pcard-text">' + (p.short || p.blurb) + '</p>' +
+              '<span class="link-arrow">' + (p.kind === "free" ? "Free · " : "") + 'See it <span class="arrow" aria-hidden="true">→</span></span>' +
+            '</div>' +
+          '</a>';
+      }).join("");
+    });
+  }
+
+  function initBuyBar() {
+    var bar = document.querySelector("[data-buy-bar]");
+    if (!bar) return;
+    var priceEl = bar.querySelector("[data-bar-price]");
+    var hero = document.querySelector("#main .page-head");
+    var offers = document.getElementById(bar.getAttribute("data-offers") || "offers");
+    var footer = document.querySelector(".footer");
+    var BUSY = ".cookie-banner.is-open, .bo.is-open, .deck-slidein.is-open, .co-overlay.is-open";
+
+    function paintPrice() {
+      var item = cartItem(bar.getAttribute("data-buy-bar"));
+      if (!item || !priceEl) return;
+      var cur = currentCurrency();
+      priceEl.textContent = formatMoney(cur, item.price[cur]);
+    }
+    paintPrice();
+    document.addEventListener("shop:currency", paintPrice);
+
+    function onScreen(el) {
+      if (!el) return false;
+      var r = el.getBoundingClientRect();
+      return r.bottom > 0 && r.top < innerHeight;
+    }
+
+    var shown = false;
+    function update() {
+      var heroGone = !hero || hero.getBoundingClientRect().bottom < 0;
+      var want = heroGone && !onScreen(offers) && !onScreen(footer) && !document.querySelector(BUSY);
+      if (want === shown) return;
+      shown = want;
+      if (want) {
+        bar.hidden = false;
+        void bar.offsetWidth;   // paint the off-screen state first, so it slides in
+      }
+      bar.classList.toggle("is-on", want);
+      document.body.classList.toggle("has-buy-bar", want);
+      if (!want) {
+        setTimeout(function () { if (!shown) bar.hidden = true; }, 340);
+      }
+    }
+
+    /* A timer, not requestAnimationFrame: frames are paused in a background
+       tab, and a frame queued there would leave `queued` stuck until the tab
+       came back. Sixty milliseconds is quick enough for a bar. */
+    var queued = false;
+    function queue() {
+      if (queued) return;
+      queued = true;
+      setTimeout(function () { queued = false; update(); }, 60);
+    }
+    addEventListener("scroll", queue, { passive: true });
+    addEventListener("resize", queue);
+    // The pop-ups open and close without a scroll; check again when they do.
+    new MutationObserver(queue).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], childList: true });
+    bar.addEventListener("click", function (e) {
+      if (e.target.closest("a, button")) track("buy_bar_click", { product: bar.getAttribute("data-buy-bar") });
+    });
+    update();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initJourney();
     initHomePath();
     initCaseStudy();
     initWorkIndex();
     initContactForm();
+    initRelated();
+    initBuyBar();
   });
 
   /* Home: the tender-buyback calculator. Return on the capital put in:

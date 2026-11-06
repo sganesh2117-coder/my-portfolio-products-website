@@ -311,6 +311,30 @@
         </ul>
       </div>
     </section>
+    <!-- product-kit:fit:start · written by tools/build-product-kit.py, edit the data there -->
+    <section class="section--tight container" aria-labelledby="pk-fit-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-fit-h">Is it for you?</h2>
+      </div>
+      <div class="pk-fit fade-up">
+        <div class="pk-fit-col pk-fit-col--yes">
+          <h3>For you if</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You tender shares in buybacks, or want to start</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You would rather see every buyback since 2005 than a handful of anecdotes</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg><span>You want the data behind every chart, to test your own ideas (the Data Edition)</span></li>
+          </ul>
+        </div>
+        <div class="pk-fit-col pk-fit-col--no">
+          <h3>Not for you if</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg><span>You want a list of buybacks to buy into</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg><span>You want the other thirteen kinds of deal as well: that is <a href="/special-situations">Special Situations</a></span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <!-- product-kit:fit:end -->
 
     <!-- =============== PRICING ===============
          The buttons carry data-buy, which the delegated handler in
@@ -378,6 +402,46 @@
         By Ganesh S · Passed CFA Level II · CA Final (May 2027). Built from public SEBI filings. Education only, not investment advice; I am not SEBI-registered. Every result here and in the report is backtested — past results aren't a promise.
       </p>
     </section>
+    <!-- product-kit:more:start · written by tools/build-product-kit.py, edit the data there -->
+    <section class="section--tight container" aria-labelledby="pk-faq-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-faq-h">Questions</h2>
+      </div>
+      <div class="faq fade-up">
+        <details class="faq-item"><summary>What is the difference between the Report and the Data Edition?</summary><div class="faq-a"><p>The Report is the 94-page study: tender buybacks, open-market buybacks, the seven-step playbook, two one-page checklists, the glossary and the full methods. The Data Edition adds two interactive dashboards, two study workbooks of 29 sheets each, two clean datasets with one row per buyback, and every trade behind every chart.</p></div></details>
+        <details class="faq-item"><summary>Can I read some of it first?</summary><div class="faq-a"><p>Yes. The free sample on this page has the full contents, the glossary and three sections of the report, including how a tender buyback actually pays you.</p></div></details>
+        <details class="faq-item"><summary>Does it tell me which buyback to tender in?</summary><div class="faq-a"><p>No. It shows how acceptance and pricing have actually behaved since 2005, and gives you a seven-step playbook to work through the next one yourself. It is educational research, not a recommendation to buy or sell any security.</p></div></details>
+        <details class="faq-item"><summary>How do I get it after paying?</summary><div class="faq-a"><p>The download link appears on screen the moment your payment goes through, and the same link is emailed to you. If you ever lose it, <a href="/my-library">your library</a> re-sends every file you bought to the email you paid with.</p></div></details>
+        <details class="faq-item"><summary>Can I get a refund?</summary><div class="faq-a"><p>Sales are final, because the files are delivered the moment you pay. If a download fails or a file is faulty, email me and you will get a working copy; if you are ever charged twice, the duplicate is refunded in full, usually within 5–7 working days. The full terms are on the <a href="/policies#refund">policies page</a>.</p></div></details>
+      </div>
+    </section>
+    <section class="section--tight container">
+      <div class="pk-author fade-up">
+        <span class="cred-mono" aria-hidden="true">GS</span>
+        <div class="pk-author-text">
+          <p class="pk-author-name">Written by Ganesh S</p>
+          <p class="pk-author-meta">Passed CFA Level II · CA Final (May 2027) · Bengaluru</p>
+          <p class="pk-author-meta">Edition 1 · September 2026</p>
+        </div>
+        <a class="link-arrow" href="/about">About me <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <section class="section--tight container" aria-labelledby="pk-rel-h">
+      <div class="section-head fade-up">
+        <h2 id="pk-rel-h">More from the library</h2>
+      </div>
+      <div class="pk-related fade-up" data-related="checklist,ipo-bot,field-guide"></div>
+    </section>
+    <!-- The sticky buy bar: shown by initBuyBar() in js/main.js once the
+         hero has scrolled away, hidden again while #offers is on screen. -->
+    <div class="buy-bar" data-buy-bar="buybacks" data-from data-offers="offers" hidden>
+      <div class="container buy-bar-in">
+        <span class="buy-bar-name">Indian Buybacks Decoded</span>
+        <span class="buy-bar-price"><span class="price-from">From </span><b data-bar-price></b></span>
+        <a class="btn btn--gold btn--sm" href="#offers">See the options <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <!-- product-kit:more:end -->
 
     <!-- =============== CROSS-SELL ===============
          A buyback is one of the fourteen deal types in Special Situations,
