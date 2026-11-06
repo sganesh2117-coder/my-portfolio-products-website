@@ -64,80 +64,110 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="page-head container">
+    <section class="page-head container ct-head">
       <p class="micro-label micro-label--accent">Contact</p>
-      <div class="gl-stage">
-        <h1 class="gl-head">
-          <span class="gl-line">Say <span class="accent">hello</span>.</span>
-        </h1>
-        <canvas class="hero-gl" aria-hidden="true"></canvas>
-      </div>
-      <p class="lede">
-        Hiring for an equity research or investment analysis role, or a
-        question about one of my studies? My inbox is open, and I reply
-        within 24 hours.
-      </p>
+      <h1 class="ct-h1">Let's <span class="accent">talk</span>.</h1>
+      <p class="lede">Hiring for research, or a question about a study? I reply within 24 hours.</p>
     </section>
 
-    <section class="section--tight container" id="contact-list">
-      <div class="contact-rows fade-up">
-        <a class="contact-row" data-config="email" href="#">
-          <div>
-            <div class="name">Email</div>
-            <div class="handle">sganesh1721@gmail.com · best for opportunities &amp; support</div>
+    <!-- The form is the same component as on /hire (keep the two copies in
+         step); it posts to the shop worker's /contact route. -->
+    <section class="section--tight container" aria-label="Send a message">
+      <div class="ct-grid">
+        <form class="cf" data-contact-form novalidate>
+          <div class="cf-grid">
+            <div class="cf-field">
+              <label for="cf-name">Name <span class="cf-req" aria-hidden="true">*</span></label>
+              <input id="cf-name" name="name" type="text" autocomplete="name" maxlength="80" required aria-describedby="cf-name-err">
+              <p class="cf-err" id="cf-name-err" hidden></p>
+            </div>
+            <div class="cf-field">
+              <label for="cf-email">Email <span class="cf-req" aria-hidden="true">*</span></label>
+              <input id="cf-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="cf-email-err">
+              <p class="cf-err" id="cf-email-err" hidden></p>
+            </div>
+            <div class="cf-field">
+              <label for="cf-company">Company <span class="cf-opt">optional</span></label>
+              <input id="cf-company" name="company" type="text" autocomplete="organization" maxlength="120" aria-describedby="cf-company-err">
+              <p class="cf-err" id="cf-company-err" hidden></p>
+            </div>
+            <div class="cf-field">
+              <label for="cf-reason">Reason <span class="cf-req" aria-hidden="true">*</span></label>
+              <select id="cf-reason" name="reason" required aria-describedby="cf-reason-err">
+                <option value="">Choose one</option>
+                <option>Hiring, full-time</option>
+                <option>Research collaboration</option>
+                <option>Product support</option>
+                <option>Other</option>
+              </select>
+              <p class="cf-err" id="cf-reason-err" hidden></p>
+            </div>
+            <div class="cf-field cf-wide">
+              <label for="cf-message">Message <span class="cf-req" aria-hidden="true">*</span></label>
+              <textarea id="cf-message" name="message" rows="5" maxlength="4000" required aria-describedby="cf-message-err"></textarea>
+              <p class="cf-err" id="cf-message-err" hidden></p>
+            </div>
           </div>
-          <span class="arrow">↗</span>
-        </a>
-        <a class="contact-row" data-config="linkedinUrl" href="#">
-          <div>
-            <div class="name">LinkedIn</div>
-            <div class="handle">Professional profile &amp; experience</div>
+          <p class="cf-hint" data-cf-support hidden>
+            For a download or a payment, <a class="link-u" href="/my-library">your purchase library</a>
+            resends every link, and <a class="link-u" href="/policies">the policies page</a> covers refunds.
+            If neither helps, send this and I'll sort it out.
+          </p>
+          <!-- Honeypot: hidden from people and screen readers; bots fill it in. -->
+          <div class="cf-hp" aria-hidden="true">
+            <label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off"></label>
           </div>
-          <span class="arrow">↗</span>
-        </a>
-        <a class="contact-row" data-config="substackUrl" href="#">
-          <div>
-            <div class="name">Substack</div>
-            <div class="handle">@sganesh17 · the writing lives here</div>
+          <div class="cf-actions">
+            <button class="btn btn--gold cf-send" type="submit"><span class="cf-send-label">Send message</span> <span class="arrow" aria-hidden="true">→</span></button>
+            <p class="cf-fine">Goes straight to my inbox. I reply within 24 hours.</p>
           </div>
-          <span class="arrow">↗</span>
-        </a>
-        <a class="contact-row" data-config="substackSsiUrl" href="#">
-          <div>
-            <div class="name">Special Situations India</div>
-            <div class="handle">Mergers, demergers, buybacks and open offers · on Substack</div>
+          <p class="cf-status" role="status" aria-live="polite"></p>
+          <div class="cf-done" hidden tabindex="-1">
+            <svg class="cf-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none"/><path fill="none" d="M15 27l7 7 15-16"/></svg>
+            <div>
+              <p class="cf-done-h">Message sent.</p>
+              <p class="cf-done-p"></p>
+            </div>
           </div>
-          <span class="arrow">↗</span>
-        </a>
-        <a class="contact-row" data-config="substackListingsUrl" href="#">
-          <div>
-            <div class="name">Listings Tracker</div>
-            <div class="handle">Every new listing, tracked as it happens · on Substack</div>
+        </form>
+
+        <aside class="ct-quick" aria-label="Quick links">
+          <a class="ct-q" href="/assets/Ganesh-S-CV.pdf" download>
+            <span class="ct-q-k">CV</span><span class="ct-q-v">Download (PDF · 74 KB)</span><span class="arrow" aria-hidden="true">↓</span>
+          </a>
+          <div class="ct-q ct-q--mail">
+            <span class="ct-q-k">Email</span>
+            <a class="ct-q-v link-u" data-config="email" data-config-text="email" href="/contact">Email me</a>
+            <button class="icon-btn icon-btn--sm" type="button" data-copy="email" aria-label="Copy email address"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
           </div>
-          <span class="arrow">↗</span>
-        </a>
-        <a class="contact-row" data-config="twitterUrl" href="#">
-          <div>
-            <div class="name">X</div>
-            <div class="handle">Market notes &amp; shorter thoughts</div>
-          </div>
-          <span class="arrow">↗</span>
-        </a>
-        <a class="contact-row" data-config="youtubeUrl" href="#">
-          <div>
-            <div class="name">YouTube</div>
-            <div class="handle">Video breakdowns &amp; explainers</div>
-          </div>
-          <span class="arrow">↗</span>
-        </a>
-        <a class="contact-row" data-config="patreonUrl" href="#">
-          <div>
-            <div class="name">Patreon</div>
-            <div class="handle">Support the research</div>
-          </div>
-          <span class="arrow">↗</span>
-        </a>
+          <a class="ct-q" data-config="linkedinUrl" href="#">
+            <span class="ct-q-k">LinkedIn</span><span class="ct-q-v">Professional profile</span><span class="arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="ct-q" href="/assets/samples/indian-buybacks-summary.pdf" download>
+            <span class="ct-q-k">Sample</span><span class="ct-q-v">Indian Buybacks Decoded<span class="ct-q-sub">2-page summary · PDF</span></span><span class="arrow" aria-hidden="true">↓</span>
+          </a>
+          <a class="ct-q" href="/assets/samples/oriana-power-summary.pdf" download>
+            <span class="ct-q-k">Sample</span><span class="ct-q-v">Oriana Power<span class="ct-q-sub">2-page summary · PDF</span></span><span class="arrow" aria-hidden="true">↓</span>
+          </a>
+          <a class="ct-q" href="/assets/samples/triveni-turbine-summary.pdf" download>
+            <span class="ct-q-k">Sample</span><span class="ct-q-v">Triveni Turbine<span class="ct-q-sub">2-page summary · PDF</span></span><span class="arrow" aria-hidden="true">↓</span>
+          </a>
+          <a class="link-arrow ct-hire" href="/hire">Hiring? Everything in 60 seconds <span class="arrow" aria-hidden="true">→</span></a>
+        </aside>
       </div>
+    </section>
+
+    <!-- Elsewhere: every channel, compact. -->
+    <section class="section--tight container ct-else-wrap" aria-labelledby="else-h">
+      <p class="micro-label" id="else-h">Elsewhere</p>
+      <ul class="ct-else">
+        <li><a data-config="substackUrl" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h16v2.6H4zm0 5h16v2.6H4zm0 5h16V22l-8-4.6L4 22z"/></svg><span>Substack<small>The writing</small></span></a></li>
+        <li><a data-config="substackSsiUrl" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h16v2.6H4zm0 5h16v2.6H4zm0 5h16V22l-8-4.6L4 22z"/></svg><span>Special Situations India<small>Deals, on Substack</small></span></a></li>
+        <li><a data-config="substackListingsUrl" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h16v2.6H4zm0 5h16v2.6H4zm0 5h16V22l-8-4.6L4 22z"/></svg><span>Listings Tracker<small>New listings, on Substack</small></span></a></li>
+        <li><a data-config="twitterUrl" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg><span>X<small>Shorter notes</small></span></a></li>
+        <li><a data-config="youtubeUrl" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><span>YouTube<small>Video breakdowns</small></span></a></li>
+        <li><a data-config="patreonUrl" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15 3a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM3 3h3.4v18H3z"/></svg><span>Patreon<small>Support the research</small></span></a></li>
+      </ul>
     </section>
   </main>
 
