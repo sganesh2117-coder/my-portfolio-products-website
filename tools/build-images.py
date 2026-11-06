@@ -635,6 +635,12 @@ OG_PAGES = [
     ("any2md",      "Windows app · offline",      "Any2MD Markdown Converter",                "Any file, site or folder to clean Markdown, offline.", "any2md-3d.webp"),
 ]
 
+# One card per case study (/work/<slug>), from the same data as the pages.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import case_study_data as _cs  # noqa: E402
+OG_PAGES += [("cs-" + c["slug"], "Case study · " + c["type_label"], c["title"], c["card_f"], c["cover"])
+             for c in _cs.STUDIES]
+
 OG_CSS = BASE_CSS + f"""
 html,body{{width:{OG_W}px;height:{OG_H}px;overflow:hidden}}
 .og{{position:relative;width:{OG_W}px;height:{OG_H}px;padding:64px 72px 56px;
