@@ -4301,11 +4301,167 @@ document.addEventListener("DOMContentLoaded", function () {
     list.addEventListener("pointerleave", function () { prev.classList.remove("is-on"); });
   }
 
+  /* ============================================================
+     The contact form on /contact and /hire. Posts to the shop
+     worker's /contact route, which mails Ganesh (see handleContact
+     in Payment System/shop-worker.js). The rules below match the
+     worker's, so a message that passes here passes there; the
+     worker's answer still wins, field by field.
+     Without a worker URL, or when sending fails, the form says so
+     and offers the plain email address instead: a message is never
+     lost silently.
+     ============================================================ */
+  function initContactForm() {
+    var REASONS = ["Hiring, full-time", "Research collaboration", "Product support", "Other"];
+    document.querySelectorAll("[data-contact-form]").forEach(function (form) {
+      var api = (CONFIG.shopWorkerUrl || "").replace(/\/+$/, "");
+      var f = form.elements;
+      var send = form.querySelector(".cf-send");
+      var sendLabel = form.querySelector(".cf-send-label");
+      var status = form.querySelector(".cf-status");
+      var hint = form.querySelector("[data-cf-support]");
+      var done = form.querySelector(".cf-done");
+
+      // ?reason=… in the URL, else the page's default, preselects the reason.
+      var want = "";
+      try { want = new URLSearchParams(location.search).get("reason") || ""; } catch (e) {}
+      want = REASONS.indexOf(want) > -1 ? want : (form.getAttribute("data-reason") || "");
+      if (want && REASONS.indexOf(want) > -1) f.reason.value = want;
+
+      function syncHint() {
+        if (hint) hint.hidden = f.reason.value !== "Product support";
+      }
+      f.reason.addEventListener("change", syncHint);
+      syncHint();
+
+      function setError(name, msg) {
+        var el = f[name];
+        var err = document.getElementById("cf-" + name + "-err");
+        if (!el || !err) return;
+        if (msg) {
+          el.setAttribute("aria-invalid", "true");
+          err.textContent = msg;
+          err.hidden = false;
+        } else {
+          el.removeAttribute("aria-invalid");
+          err.textContent = "";
+          err.hidden = true;
+        }
+      }
+
+      function check(name) {
+        var v = (f[name].value || "").trim();
+        if (name === "name") return !v ? "Please add your name." : v.length > 80 ? "That name is too long." : "";
+        if (name === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "" : "Please check the email address.";
+        if (name === "company") return v.length > 120 ? "That company name is too long." : "";
+        if (name === "reason") return REASONS.indexOf(v) > -1 ? "" : "Please choose a reason.";
+        if (name === "message") return v.length < 10 ? "A line or two more, please." : v.length > 4000 ? "Please keep it under 4,000 characters." : "";
+        return "";
+      }
+      var FIELDS = ["name", "email", "company", "reason", "message"];
+
+      // Errors appear when you leave a field, and clear as soon as it is fixed.
+      FIELDS.forEach(function (name) {
+        f[name].addEventListener("blur", function () {
+          if (f[name].value.trim() || f[name].hasAttribute("aria-invalid")) setError(name, check(name));
+        });
+        f[name].addEventListener("input", function () {
+          if (f[name].hasAttribute("aria-invalid") && !check(name)) setError(name, "");
+        });
+      });
+
+      function fallback(msg) {
+        status.className = "cf-status is-error";
+        status.textContent = "";
+        msg = String(msg).replace(/\s*Please email me instead\.?\s*$/, "");
+        status.appendChild(document.createTextNode(msg + " You can email me at "));
+        var a = document.createElement("a");
+        a.href = "mailto:" + CONFIG.email;
+        a.textContent = CONFIG.email;
+        status.appendChild(a);
+        status.appendChild(document.createTextNode("."));
+      }
+
+      function busy(on) {
+        send.disabled = on;
+        if (on) send.setAttribute("aria-busy", "true"); else send.removeAttribute("aria-busy");
+        sendLabel.textContent = on ? "Sending" : "Send message";
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        status.className = "cf-status";
+        status.textContent = "";
+        var first = null;
+        FIELDS.forEach(function (name) {
+          var msg = check(name);
+          setError(name, msg);
+          if (msg && !first) first = f[name];
+        });
+        if (first) {
+          first.focus();
+          haptic("error");
+          return;
+        }
+        if (!api) {
+          fallback("The form isn't connected yet.");
+          return;
+        }
+        var payload = {
+          name: f.name.value.trim(),
+          email: f.email.value.trim(),
+          company: f.company.value.trim(),
+          reason: f.reason.value,
+          message: f.message.value.trim(),
+          website: f.website.value,
+          page: "/" + sitePath()
+        };
+        busy(true);
+        fetch(api + "/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        })
+          .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (body) {
+              return { status: res.status, body: body };
+            });
+          })
+          .then(function (r) {
+            busy(false);
+            if (r.status === 200 && r.body.ok) {
+              form.classList.add("is-sent");
+              done.querySelector(".cf-done-p").textContent =
+                "Thanks, " + payload.name.split(" ")[0] + ". I'll reply to " + payload.email + " within 24 hours.";
+              done.hidden = false;
+              done.focus();
+              haptic("success");
+              track("contact_submit", { reason: payload.reason });
+              return;
+            }
+            if (r.status === 400 && r.body.field && f[r.body.field]) {
+              setError(r.body.field, r.body.error || "Please check this.");
+              f[r.body.field].focus();
+              return;
+            }
+            fallback(r.body.error || "That didn't send.");
+          })
+          .catch(function () {
+            busy(false);
+            fallback("That didn't send. Check your connection and try again.");
+          });
+      });
+    });
+
+    if (document.body.classList.contains("hire-page")) track("hire_page_view");
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initJourney();
     initHomePath();
     initCaseStudy();
     initWorkIndex();
+    initContactForm();
   });
 
   /* Home: the tender-buyback calculator. Return on the capital put in:

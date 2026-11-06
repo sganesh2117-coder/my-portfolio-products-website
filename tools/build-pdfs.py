@@ -4,6 +4,7 @@ Print the site's PDF documents from their HTML sources with headless Edge.
 
   cv       Website/cv.html                 -> Website/assets/Ganesh-S-CV.pdf
   samples  tools/samples/<name>.html       -> Website/assets/samples/<name>.pdf
+           plus a page-1 thumbnail, <name>.webp
            (the 2-page research summaries on /hire and /contact)
 
 Usage:  python tools/build-pdfs.py [cv|samples|all]
@@ -69,10 +70,24 @@ def build_cv() -> None:
     print_pdf(WEB / "cv.html", WEB / "assets" / "Ganesh-S-CV.pdf")
 
 
+def thumb(pdf: Path) -> None:
+    """Page 1 as a small WebP, for the sample cards on /hire and /contact."""
+    from PIL import Image
+    out = pdf.with_suffix(".webp")
+    with fitz.open(pdf) as doc:
+        pix = doc[0].get_pixmap(dpi=110)
+    im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    im = im.resize((560, round(560 * pix.height / pix.width)), Image.LANCZOS)
+    im.save(out, "WEBP", quality=80, method=6)
+    print(f"  {out.relative_to(REPO)}  {out.stat().st_size / 1024:6.1f} KB  {im.width}x{im.height}")
+
+
 def build_samples() -> None:
     ok = True
     for src in sorted((REPO / "tools" / "samples").glob("*.html")):
-        ok = print_pdf(src, WEB / "assets" / "samples" / (src.stem + ".pdf")) and ok
+        pdf = WEB / "assets" / "samples" / (src.stem + ".pdf")
+        ok = print_pdf(src, pdf) and ok
+        thumb(pdf)
     if not ok:
         raise SystemExit("Some sample pages are clipped (LAYOUT OVERFLOW above). Shorten them and rebuild.")
 
