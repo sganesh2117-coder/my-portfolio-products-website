@@ -28,7 +28,7 @@ WORK = Path(tempfile.gettempdir()) / "iamgani-pdfs"
 WORK.mkdir(parents=True, exist_ok=True)
 
 
-def print_pdf(src: Path, out: Path) -> None:
+def print_pdf(src: Path, out: Path) -> bool:
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = WORK / out.name
     tmp.unlink(missing_ok=True)
@@ -56,7 +56,13 @@ def print_pdf(src: Path, out: Path) -> None:
     out.write_bytes(tmp.read_bytes())
     with fitz.open(out) as doc:
         pages = doc.page_count
+        text = "".join(page.get_text() for page in doc)
     print(f"  {out.relative_to(REPO)}  {out.stat().st_size / 1024:6.1f} KB  {pages} page(s)")
+    # tools/samples/check.js stamps this on a page whose content was clipped.
+    flags = [line for line in text.splitlines() if "LAYOUT OVERFLOW" in line]
+    for line in flags:
+        print(f"    ! {line}")
+    return not flags
 
 
 def build_cv() -> None:
@@ -64,8 +70,11 @@ def build_cv() -> None:
 
 
 def build_samples() -> None:
+    ok = True
     for src in sorted((REPO / "tools" / "samples").glob("*.html")):
-        print_pdf(src, WEB / "assets" / "samples" / (src.stem + ".pdf"))
+        ok = print_pdf(src, WEB / "assets" / "samples" / (src.stem + ".pdf")) and ok
+    if not ok:
+        raise SystemExit("Some sample pages are clipped (LAYOUT OVERFLOW above). Shorten them and rebuild.")
 
 
 if __name__ == "__main__":

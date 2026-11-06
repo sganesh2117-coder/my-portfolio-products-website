@@ -95,7 +95,7 @@ STUDIES = [
             title="606 buybacks, by year",
             sub="Number of buybacks studied. Tender offers by announcement year; open-market buybacks by board-meeting year. 2026 runs to September. Source: the Data Edition datasets; matches the report, pp.7 and 53.",
             tabs=[
-                ("Tender offers", TENDER_BY_YEAR, "370 deals. Three eras: 10 in 2004–11, 187 in 2012–19 and 173 in 2020–26. The peak was 2018, with 51."),
+                ("Tender offers", TENDER_BY_YEAR, "370 deals. Three eras: 10 in 2005–11, 187 in 2012–19 and 173 in 2020–26. The peak was 2018, with 51."),
                 ("Open market", OPEN_BY_YEAR, "235 deals with price data. None after 2023: SEBI shut the route from April 2025 and brought it back on 1 August 2026."),
             ],
             years=(2005, 2026),
