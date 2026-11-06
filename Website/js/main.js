@@ -1826,6 +1826,94 @@ function isRecruiterPage() {
     /^(work|case-studies)\//.test(p);
 }
 
+/* ============================================================
+   SHELL HELPERS — toast, haptic, analytics events, copy buttons
+   ============================================================ */
+
+/* A short message at the bottom of the screen ("Email copied"). One element,
+   reused; role=status so a screen reader reads it out without moving focus. */
+var toastTimer = null;
+function toast(msg) {
+  var el = document.getElementById("site-toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "site-toast";
+    el.className = "toast";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add("is-on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove("is-on"); }, 2800);
+}
+
+/* A small buzz on a phone. Vibration exists only in Android browsers (iOS
+   Safari has no web haptics), so this quietly does nothing elsewhere, with a
+   mouse, or when the reader has asked for less motion. Never on scroll or
+   hover: only taps on primary buttons and the result of a form. */
+function haptic(kind) {
+  var pattern = { tap: 8, success: [12, 40, 12], error: [30, 30, 30] }[kind];
+  if (!pattern || !navigator.vibrate || !window.matchMedia) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!matchMedia("(pointer: coarse)").matches) return;
+  try { navigator.vibrate(pattern); } catch (e) { /* blocked: fine */ }
+}
+
+/* A Google Analytics event. gtag only exists once the visitor has accepted
+   the cookie banner, so before that this sends nothing at all. */
+function track(name, params) {
+  if (typeof window.gtag !== "function") return;
+  var p = params || {};
+  p.page_path = "/" + sitePath();
+  try { window.gtag("event", name, p); } catch (e) { /* never break a click */ }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  /* [data-copy="email"] copies the address in CONFIG; any other value is
+     copied as written. */
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    e.preventDefault();
+    var key = btn.getAttribute("data-copy");
+    var text = key === "email" ? CONFIG.email : key;
+    var label = key === "email" ? "Email copied" : "Copied";
+    function fallback() { toast("Copy is blocked here. The address is " + text); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        haptic("success");
+        toast(label);
+        if (key === "email") track("email_copy");
+      }, fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  /* Primary buttons get the tap buzz (Android only, see haptic()). */
+  document.addEventListener("pointerdown", function (e) {
+    if (e.target.closest(".btn--gold")) haptic("tap");
+  });
+
+  /* Downloads that matter to a recruiter, counted wherever the link sits. */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("a[href]");
+    if (!a) return;
+    var href = a.getAttribute("href");
+    if (/Ganesh-S-CV\.pdf$/i.test(href)) {
+      track("cv_download");
+      toast("Download started");
+    } else if (/\/assets\/samples\/[^/]+\.pdf$/i.test(href)) {
+      track("sample_download", { sample: href.split("/").pop() });
+      toast("Download started");
+    } else if (a.hasAttribute("data-track")) {
+      track(a.getAttribute("data-track"));
+    }
+  });
+});
+
 function initBundleOffer() {
   var DELAY_MS = 60000;                     // one minute of actual reading
   var QUIET_AFTER_BUY_MS = 90 * 24 * 60 * 60 * 1000;
@@ -4216,7 +4304,9 @@ document.addEventListener("DOMContentLoaded", function () {
       window.location.href = "/" + entry.url.replace(/^\/+/, "");
     }
 
+    var opener = null;
     function open() {
+      opener = document.activeElement;
       overlay.classList.add("is-open");
       document.body.style.overflow = "hidden";
       setTimeout(function () { input.focus(); }, 50);
@@ -4226,6 +4316,15 @@ document.addEventListener("DOMContentLoaded", function () {
       document.body.style.overflow = "";
       input.value = "";
       render("");
+      // Back to whatever opened it, so a keyboard user isn't dropped at the
+      // top of the page.
+      if (opener && opener.focus && document.contains(opener)) opener.focus();
+      opener = null;
+    }
+    function typingIn(el) {
+      if (!el) return false;
+      var t = el.tagName;
+      return t === "INPUT" || t === "TEXTAREA" || t === "SELECT" || el.isContentEditable;
     }
 
     openBtns.forEach(function (btn) { btn.addEventListener("click", open); });
@@ -4245,8 +4344,22 @@ document.addEventListener("DOMContentLoaded", function () {
         if (overlay.classList.contains("is-open")) close(); else open();
         return;
       }
+      // "/" opens search too, as on GitHub and most docs sites, unless the
+      // reader is typing in a field.
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey &&
+          !overlay.classList.contains("is-open") && !typingIn(e.target)) {
+        e.preventDefault();
+        open();
+        return;
+      }
       if (!overlay.classList.contains("is-open")) return;
       if (e.key === "Escape") { close(); return; }
+      // Keep Tab inside the dialog: the field and the close button.
+      if (e.key === "Tab") {
+        e.preventDefault();
+        (document.activeElement === input ? closeBtn : input).focus();
+        return;
+      }
       if (e.key === "ArrowDown") {
         e.preventDefault();
         if (currentResults.length) { activeIndex = (activeIndex + 1) % currentResults.length; updateActiveClass(); }
@@ -4257,7 +4370,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (currentResults.length) { activeIndex = (activeIndex - 1 + currentResults.length) % currentResults.length; updateActiveClass(); }
         return;
       }
-      if (e.key === "Enter") {
+      if (e.key === "Enter" && document.activeElement === input) {
         e.preventDefault();
         go(currentResults[activeIndex]);
       }
@@ -4425,6 +4538,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
       var fontPx = ref * (W * 0.985) / maxLineW;
       fontPx = Math.min(fontPx, W * 0.62);                 // safety cap for very short headings
+      // Inner-page headings ("SAY HELLO.") stop at the size the stylesheet
+      // gives the real <h1>, so the hero no longer fills the whole first
+      // screen. Only the homepage wordmark still spans the width.
+      if (!head.classList.contains("gl-head--mega")) {
+        var cssPx = parseFloat(getComputedStyle(head).fontSize);
+        if (cssPx > 0) fontPx = Math.min(fontPx, cssPx);
+      }
       setFont(fontPx);
       var pm = c.measureText("GANESH");
       var asc = pm.actualBoundingBoxAscent || fontPx * 0.72;
@@ -4721,7 +4841,8 @@ document.addEventListener("DOMContentLoaded", function () {
       link.className = "cookie-settings-link";
       link.textContent = "Cookie preferences";
       link.addEventListener("click", showBanner);
-      meta.appendChild(link);
+      // Beside "Policies" and "Lost a download?" rather than on a row of its own.
+      (meta.querySelector("nav") || meta).appendChild(link);
     });
   });
 

@@ -12,7 +12,10 @@
   --bg-raise2: #1A1A1D;   /* hover state for cards */
   --ink:       #F2EFE8;   /* primary text — warm ivory */
   --muted:     #A29D91;   /* secondary text */
-  --faint:     #6B675E;   /* tertiary / labels */
+  --faint:     #8C877B;   /* tertiary / labels. 5.5:1 on --bg, 4.85:1 on
+                             --bg-raise2: the old #6B675E was 3.5:1 and failed */
+  --eyebrow:   rgba(242, 239, 232, 0.6);  /* section labels: lime is kept for
+                             actions, the key number and "you are here" */
   --accent:    #BFF54A;   /* signal green — use sparingly */
   --accent-rgb: 191, 245, 74;
   --accent-hi: #D3FF74;   /* brighter green for hover */
@@ -43,6 +46,13 @@
   --max-w: 82rem;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Motion: press feedback, hovers, larger moves. All of it stops under
+     prefers-reduced-motion (see the block near the end of this file). */
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --ease:  cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* ---------- Reset & base ---------- */
@@ -96,7 +106,7 @@ h1, h2, h3, .display {
   color: var(--faint);
 }
 
-.micro-label--accent { color: var(--accent); }
+.micro-label--accent { color: var(--eyebrow); }
 
 .serif-italic { font-family: var(--font-display); font-style: italic; color: var(--accent); }
 
@@ -170,8 +180,8 @@ h1, h2, h3, .display {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   background: none;
   border: 0;
   border-radius: 50%;
@@ -207,16 +217,24 @@ h1, h2, h3, .display {
 }
 .nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
 
-.nav-links a[aria-current="page"] { color: var(--ink); }
-.nav-links a[aria-current="page"]::after { transform: scaleX(1); }
+/* "page" is this exact page; "true" is a page inside that section (a case
+   study under Work, a product page under Products). */
+.nav-links a[aria-current] { color: var(--ink); }
+.nav-links a[aria-current]::after { transform: scaleX(1); }
 
-/* Hamburger (mobile) */
+/* Hamburger (mobile). 44px square: the old one was 28 x 25 and easy to miss. */
 .nav-toggle {
   display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.6rem;
   background: none;
   border: 0;
   cursor: pointer;
-  padding: 0.75rem 0;
+  padding: 0;
   z-index: 102;
 }
 .nav-toggle span {
@@ -231,7 +249,7 @@ h1, h2, h3, .display {
 .nav-toggle[aria-expanded="true"] span:nth-child(2) { transform: translateY(-4.25px) rotate(-45deg); }
 
 @media (max-width: 900px) {
-  .nav-toggle { display: block; }
+  .nav-toggle { display: flex; }
 
   /* Right-side drawer. Explicit top/right/bottom longhands (not just
      "inset") so it still fills the edge correctly on older mobile
@@ -409,10 +427,10 @@ h1, h2, h3, .display {
   cursor: pointer;
   background: transparent;
   color: var(--ink);
-  transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease, transform 0.3s var(--ease-out);
+  transition: background var(--dur-2) ease, border-color var(--dur-2) ease, color var(--dur-2) ease, transform var(--dur-1) var(--ease);
 }
 .btn:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-2px); }
-.btn:active { transform: scale(0.97); }   /* tap feedback on touch devices */
+.btn:active { transform: scale(0.97); }   /* press feedback, 120ms */
 
 .btn--solid {
   background: var(--ink);
@@ -647,32 +665,83 @@ h1, h2, h3, .display {
 .check-list li { padding-left: 1.6rem; position: relative; margin-bottom: 0.7rem; color: var(--muted); font-size: var(--size-small); }
 .check-list li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); }
 
-/* ---------- Footer ---------- */
+/* ---------- Footer ----------
+   Same on every page (tools/site-shell.py writes it). The big "Let's talk"
+   block above the columns appears only on the recruiter pages that don't
+   already end in their own call to action: about, work, the record and the
+   case studies. */
 .footer {
   margin-top: var(--space-5);
   border-top: 1px solid var(--hairline);
-  padding: var(--space-5) 0 var(--space-3);
+  padding: var(--space-4) 0 var(--space-3);
 }
+.footer:has(.footer-cta) { padding-top: var(--space-5); }
 .footer-cta h2 { font-size: var(--size-h1); line-height: 1; }
+.footer-cta h2 .accent-dot { color: var(--accent); }
 .footer-cta { margin-bottom: var(--space-4); }
+.footer-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 2rem;
+}
+.footer-cta-actions .link-arrow { margin-left: 0.5rem; }
+.footer-cta + .footer-grid { padding-top: var(--space-3); border-top: 1px solid var(--hairline-soft); }
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, 1fr);
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+.footer-col { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; font-size: var(--size-small); }
+.footer-h {
+  font-size: var(--size-micro);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 0.5rem;
+}
+.footer-col a { color: var(--muted); padding: 0.2rem 0; }
+.footer-col a:hover { color: var(--ink); }
+.footer-brand .nav-brand { font-size: 1.5rem; }
+.footer-brand p { color: var(--muted); max-width: 22rem; margin-top: 0.4rem; }
+.footer-email { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.6rem; }
+.footer-email a { color: var(--ink); }
+
 .footer-meta {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
+  gap: 0.75rem var(--space-2);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--hairline-soft);
   color: var(--faint);
-  font-size: var(--size-micro);
-  letter-spacing: 0.06em;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
 }
+.footer-meta nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; }
 .footer-meta a { color: var(--muted); }
-.footer-meta a:hover { color: var(--accent); }
-.footer-socials { display: flex; flex-wrap: wrap; gap: 1.4rem; }
+.footer-meta a:hover { color: var(--ink); }
 
-/* ---------- Page header (inner pages) ---------- */
+@media (max-width: 900px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: var(--space-3) var(--space-2); }
+  .footer-brand { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) {
+  /* Bigger hit areas without spreading the columns out on a desktop. */
+  .footer-col a { padding: 0.45rem 0; }
+  .footer-col { gap: 0; }
+}
+
+/* ---------- Page header (inner pages) ----------
+   Capped near 55-60vh so the proof under it (chips, a chart, the first
+   rows) shows on the first screen instead of a full screen of headline. */
 .page-head { padding-top: 10rem; padding-bottom: var(--space-4); }
+.page-head:not(.page-head--film) { padding-top: clamp(6.5rem, 15vh, 8.5rem); padding-bottom: var(--space-3); }
 .page-head h1 { font-size: var(--size-h1); margin-top: 0.75rem; }
 .page-head .lede { margin-top: var(--space-2); color: var(--muted); max-width: 38rem; font-size: 1.1rem; }
 
@@ -2964,3 +3033,147 @@ a.shop-card:hover { background: var(--bg-raise2); border-color: var(--hairline);
 }
 .sample-strip h3 { font-size: 1.5rem; margin: 0.4rem 0 0.5rem; }
 @media (max-width: 760px) { .sample-strip { grid-template-columns: 1fr; padding: 1.5rem 1.25rem; } }
+
+/* ============================================================
+   SHARED SHELL (redesign, phase 1)
+   Skip link, focus ring, the Hire me pill, toast, chips, copy button,
+   link underline, page transitions. Used on every page.
+   ============================================================ */
+
+/* Skip link: first thing a keyboard user reaches; slides in on focus. */
+.skip-link {
+  position: fixed;
+  top: 0.75rem; left: 0.75rem;
+  z-index: 10001;
+  padding: 0.7rem 1.1rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #0B0B0C;
+  font-size: var(--size-small);
+  font-weight: 600;
+  transform: translateY(-200%);
+  transition: transform var(--dur-2) var(--ease);
+}
+.skip-link:focus { transform: none; }
+main:focus { outline: none; }
+
+/* One focus ring everywhere: 2px lime, 3px clear of the element. Only for
+   keyboard focus (:focus-visible), so a mouse click shows nothing. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.btn:focus-visible { outline-offset: 3px; }
+
+/* "Hire me" in the header: the one lime thing in the bar. */
+.nav-hire {
+  padding: 0.55rem 1.05rem;
+  min-height: 2.5rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nav-hire:hover { transform: none; }
+.nav-hire[aria-current] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent); }
+/* A copy of it at the foot of the mobile drawer, for the pages where the
+   bar is too full to show the pill (see below). Desktop never shows it. */
+.nav-links .nav-links-hire { display: none; }
+
+@media (max-width: 900px) {
+  .nav-links .nav-links-hire { display: block; }
+  .nav-links .nav-links-hire a { color: var(--accent); }
+}
+@media (max-width: 480px) {
+  .nav-hire { padding: 0.5rem 0.85rem; }
+  .nav-hire .arrow { display: none; }
+  /* With the ₹/$ switch showing (product pages), the bar can't hold the
+     brand, the switch, search, the pill and the burger at 375px. The pill
+     steps aside; Hire me is still in the drawer. */
+  .nav-right:has(.cur-toggle--nav:not([hidden])) .nav-hire { display: none; }
+}
+
+/* Touch screens: every control in the bar at least 44px. */
+@media (pointer: coarse) {
+  .cur-toggle--nav button { min-height: 2.75rem; min-width: 2.5rem; }
+  .nav-hire { min-height: 2.75rem; }
+}
+
+/* Round icon button (copy the email address). */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem; height: 2.75rem;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color var(--dur-2) ease, background var(--dur-2) ease, transform var(--dur-1) var(--ease);
+}
+.icon-btn:hover { border-color: var(--ink); background: var(--hairline-soft); }
+.icon-btn:active { transform: scale(0.94); }
+.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn--sm { width: 2.25rem; height: 2.25rem; border-color: transparent; color: var(--muted); }
+.icon-btn--sm:hover { color: var(--ink); }
+@media (pointer: coarse) { .icon-btn--sm { width: 2.75rem; height: 2.75rem; } }
+
+/* Small grey note inside a button: "Download CV  PDF · 74 KB". */
+.btn-meta { color: var(--faint); font-weight: 400; letter-spacing: 0.02em; }
+.btn:hover .btn-meta { color: var(--muted); }
+
+/* Toast: "Email copied", "Download started", "Message sent". */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  z-index: 10000;
+  max-width: calc(100vw - 2rem);
+  padding: 0.75rem 1.2rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #0B0B0C;
+  font-size: var(--size-small);
+  font-weight: 500;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translate(-50%, 14px);
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* Credential chips: "Passed CFA Level II", "CA Final · May 2027". */
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.9rem;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: rgba(242, 239, 232, 0.035);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.chip--key { border-color: rgba(var(--accent-rgb), 0.45); }
+.chip .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+/* Text link whose underline grows in from the left. */
+.link-u {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size var(--dur-3) var(--ease), color var(--dur-2) ease;
+}
+.link-u:hover { background-size: 100% 1px; }
+
+/* Cross-page fade (Chrome, Edge, Safari 18+). Anything else just loads the
+   next page as before. */
+@view-transition { navigation: auto; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 180ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .skip-link, .toast, .icon-btn, .link-u { transition: none; }
+}
