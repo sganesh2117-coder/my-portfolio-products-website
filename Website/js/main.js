@@ -4884,7 +4884,7 @@ document.addEventListener("DOMContentLoaded", function () {
       keywords: "ganesh s home equity research analyst bengaluru value investing financial modelling valuation event-driven special situations buybacks india power sector cv resume",
       snippet: "Equity research built from primary filings: company deep dives, event-driven backtests and the AI tools that run them." },
     { title: "About", type: "page", url: "/about",
-      keywords: "about bio ca finalist cfa level 2 education experience toolkit",
+      keywords: "about bio ca final may 2027 cfa level 2 education experience toolkit",
       snippet: "Passed CFA Level II, CA Final in May 2027. Education, experience, skills and the person behind the analysis." },
     { title: "Work", type: "page", url: "/work",
       keywords: "work projects selected work case studies portfolio research deep dives",
