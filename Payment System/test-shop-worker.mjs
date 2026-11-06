@@ -44,8 +44,8 @@ function makeFakeD1() {
   // reviews.(email, product) is UNIQUE in schema.sql; enforced on insert below
   // so a worker that forgot to check for an existing row would fail here too.
   const reviews = [];
-  // contact_log: rows of { who, created } for the /contact rate limit.
-  const contactLog = [];
+  // rate_log: rows of { who, created } for overLimit(), the shared rate limit.
+  const rateLog = [];
 
   // Race-mode rendezvous: used ONLY by the deliberate concurrency test below
   // to make two "concurrent" readers of orders-by-rzp_order_id genuinely
@@ -116,9 +116,9 @@ function makeFakeD1() {
               const row = reviews.find((r) => r.email === email && r.product === product);
               return row ? { ...row } : null;
             }
-            if (s.startsWith("SELECT COUNT(*) AS n FROM contact_log WHERE who = ? AND created > ?")) {
+            if (s.startsWith("SELECT COUNT(*) AS n FROM rate_log WHERE who = ? AND created > ?")) {
               const [who, after] = params;
-              return { n: contactLog.filter((r) => r.who === who && r.created > after).length };
+              return { n: rateLog.filter((r) => r.who === who && r.created > after).length };
             }
             throw new Error("fake D1 first(): unrecognized SQL: " + s);
           },
@@ -256,19 +256,19 @@ function makeFakeD1() {
               row.paid_at = paid_at;
               return { success: true, meta: { changes: 1 } };
             }
-            if (s.startsWith("CREATE TABLE IF NOT EXISTS contact_log")) {
+            if (s.startsWith("CREATE TABLE IF NOT EXISTS rate_log")) {
               return { success: true, meta: { changes: 0 } };
             }
-            if (s.startsWith("INSERT INTO contact_log")) {
+            if (s.startsWith("INSERT INTO rate_log")) {
               const [who, created] = params;
-              contactLog.push({ who, created });
+              rateLog.push({ who, created });
               return { success: true, meta: { changes: 1 } };
             }
-            if (s.startsWith("DELETE FROM contact_log WHERE created < ?")) {
+            if (s.startsWith("DELETE FROM rate_log WHERE created < ?")) {
               const [before] = params;
-              const keep = contactLog.filter((r) => r.created >= before);
-              const changes = contactLog.length - keep.length;
-              contactLog.splice(0, contactLog.length, ...keep);
+              const keep = rateLog.filter((r) => r.created >= before);
+              const changes = rateLog.length - keep.length;
+              rateLog.splice(0, rateLog.length, ...keep);
               return { success: true, meta: { changes } };
             }
             throw new Error("fake D1 run(): unrecognized SQL: " + s);
@@ -283,7 +283,7 @@ function makeFakeD1() {
     _customers: customers,
     _orders: orders,
     _reviews: reviews,
-    _contactLog: contactLog,
+    _rateLog: rateLog,
     _setRaceMode(v) {
       raceMode = v;
     },
@@ -2368,8 +2368,8 @@ console.log("\n-- /contact: a valid message is mailed to Ganesh --");
     m.subject.includes("Hiring, full-time") && m.subject.includes("Priya Recruiter"), m.subject);
   check("body carries the message", m.htmlContent.includes("consumer desk"));
   check("body carries the company and page", m.htmlContent.includes("Example Capital") && m.htmlContent.includes("/hire"));
-  eq("one rate-limit row written", env.DB._contactLog.length, 1);
-  check("the raw IP is never stored", !JSON.stringify(env.DB._contactLog).includes("203.0.113.7"));
+  eq("one rate-limit row written", env.DB._rateLog.length, 1);
+  check("the raw IP is never stored", !JSON.stringify(env.DB._rateLog).includes("203.0.113.7"));
 
   resetFakes();
   const env2 = freshEnv({ CONTACT_TO: "inbox@example.com" });
@@ -2402,7 +2402,7 @@ console.log("\n-- /contact: the honeypot is silent --");
   eq("honeypot -> 200 (the bot learns nothing)", r.status, 200);
   eq("honeypot ok:true", (await r.json()).ok, true);
   eq("honeypot sends nothing", emailCalls.length, 0);
-  eq("honeypot stores nothing", env.DB._contactLog.length, 0);
+  eq("honeypot stores nothing", env.DB._rateLog.length, 0);
 }
 
 console.log("\n-- /contact: validation --");
@@ -2428,7 +2428,7 @@ console.log("\n-- /contact: validation --");
   const empty = await call(env, { method: "POST", path: "/contact", body: "not json" });
   eq("unparseable body -> 400", empty.status, 400);
   eq("nothing mailed for any invalid message", emailCalls.length, 0);
-  eq("and nothing counted against the limit", env.DB._contactLog.length, 0);
+  eq("and nothing counted against the limit", env.DB._rateLog.length, 0);
   const get = await call(env, { method: "GET", path: "/contact" });
   eq("GET /contact -> 405", get.status, 405);
 }
@@ -2457,7 +2457,7 @@ console.log("\n-- /contact: 5 per IP per hour --");
   Date.now = () => savedNow() + 2 * 86400000;
   await contactCall(env, CONTACT_OK, "198.51.100.9");
   Date.now = savedNow;
-  eq("rows older than a day are pruned", env.DB._contactLog.length, 1);
+  eq("rows older than a day are pruned", env.DB._rateLog.length, 1);
 }
 
 console.log("\n-- /contact: failures are reported, never swallowed --");
@@ -2500,6 +2500,109 @@ console.log("\n-- CORS: ALLOWED_ORIGIN as a comma list --");
   const open = await call(freshEnv(), { path: "/", headers: { Origin: "https://evil.example" } });
   eq("unset still means *", open.headers.get("Access-Control-Allow-Origin"), "*");
   eq("and no Vary when unset", open.headers.get("Vary"), null);
+}
+
+/* ==================================================================
+   Rate limits (2026-11, spec SEC-4) on the routes that mail an address
+   the caller chose, or answer "is this address a customer?". /contact's
+   own limit is tested above; all four share overLimit() and rate_log.
+================================================================== */
+console.log("\n-- rate limit: /lead past 20 an hour still hands over the file --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const ip = { "CF-Connecting-IP": "198.51.100.20" };
+  for (let i = 1; i <= 20; i++)
+    await call(env, { method: "POST", path: "/lead", headers: ip, body: { email: "l" + i + "@example.com", product: "deck" } });
+  eq("twenty leads -> twenty emails", emailCalls.length, 20);
+  eq("and twenty orders", env.DB._orders.length, 20);
+
+  const over = await call(env, { method: "POST", path: "/lead", headers: ip, body: { email: "victim@example.com", product: "deck" } });
+  const j = await over.json();
+  eq("the 21st still -> 200", over.status, 200);
+  check("and still carries a download url", typeof j.url === "string" && j.url.includes("/download?t="), JSON.stringify(j));
+  eq("but nothing is mailed", emailCalls.length, 20);
+  eq("and nothing is stored", env.DB._orders.length, 20);
+  const u = new URL(j.url);
+  const dl = await call(env, { path: u.pathname + u.search });
+  eq("the url really downloads", dl.status, 200);
+
+  const notify = await call(env, { method: "POST", path: "/lead", headers: ip, body: { email: "victim@example.com", product: "notify-single-company" } });
+  eq("a notify-only key over the limit -> notify:true", (await notify.json()).notify, true);
+  eq("still nothing mailed", emailCalls.length, 20);
+
+  await call(env, { method: "POST", path: "/lead", headers: { "CF-Connecting-IP": "198.51.100.21" }, body: { email: "x@example.com", product: "deck" } });
+  eq("another IP is unaffected", emailCalls.length, 21);
+  check("no raw IP is stored", !JSON.stringify(env.DB._rateLog).includes("198.51.100"));
+}
+
+console.log("\n-- rate limit: /library POST, 3 an hour per address, 10 per IP, same answer --");
+{
+  resetFakes();
+  const env = freshEnv();
+  const send = (email, ip) =>
+    call(env, { method: "POST", path: "/library", headers: { "CF-Connecting-IP": ip }, body: { email } });
+
+  for (let i = 1; i <= 3; i++) await send("target@example.com", "203.0.113." + i);
+  eq("three links to one address, from three IPs", emailCalls.length, 3);
+  const fourth = await send("target@example.com", "203.0.113.4");
+  eq("the 4th for that address -> 200", fourth.status, 200);
+  eq("with the same {ok:true}", JSON.stringify(await fourth.json()), JSON.stringify({ ok: true }));
+  eq("but no 4th email", emailCalls.length, 3);
+  check("the address itself is never stored in rate_log", !JSON.stringify(env.DB._rateLog).includes("target@example.com"));
+
+  resetFakes();
+  const env2 = freshEnv();
+  for (let i = 1; i <= 10; i++)
+    await call(env2, { method: "POST", path: "/library", headers: { "CF-Connecting-IP": "203.0.113.50" }, body: { email: "a" + i + "@example.com" } });
+  eq("ten addresses from one IP -> ten emails", emailCalls.length, 10);
+  const eleventh = await call(env2, { method: "POST", path: "/library", headers: { "CF-Connecting-IP": "203.0.113.50" }, body: { email: "a11@example.com" } });
+  eq("the 11th -> 200 {ok:true}", JSON.stringify([eleventh.status, await eleventh.json()]), JSON.stringify([200, { ok: true }]));
+  eq("but no 11th email", emailCalls.length, 10);
+
+  const savedNow = Date.now;
+  Date.now = () => savedNow() + 3600000 + 1000;
+  await call(env2, { method: "POST", path: "/library", headers: { "CF-Connecting-IP": "203.0.113.50" }, body: { email: "a12@example.com" } });
+  Date.now = savedNow;
+  eq("an hour later that IP may ask again", emailCalls.length, 11);
+}
+
+console.log("\n-- rate limit: /review, 10 an hour per IP, counted before the ownership check --");
+{
+  resetFakes();
+  const env = envWithProducts();
+  await buyItem(env, "buybacks", "owner@example.com", "pay_rl_1");
+  const ip = { "CF-Connecting-IP": "192.0.2.77" };
+  for (let i = 1; i <= 10; i++) {
+    const r = await call(env, {
+      method: "POST", path: "/review", headers: ip,
+      body: { email: "probe" + i + "@example.com", product: "buybacks", rating: 5, name: "P" },
+    });
+    eq("probe " + i + " -> 403 (not a buyer)", r.status, 403);
+  }
+  const owner = await call(env, {
+    method: "POST", path: "/review", headers: ip,
+    body: { email: "owner@example.com", product: "buybacks", rating: 5, name: "Owner" },
+  });
+  eq("the 11th from that IP -> 429, buyer or not", owner.status, 429);
+  check("and says to try later", /later/i.test((await owner.json()).error));
+  eq("nothing written", env.DB._reviews.length, 0);
+
+  const elsewhere = await call(env, {
+    method: "POST", path: "/review", headers: { "CF-Connecting-IP": "192.0.2.78" },
+    body: { email: "owner@example.com", product: "buybacks", rating: 5, name: "Owner" },
+  });
+  eq("the owner from another IP -> 200", elsewhere.status, 200);
+}
+
+console.log("\n-- rate limit: a broken D1 never blocks anybody --");
+{
+  resetFakes();
+  const env = freshEnv();
+  env.DB = { prepare() { throw new Error("D1 down"); } };
+  for (let i = 1; i <= 4; i++)
+    await call(env, { method: "POST", path: "/library", headers: { "CF-Connecting-IP": "203.0.113.9" }, body: { email: "same@example.com" } });
+  eq("four links still go out with D1 down", emailCalls.length, 4);
 }
 
 console.log("\n" + (fail === 0 ? "ALL " + pass + " CHECKS PASSED" : pass + " passed, " + fail + " FAILED") + "\n");

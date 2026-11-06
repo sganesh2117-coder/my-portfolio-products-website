@@ -3266,7 +3266,7 @@ document.addEventListener("DOMContentLoaded", function () {
   function postCard(post) {
     var a = document.createElement("a");
     a.className = "post-card";
-    a.href = post.link;
+    a.href = safeHttps(post.link) || CONFIG.substackUrl;
     a.target = "_blank";
     a.rel = "noopener";
 
@@ -3635,7 +3635,8 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function videoUrl(v, isShort) {
-    return "https://www.youtube.com/" + (isShort ? "shorts/" + v.id : "watch?v=" + v.id);
+    var id = encodeURIComponent(String(v.id || ""));
+    return "https://www.youtube.com/" + (isShort ? "shorts/" + id : "watch?v=" + id);
   }
 
   function videoCard(v, isShort) {
@@ -5016,7 +5017,9 @@ document.addEventListener("DOMContentLoaded", function () {
         .then(function (r) { return r.json(); })
         .then(function (data) {
           if (!data || !data.ok || !data.posts) return [];
-          return data.posts.map(function (post) {
+          // https links only, whatever the feed sends: a search result is
+          // opened with window.open, and a "javascript:" link would run.
+          return data.posts.filter(function (post) { return safeHttps(post.link); }).map(function (post) {
             return {
               title: post.title,
               type: "blog",

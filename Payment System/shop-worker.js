@@ -670,6 +670,17 @@ async function handleLead(request, env, ctx, cors) {
   if (ITEMS[product] || BUNDLES[product] || product.startsWith("mix:"))
     return json({ ok: false, error: "Not a free download" }, 400, cors);
 
+  /* Past LEAD_PER_HOUR from one IP, the visitor still gets the file (the
+     page opens the url this returns), but nothing is mailed and nothing is
+     stored. That keeps the design rule -- nothing stands between a person
+     and a free download -- while making this route useless for flooding an
+     inbox or filling the customers table. */
+  if (await overLimit(env, request, "lead", LEAD_PER_HOUR)) {
+    if (!FILES[product]) return json({ ok: true, notify: true }, 200, cors);
+    const t = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, product);
+    return json({ ok: true, url: new URL("/download?t=" + encodeURIComponent(t), request.url).toString() }, 200, cors);
+  }
+
   // A D1 hiccup must not cost a visitor their free download (design rule:
   // "mail failure must never cost a download" extends to storage failure
   // for free items too) — so the write is best-effort here. This part is
@@ -968,6 +979,15 @@ async function handleLibraryPost(request, env, ctx, cors, url) {
   const email = normalizeEmail(body.email);
   if (!isValidEmail(email)) return json({ ok: false, error: "Valid email required" }, 400, cors);
 
+  /* Over either limit: the same {ok:true}, and nothing is sent. A 429 would
+     leak nothing about who is a customer, but the silent answer also gives a
+     script nothing to tune against. A real person who asks a fourth time in
+     an hour already has three links in their inbox. Both counters are always
+     read, so one cannot be used to spend the other. */
+  const perIp = await overLimit(env, request, "library", LIBRARY_PER_HOUR);
+  const perEmail = await overLimit(env, request, "library-email", LIBRARY_PER_EMAIL_HOUR, email);
+  if (perIp || perEmail) return json({ ok: true }, 200, cors);
+
   try {
     await upsertCustomer(env, { email, phone: null, consent: false, source: "library" });
   } catch (e) {
@@ -1129,6 +1149,12 @@ async function handleReviewPost(request, env, ctx, cors, url) {
   const verified = !!(claim && claim.email);
   const email = normalizeEmail(verified ? claim.email : body.email);
   if (!isValidEmail(email)) return json({ ok: false, error: "Valid email required" }, 400, cors);
+
+  /* Counted before the ownership lookup: "no purchase found under that
+     email" is an answer to "is this address a customer?", so it must not be
+     askable more than REVIEW_PER_HOUR times an hour from one place. */
+  if (await overLimit(env, request, "review", REVIEW_PER_HOUR))
+    return json({ ok: false, error: "That's a lot of reviews from here in an hour. Please try again later." }, 429, cors);
 
   const owned = await reviewableFor(env, email);
   if (!owned.has(product))
@@ -1723,6 +1749,55 @@ async function sendEmail(env, { to, subject, html, replyTo }) {
 }
 
 /* ---------------------------------------------------------------------------
+   overLimit(env, request, bucket, max, subject?) -- the one rate limiter.
+
+   Every route here that sends an email to an address the caller chose, or
+   answers "does this address own anything?", is a tool for somebody else if
+   it is unlimited: an inbox can be flooded with "your link" mails, the Brevo
+   allowance burned through, or a list of addresses checked one by one for
+   customers. So each of those routes counts what it accepts:
+
+     /contact       5 an hour per IP      (CONTACT_PER_HOUR)
+     /lead         20 an hour per IP      (LEAD_PER_HOUR)
+     /library POST 10 an hour per IP, and 3 an hour per email address
+     /review       10 an hour per IP      (REVIEW_PER_HOUR)
+
+   The IP limits are generous because Indian mobile networks put many people
+   behind one address. The counts live in a rate_log table this function
+   creates for itself (no dashboard step). Only an HMAC of the bucket and the
+   IP (or email) is stored, never the thing itself, and rows older than a day
+   are deleted as new ones arrive. A D1 failure means "not over the limit":
+   a storage hiccup must never cost a real visitor their message or file.
+
+   Returns true when this request is one too many. When it is not, the
+   request is counted.
+--------------------------------------------------------------------------- */
+const RATE_WINDOW_MS = 3600000;
+const LEAD_PER_HOUR = 20;
+const LIBRARY_PER_HOUR = 10;
+const LIBRARY_PER_EMAIL_HOUR = 3;
+const REVIEW_PER_HOUR = 10;
+
+async function overLimit(env, request, bucket, max, subject) {
+  if (!env.DB) return false;
+  try {
+    const key = subject != null ? subject : request.headers.get("CF-Connecting-IP") || "unknown";
+    const who = await hmacHex(env.RAZORPAY_KEY_SECRET || "rate-log", bucket + ":" + key);
+    const now = Date.now();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS rate_log (who TEXT NOT NULL, created INTEGER NOT NULL)").run();
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM rate_log WHERE who = ? AND created > ?")
+      .bind(who, now - RATE_WINDOW_MS)
+      .first();
+    if (row && Number(row.n) >= max) return true;
+    await env.DB.prepare("INSERT INTO rate_log (who, created) VALUES (?, ?)").bind(who, now).run();
+    await env.DB.prepare("DELETE FROM rate_log WHERE created < ?").bind(now - 86400000).run();
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+
+/* ---------------------------------------------------------------------------
    /contact -- the form on /contact and /hire. It mails Ganesh and nobody
    else: there is deliberately no "thanks, we got it" copy to the sender,
    because a form that mails any address it is given is a free spam relay.
@@ -1732,10 +1807,8 @@ async function sendEmail(env, { to, subject, html, replyTo }) {
         it gets an ordinary { ok: true } and nothing is sent or stored, so it
         learns nothing.
      2. length caps and a fixed list of reasons.
-     3. at most CONTACT_PER_HOUR accepted messages per IP per hour, counted in
-        a contact_log table this route creates for itself (no dashboard
-        step). Only an HMAC of the IP is stored, never the address, and rows
-        older than a day are deleted as new ones arrive.
+     3. at most CONTACT_PER_HOUR accepted messages per IP per hour, counted
+        by overLimit() above (an HMAC of the IP, never the address itself).
    A D1 failure skips the rate limit rather than losing a recruiter's
    message. A mail failure is reported, so the page can offer the plain
    email address instead.
@@ -1774,23 +1847,8 @@ async function handleContact(request, env, cors) {
   if (env.EMAIL_ENABLED !== "true" || !env.BREVO_API_KEY)
     return json({ ok: false, error: "The form is switched off right now. Please email me instead." }, 503, cors);
 
-  if (env.DB) {
-    try {
-      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-      const who = await hmacHex(env.RAZORPAY_KEY_SECRET || "contact-log", "contact:" + ip);
-      const now = Date.now();
-      await env.DB.prepare("CREATE TABLE IF NOT EXISTS contact_log (who TEXT NOT NULL, created INTEGER NOT NULL)").run();
-      const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM contact_log WHERE who = ? AND created > ?")
-        .bind(who, now - 3600000)
-        .first();
-      if (row && Number(row.n) >= CONTACT_PER_HOUR)
-        return json({ ok: false, error: "That's a lot of messages in an hour. Please email me instead." }, 429, cors);
-      await env.DB.prepare("INSERT INTO contact_log (who, created) VALUES (?, ?)").bind(who, now).run();
-      await env.DB.prepare("DELETE FROM contact_log WHERE created < ?").bind(now - 86400000).run();
-    } catch (e) {
-      // fall through: a storage hiccup must not cost a real message
-    }
-  }
+  if (await overLimit(env, request, "contact", CONTACT_PER_HOUR))
+    return json({ ok: false, error: "That's a lot of messages in an hour. Please email me instead." }, 429, cors);
 
   let res;
   try {
