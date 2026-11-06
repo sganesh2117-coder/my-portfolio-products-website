@@ -50,7 +50,8 @@ def status(url):
 def main():
     targets = {}
     for path, f in page_urls():
-        html = f.read_text(encoding="utf-8")
+        # Commented-out markup (photo slots waiting for a file) is not a link.
+        html = re.sub(r"<!--.*?-->", "", f.read_text(encoding="utf-8"), flags=re.S)
         refs = ATTR.findall(html)
         for ss in SRCSET.findall(html):
             refs += [part.strip().split(" ")[0] for part in ss.split(",")]

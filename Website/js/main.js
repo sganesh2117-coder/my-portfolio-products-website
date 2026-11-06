@@ -331,6 +331,8 @@ const PRODUCTS = [
      detail  optional HTML shown when the card is expanded
      href    optional — makes the whole card a link instead
      cta     link text, when href is set
+     highlight  true for the eight milestones the About page shows by
+             default; "Show the full record" reveals the rest
    ============================================================ */
 const JOURNEY = [
   {
@@ -408,6 +410,7 @@ const JOURNEY = [
     nodes: [
       {
         year: "Mar 2023 — Mar 2026", lane: "work",
+        highlight: true,
         title: "Article Trainee — K C Mehta &amp; Co LLP",
         meta:  "Bengaluru · Incubation Support Service · six client businesses",
         href:  "/experience",
@@ -427,6 +430,7 @@ const JOURNEY = [
       },
       {
         year: "During articleship", lane: "work",
+        highlight: true,
         title: "Automated the branch's routine work",
         meta:  "Email and invoices straight into Tally · GST reconciliation · monthly MIS",
         detail: "<p>Designed and implemented AI automation for the firm's Bengaluru " +
@@ -472,6 +476,7 @@ const JOURNEY = [
       },
       {
         year: "May 2025", lane: "edu",
+        highlight: true,
         title: "Passed CFA Level II",
         meta:  "Valuation and applied analysis",
         detail: "<p>The level where the syllabus stops describing instruments and starts " +
@@ -480,6 +485,7 @@ const JOURNEY = [
       },
       {
         year: "May 2027", lane: "edu", upcoming: true,
+        highlight: true,
         title: "CA Final — upcoming",
         meta:  "Both groups · ICAI",
         detail: "<p>Both groups of the CA Final, to be sat in May 2027, with the " +
@@ -490,10 +496,11 @@ const JOURNEY = [
   {
     era:   "Independent research",
     when:  "2025 — now",
-    blurb: "Three long-form works, two publications and a channel — all of it built from primary sources.",
+    blurb: "Long-form research, the AI tools that run it, two publications and a channel — all of it built from primary sources.",
     nodes: [
       {
         year: "2025 — 2026", lane: "work",
+        highlight: true,
         title: "The Indian Power Sector — A Value Investor's Field Guide",
         meta:  "419 pages · 194 listed companies · 162 primary filings",
         href:  "/work/power-sector-field-guide",
@@ -501,6 +508,7 @@ const JOURNEY = [
       },
       {
         year: "2026", lane: "work",
+        highlight: true,
         title: "Triveni Turbine — a company deep dive",
         meta:  "172-page dossier · 1,200+ primary sources · 30 defects found in the public record",
         href:  "/work/triveni-turbine",
@@ -526,6 +534,34 @@ const JOURNEY = [
         meta:  "43 videos on India's energy sector and how to read a company",
         href:  "/youtube",
         cta:   "Watch"
+      },
+      {
+        year: "2026", lane: "work",
+        title: "Special Situations Playbook and Scanner",
+        meta:  "22 chapters · 14 deal types · a bot that sweeps the NSE and BSE every morning",
+        href:  "/work/special-situations-scanner",
+        cta:   "See the work"
+      },
+      {
+        year: "Sep 2026", lane: "work", highlight: true,
+        title: "Indian Buybacks Decoded",
+        meta:  "606 buybacks · 2,337 SEBI filings · a rule tested out of sample",
+        href:  "/work/indian-buybacks",
+        cta:   "See the work"
+      },
+      {
+        year: "Oct 2026", lane: "work", highlight: true,
+        title: "Oriana Power — The Deep Dive",
+        meta:  "108 pages · six years rebuilt as one group · 186 promises tracked",
+        href:  "/work/oriana-power",
+        cta:   "See the work"
+      },
+      {
+        year: "Nov 2026", lane: "work",
+        title: "Solar, Wind &amp; BESS EPC Decoded",
+        meta:  "495 pages · 29 chapters · 19 company studies",
+        href:  "/work/renewable-epc",
+        cta:   "See the work"
       }
     ]
   }
@@ -3942,11 +3978,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     if (node.detail) {
       return '<div class="j-node j-node--' + side + '" data-lane="' + node.lane + '">' +
-          '<button type="button" class="j-card j-card--open" aria-expanded="false">' +
+          '<button type="button" class="j-card j-card--open" aria-expanded="false" aria-controls="j-detail-' + index + '">' +
             '<span class="j-dot" aria-hidden="true"></span>' + inner +
             '<span class="j-go">More <span class="j-chev" aria-hidden="true">▾</span></span>' +
           '</button>' +
-          '<div class="j-detail" hidden>' + node.detail + '</div>' +
+          '<div class="j-detail" id="j-detail-' + index + '" hidden>' + node.detail + '</div>' +
         '</div>';
     }
     return '<div class="j-node j-node--' + side + '" data-lane="' + node.lane + '">' +
@@ -3960,37 +3996,59 @@ document.addEventListener("DOMContentLoaded", function () {
     var host = document.getElementById("journey");
     if (!host) return;
 
-    // Continuous index across eras, so the left/right alternation never
-    // resets and produces two cards side by side at an era boundary.
-    var n = 0;
-    host.innerHTML = JOURNEY.map(function (era) {
-      var nodes = era.nodes.map(function (node) { return journeyNodeHtml(node, n++); }).join("");
-      return '<section class="j-era fade-up">' +
-          '<header class="j-era-head">' +
-            '<span class="j-era-when">' + era.when + '</span>' +
-            '<h3 class="j-era-name">' + era.era + '</h3>' +
-            '<p class="j-era-blurb">' + era.blurb + '</p>' +
-          '</header>' +
-          nodes +
-        '</section>';
-    }).join("") +
-      '<svg class="j-path" aria-hidden="true" focusable="false">' +
-        '<path class="j-path-track" fill="none"></path>' +
-        '<path class="j-path-live" fill="none"></path>' +
-      '</svg>';
+    /* The About page shows the highlighted milestones first; the button under
+       the path swaps in the full record. Without the button (or without JS
+       at all, where nothing renders) there is no short view to fall back to,
+       so everything shows. */
+    var toggle = document.querySelector("[data-journey-toggle]");
+    var full = !toggle;
+    var total = 0;
+    JOURNEY.forEach(function (era) { total += era.nodes.length; });
 
-    /* The reveal observer took its snapshot of the page before these era
-       blocks existed, so hand them to it explicitly. Without this every card
-       stays at opacity 0 for ever while the path draws over an empty page. */
-    revealIn(host);
-
-    var svg = host.querySelector(".j-path");
-    var track = host.querySelector(".j-path-track");
-    var live = host.querySelector(".j-path-live");
-    var nodeEls = Array.prototype.slice.call(host.querySelectorAll(".j-node"));
+    var svg, track, live, nodeEls = [];
     var anchors = [];      // y position of each node, for the "reached" test
     var length = 0;
     var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function render() {
+      // Continuous index across eras, so the left/right alternation never
+      // resets and produces two cards side by side at an era boundary. It is
+      // counted over the cards actually shown, so the short view alternates
+      // properly too.
+      var n = 0;
+      host.innerHTML = JOURNEY.map(function (era) {
+        var shown = era.nodes.filter(function (node) { return full || node.highlight; });
+        if (!shown.length) return "";
+        var nodes = shown.map(function (node) { return journeyNodeHtml(node, n++); }).join("");
+        return '<section class="j-era fade-up">' +
+            '<header class="j-era-head">' +
+              '<span class="j-era-when">' + era.when + '</span>' +
+              '<h3 class="j-era-name">' + era.era + '</h3>' +
+              '<p class="j-era-blurb">' + era.blurb + '</p>' +
+            '</header>' +
+            nodes +
+          '</section>';
+      }).join("") +
+        '<svg class="j-path" aria-hidden="true" focusable="false">' +
+          '<path class="j-path-track" fill="none"></path>' +
+          '<path class="j-path-live" fill="none"></path>' +
+        '</svg>';
+
+      /* The reveal observer took its snapshot of the page before these era
+         blocks existed, so hand them to it explicitly. Without this every card
+         stays at opacity 0 for ever while the path draws over an empty page. */
+      revealIn(host);
+
+      svg = host.querySelector(".j-path");
+      track = host.querySelector(".j-path-track");
+      live = host.querySelector(".j-path-live");
+      nodeEls = Array.prototype.slice.call(host.querySelectorAll(".j-node"));
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", full ? "true" : "false");
+        toggle.textContent = full ? "Show the highlights only" : "Show the full record (" + total + ")";
+      }
+      measure();
+    }
 
     function measure() {
       var width = host.offsetWidth;
@@ -4067,7 +4125,18 @@ document.addEventListener("DOMContentLoaded", function () {
       measure();
     });
 
-    measure();
+    if (toggle) {
+      toggle.addEventListener("click", function () {
+        full = !full;
+        render();
+        // Collapsing can pull the page up from under the reader; keep the
+        // button where they last saw it.
+        if (!full) toggle.scrollIntoView({ block: "nearest" });
+        haptic("tap");
+      });
+    }
+
+    render();
     window.addEventListener("scroll", onScroll, { passive: true });
     var resizeTimer = null;
     window.addEventListener("resize", function () {

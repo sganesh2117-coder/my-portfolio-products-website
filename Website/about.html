@@ -64,95 +64,193 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="page-head container">
-      <p class="micro-label micro-label--accent">About</p>
-      <div class="gl-stage">
-        <h1 class="gl-head">
-          <span class="gl-line">The person behind</span>
-          <span class="gl-line">the <span class="accent">analysis</span>.</span>
-        </h1>
-        <canvas class="hero-gl" aria-hidden="true"></canvas>
+    <!-- =================== A-1 HERO ===================
+         Left: who, what kind of analyst, what role. Right: the credential
+         card, standing in for a headshot until there is one. -->
+    <section class="page-head container ab-hero">
+      <div class="ab-hero-text">
+        <p class="micro-label micro-label--accent">About</p>
+        <div class="gl-stage">
+          <h1 class="gl-head">
+            <span class="gl-line">The person behind</span>
+            <span class="gl-line">the <span class="accent">analysis</span>.</span>
+          </h1>
+          <canvas class="hero-gl" aria-hidden="true"></canvas>
+        </div>
+        <p class="lede ab-bio">
+          I'm an equity research analyst in Bengaluru: passed CFA Level II,
+          sitting both groups of the CA Final in May 2027, with three years of
+          articleship inside six businesses' books. I write company and
+          event-driven research from primary filings, and build the AI tools
+          that do the reading at scale. I want a buy-side or sell-side research
+          role where that is the job.
+        </p>
+        <div class="ab-actions">
+          <a class="btn btn--gold" href="/assets/Ganesh-S-CV.pdf" download>Download CV <span class="btn-meta">PDF · 74 KB</span></a>
+          <a class="btn" href="/hire">Hiring? Start here <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
       </div>
-      <p class="lede">
-        CA Final, both groups, May 2027. Passed CFA Level II. Three years of
-        articleship inside the books of six businesses, and a thousand pages of
-        published equity research built from primary filings rather than
-        headlines.
-      </p>
-      <p style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
-        <a class="btn btn--solid" href="assets/Ganesh-S-CV.pdf" download>Download CV <span class="arrow">↓</span></a>
-        <a class="btn" href="/experience">The professional record <span class="arrow">→</span></a>
-      </p>
-      <!-- PHOTO SLOT: when you have a professional headshot, tell Claude Code
-           "add my photo to the about page" and drop the image in assets/. -->
+
+      <!-- HEADSHOT SLOT: when the headshot exists (shoulders-up, neutral
+           background, 1600 px or more), it replaces the monogram below:
+           <img class="cred-photo" src="/assets/ganesh-s.webp" alt="Ganesh S" width="..." height="...">
+           The same photo then goes on LinkedIn and the OG image. -->
+      <aside class="cred-card" aria-label="Credentials">
+        <div class="cred-top">
+          <span class="cred-mono" aria-hidden="true">GS</span>
+          <div>
+            <p class="cred-name">Ganesh S</p>
+            <p class="cred-role">Equity Research</p>
+          </div>
+        </div>
+        <ul class="cred-list">
+          <li><span>CFA Program</span><b>Passed Level II</b></li>
+          <li><span>CA Final</span><b>May 2027 · both groups</b></li>
+          <li><span>Articleship</span><b>K C Mehta &amp; Co · 3 yrs</b></li>
+          <li><span>Based in</span><b>Bengaluru</b></li>
+        </ul>
+        <p class="cred-avail"><span class="pulse" aria-hidden="true"></span>Open to research roles</p>
+      </aside>
     </section>
 
-    <!-- =================== THE JOURNEY ===================
-         Education and experience as one path, 2019 to now. Everything in it
-         is rendered by js/main.js from the JOURNEY array at the top of that
-         file — to add or change a milestone, edit there, not here. The two
-         ids below are kept because the site search links to them. -->
-    <section class="section--tight container" id="education">
-      <div class="section-head fade-up">
-        <h2>The path so far</h2>
-        <span class="micro-label">2019 — 2026</span>
-      </div>
-      <p class="text-muted fade-up" style="max-width: 42rem; margin-bottom: var(--space-4);">
-        Exams, articleship and published research, in the order they actually
-        happened. Cards with an arrow go somewhere; the rest open where they
-        are.
-      </p>
-      <div class="journey" id="journey" aria-label="Education and experience timeline"></div>
-      <span id="experience" aria-hidden="true"></span>
+    <!-- =================== A-2 AT A GLANCE =================== -->
+    <section class="container ab-glance-wrap" aria-label="At a glance">
+      <ul class="ab-glance fade-up">
+        <li><b>Passed CFA Level II</b><span>May 2025, after Level I above the 90th percentile</span></li>
+        <li><b>CA Final · May 2027</b><span>Both groups, with the articleship already complete</span></li>
+        <li><b>3 years, 6 businesses</b><span>Inside their books as an article trainee at K C Mehta &amp; Co</span></li>
+        <!-- TODO(owner): swap in today's Substack subscriber count if you'd rather lead with that. -->
+        <li><b>700,000+ views</b><span>On long-form answers about valuation and Indian markets</span></li>
+      </ul>
     </section>
 
-    <!-- =================== SKILLS =================== -->
-    <section class="section--tight container" id="toolkit">
+    <!-- =================== A-3 HOW I WORK =================== -->
+    <section class="section--tight container" id="how" aria-labelledby="how-h">
       <div class="section-head fade-up">
-        <h2>Toolkit</h2>
+        <h2 id="how-h">How I work</h2>
+        <span class="micro-label">Three habits, each with the proof</span>
       </div>
-      <div class="pills fade-up">
-        <span class="pill">Financial modelling</span>
-        <span class="pill">Valuation — DCF &amp; comparables</span>
-        <span class="pill">Equity research</span>
-        <span class="pill">Financial statement analysis</span>
-        <span class="pill">IND AS / IFRS</span>
-        <span class="pill">Audit &amp; assurance</span>
-        <span class="pill">Direct &amp; indirect taxation</span>
-        <span class="pill">Advanced Excel — Power Query &amp; DAX</span>
-        <span class="pill">Statistics</span>
-        <span class="pill">Long-form research writing</span>
+      <ol class="principles fade-up">
+        <li>
+          <h3>Primary sources first</h3>
+          <p>Read the filing, not the summary of it. The Triveni Turbine dossier is built from 1,200+ primary sources, seventeen annual reports read line by line, with thirty errors in the public record logged rather than smoothed over.</p>
+          <a class="link-arrow" href="/work/triveni-turbine">Triveni Turbine <span class="arrow" aria-hidden="true">→</span></a>
+        </li>
+        <li>
+          <h3>Read the downside first</h3>
+          <p>A spread is not a profit. In the Special Situations scanner's worked example, a +12.4% headline spread becomes +7.1% once brokerage, STT and tax come out, and a tender may accept only part of what you offer.</p>
+          <a class="link-arrow" href="/work/special-situations-scanner">Special Situations <span class="arrow" aria-hidden="true">→</span></a>
+        </li>
+        <li>
+          <h3>Show the evidence chain</h3>
+          <p>Every claim traces to a document and a page. For Oriana Power that meant 186 forward-looking statements since the 2023 prospectus, each checked against what actually happened.</p>
+          <a class="link-arrow" href="/work/oriana-power">Oriana Power <span class="arrow" aria-hidden="true">→</span></a>
+        </li>
+      </ol>
+    </section>
+
+    <!-- =================== A-4 SKILLS, BY EVIDENCE ===================
+         No percentage bars: each skill says where it was used. Python is not
+         listed. TODO(owner): add it here if you want it claimed. -->
+    <section class="section--tight container" id="toolkit" aria-labelledby="skills-h">
+      <div class="section-head fade-up">
+        <h2 id="skills-h">What I can do</h2>
+        <span class="micro-label">Each skill, with where it was used</span>
       </div>
-      <p class="text-muted fade-up" style="margin-top: 1.5rem; font-size: var(--size-small);">
+      <div class="skills fade-up">
+        <div class="skill-group">
+          <h3>Accounting &amp; audit</h3>
+          <dl>
+            <div><dt>Financial statement analysis · Ind AS</dt><dd>Six years of Oriana Power's accounts rebuilt as one group</dd></div>
+            <div><dt>Forensic accounting</dt><dd>Related parties, guarantees and cash quality at Oriana and Triveni</dd></div>
+            <div><dt>Audit &amp; assurance</dt><dd>Three-year articleship, a donor's grant-utilisation audit and a stock audit run single-handed</dd></div>
+            <div><dt>Direct &amp; indirect tax</dt><dd>GST reconciliation between books and returns during articleship</dd></div>
+          </dl>
+        </div>
+        <div class="skill-group">
+          <h3>Valuation &amp; modelling</h3>
+          <dl>
+            <div><dt>Financial modelling</dt><dd>Triveni's model with every assumption switchable, and an eight-sheet model generator</dd></div>
+            <div><dt>Valuation · DCF &amp; comparables</dt><dd>Passed CFA Level II; scenario valuation set out as arithmetic in the deep dives</dd></div>
+            <div><dt>Backtesting &amp; statistics</dt><dd>8,000+ backtested buyback trades, out-of-sample tests, Mann-Whitney</dd></div>
+            <div><dt>Cost &amp; tax modelling</dt><dd>Special situations priced after brokerage, STT and the tax slab</dd></div>
+          </dl>
+        </div>
+        <div class="skill-group">
+          <h3>Research &amp; writing</h3>
+          <dl>
+            <div><dt>Primary-source research</dt><dd>2,337 SEBI filings read for one study</dd></div>
+            <div><dt>Sector research</dt><dd>A 419-page field guide to Indian power, 194 listed companies</dd></div>
+            <div><dt>Management assessment</dt><dd>Promises graded against outcomes: 186 at Oriana, 182 at Triveni</dd></div>
+            <div><dt>Long-form writing</dt><dd>Substack, 80 pieces on Financial Odyssey, 700,000+ views on Quora</dd></div>
+          </dl>
+        </div>
+        <div class="skill-group">
+          <h3>Data, automation &amp; AI</h3>
+          <dl>
+            <div><dt>LLM agents · Claude</dt><dd>The Special Situations scanner and the IPO analyser run on AI agents</dd></div>
+            <div><dt>Telegram bots</dt><dd>Both bots send their daily board and full reports over Telegram</dd></div>
+            <div><dt>Excel VBA · Power Query &amp; DAX</dt><dd>Macro-driven .xlsm models; Tally, GST and MIS automation in articleship</dd></div>
+            <div><dt>Data visualisation</dt><dd>35 charts in the Oriana report, and every chart on these case studies</dd></div>
+          </dl>
+        </div>
+      </div>
+      <p class="text-muted fade-up ab-lang">
         Languages: English (full professional) · Hindi (professional working) · Kannada (native)
       </p>
     </section>
 
-    <!-- =================== BEYOND THE NUMBERS =================== -->
+    <!-- =================== A-5 THE JOURNEY ===================
+         Rendered by js/main.js from the JOURNEY array: the eight highlighted
+         milestones first, the full record behind the button. To add or
+         change a milestone, edit JOURNEY, not this page. The two ids below
+         are kept because the site search links to them. -->
+    <section class="section--tight container" id="education">
+      <div class="section-head fade-up">
+        <h2>The path so far</h2>
+        <span class="micro-label">2019 — 2027</span>
+      </div>
+      <p class="text-muted fade-up ab-path-intro">
+        The eight milestones that matter most. The full record has every exam,
+        job and publication since 2019; cards with an arrow go somewhere, the
+        rest open where they are.
+      </p>
+      <div class="journey" id="journey" aria-label="Education and experience timeline"></div>
+      <div class="j-more">
+        <button class="btn btn--sm" type="button" data-journey-toggle aria-expanded="false" aria-controls="journey">Show the full record</button>
+      </div>
+      <span id="experience" aria-hidden="true"></span>
+    </section>
+
+    <!-- =================== A-6 BEYOND THE NUMBERS =================== -->
     <section class="section--tight container" id="beyond">
       <div class="section-head fade-up">
         <h2>Beyond the numbers</h2>
         <span class="micro-label">Where the patience comes from</span>
       </div>
       <div class="grid-3 fade-up">
-        <div class="card">
+        <div class="card ab-life">
+          <!-- PHOTO SLOT: a running or cycling photo, 4:3, about 1200 px wide.
+               <img class="ab-life-img" src="/assets/life-endurance.webp" alt="..." width="1200" height="900" loading="lazy"> -->
           <h3>Endurance</h3>
           <p>
-            Long-distance running and cycling — multiple marathons, half-marathons
+            Long-distance running and cycling: multiple marathons, half-marathons
             and long rides, working towards an IRONMAN. Nothing teaches you to sit
             with discomfort for hours quite like it, which is most of what deep
             research is.
           </p>
         </div>
-        <div class="card">
+        <div class="card ab-life">
+          <!-- PHOTO SLOT: a Western Ghats photo, 4:3, about 1200 px wide.
+               <img class="ab-life-img" src="/assets/life-ghats.webp" alt="..." width="1200" height="900" loading="lazy"> -->
           <h3>The Western Ghats</h3>
           <p>
             An avid hiker: monoliths, hills and trails across the Western Ghats.
-            Route planning, weather and turning back when the numbers say so —
+            Route planning, weather and turning back when the numbers say so:
             the same discipline, on rock.
           </p>
         </div>
-        <div class="card">
+        <div class="card ab-life">
           <h3>Games &amp; captaincy</h3>
           <p>
             Chess and sudoku for the strategic thinking, audiobooks for everything
@@ -169,8 +267,7 @@
       <div class="notice fade-up">
         The three-year articleship, the donor audit and the automation work are
         set out in full on the <a href="/experience" style="color: var(--accent);">professional record</a>.
-        The research itself — the Field Guide, the Triveni Turbine dossier and
-        the Master Investment Checklist — lives on
+        The research itself, ten projects with their methods and limits, lives on
         <a href="/work" style="color: var(--accent);">Work</a>.
       </div>
     </section>
