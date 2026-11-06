@@ -43,6 +43,10 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE_DIR = path.resolve(HERE, "..");
 
+/* The same floor as MIN_REVIEWS in js/main.js: no stars, on the page or in
+   its structured data, until a product has three reviews. */
+const MIN_REVIEWS = 3;
+
 const OPEN = "<!-- baked-reviews:start — written by Website/tools/bake-reviews.mjs, do not edit by hand -->";
 const CLOSE = "<!-- baked-reviews:end -->";
 
@@ -229,10 +233,12 @@ for (const page of pages) {
   const canonical = (/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i.exec(page.html) || [])[1];
   const url = canonical || site + "/" + (slug === "index.html" ? "" : slug);
 
-  // No reviews means no block. An AggregateRating with nothing behind it is
-  // against Google's own guidelines and is the kind of thing that gets rich
-  // results turned off for a whole domain, not just a page.
-  const block = count ? blockFor(name, url, total / count, count) : "";
+  // Below the floor, no block. The page itself shows no stars until three
+  // reviews (MIN_REVIEWS in js/main.js), and a rating in the structured data
+  // that the visitor cannot see is against Google's own guidelines -- the kind
+  // of thing that gets rich results turned off for a whole domain.
+  const shown = count >= MIN_REVIEWS;
+  const block = shown ? blockFor(name, url, total / count, count) : "";
   const out = spliceBlock(page.html, block);
 
   if (out === null) {
@@ -241,15 +247,15 @@ for (const page of pages) {
     continue;
   }
   if (out === page.html) {
-    console.log("  " + slug.padEnd(26) + (count ? "already current" : "no reviews yet"));
+    console.log("  " + slug.padEnd(26) + (shown ? "already current" : count + " of " + MIN_REVIEWS + " reviews needed"));
     skipped++;
     continue;
   }
   if (!dry) fs.writeFileSync(page.file, out);
   console.log(
     (dry ? "  would bake " : "  baked      ") + slug.padEnd(26) +
-    (count ? (Math.round((total / count) * 10) / 10) + " ★ from " + count + " review" + (count === 1 ? "" : "s")
-           : "removed — no reviews any more")
+    (shown ? (Math.round((total / count) * 10) / 10) + " ★ from " + count + " reviews"
+           : "removed — under " + MIN_REVIEWS + " reviews")
   );
   written++;
 }

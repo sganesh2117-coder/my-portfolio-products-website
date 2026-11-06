@@ -64,15 +64,25 @@ const PAID_POSTS = [
 
    id            unique slug, used as the React-less "key" when
                  rendering — doesn't need to match anything server-side
-   kind          "free" | "paid" — drives the Free/Paid filter chip
-   group         "research" | "tools" — the category the card files
-                 under on the Products page, and the ONE heading it
-                 appears under on "Everything"
-   alsoIn        optional — further categories whose chip should also
-                 show this card (the Checklist and Special Situations are
-                 both something you read and something you work with).
-                 Only the filtered views use it, so "Everything" never
-                 draws a product twice
+   kind          "free" | "paid"
+   shelf         "free" | "flagship" | "tools" — the shelf the card sits
+                 on in the Products page. Free things first (each is a
+                 complete study or tool, given for an email), then the
+                 paid studies as large cards, then the bundles, then the
+                 software. A product with no shelf is not drawn.
+   rank          optional — its place on that shelf, lowest first.
+                 Unranked cards follow, in the order of this list
+   label         short "kind · size" line for the small cards on the
+                 free and tools shelves (the flagships show `badge`)
+   short         one sentence for the small cards (the flagships show
+                 the full `blurb`)
+   group         "research" | "tools" — what kind of thing it is. No
+                 longer drawn on the Products page (the shelves replaced
+                 the category chips in the 2026-11 redesign); kept as
+                 the record of what each product is
+   alsoIn        optional — further kinds it also counts as (the
+                 Checklist and Special Situations are both something you
+                 read and something you work with)
    badge         small pill of text shown above the title (edition,
                  format, etc.)
    title/blurb   shown as-is on the card
@@ -118,6 +128,8 @@ const PRODUCTS = [
   {
     id:           "epc",
     kind:         "paid",
+    shelf:        "flagship",
+    rank:         4,
     group:        "research",
     badge:        "Book + data · 495 pages · Nov 2026",
     title:        "Solar, Wind & BESS EPC Decoded",
@@ -133,6 +145,9 @@ const PRODUCTS = [
   {
     id:           "oriana",
     kind:         "free",
+    shelf:        "free",
+    label:        "Deep dive · 108 pages",
+    short:        "Six years of accounts rebuilt as one group, and 186 management promises checked.",
     group:        "research",
     badge:        "Free deep dive · 108 pages · Oct 2026",
     title:        "Oriana Power — The Deep Dive",
@@ -148,6 +163,9 @@ const PRODUCTS = [
   {
     id:           "ttl",
     kind:         "free",
+    shelf:        "free",
+    label:        "Report kit · 4 files",
+    short:        "A 172-page dossier, a management report card, a working model and an answered checklist.",
     group:        "research",
     badge:        "Free deep dive · 4 files",
     title:        "Triveni Turbine — Full Report Kit",
@@ -160,6 +178,9 @@ const PRODUCTS = [
   {
     id:           "deck",
     kind:         "free",
+    shelf:        "free",
+    label:        "Screen · 160+ pages",
+    short:        "Two pages on every listed name in the power chain, through one Munger–Buffett filter.",
     group:        "research",
     badge:        "Free download · 160+ pages · 70 stocks",
     /* Renamed 2026-11 from "The Indian Power Sector — A Value Investor's
@@ -176,6 +197,8 @@ const PRODUCTS = [
   {
     id:           "field-guide",
     kind:         "paid",
+    shelf:        "flagship",
+    rank:         3,
     group:        "research",
     badge:        "Digital book + dataset · 2026 Edition",
     title:        "The Indian Power Sector — A Value Investor's Field Guide",
@@ -192,6 +215,8 @@ const PRODUCTS = [
   {
     id:           "buybacks",
     kind:         "paid",
+    shelf:        "flagship",
+    rank:         1,
     group:        "research",
     badge:        "Research report + data · 606 buybacks · 2005–2026",
     title:        "Indian Buybacks Decoded",
@@ -207,6 +232,8 @@ const PRODUCTS = [
   {
     id:           "sss",
     kind:         "paid",
+    shelf:        "flagship",
+    rank:         2,
     group:        "research",
     alsoIn:       ["tools"],
     badge:        "Playbook · scanner bot · both · 2026",
@@ -223,6 +250,10 @@ const PRODUCTS = [
   {
     id:           "checklist",
     kind:         "paid",
+    shelf:        "tools",
+    rank:         2,
+    label:        "Framework · 594 questions",
+    short:        "Thirteen parts in the order they have to be asked, an 18-sheet tracker and an optional AI skill.",
     group:        "research",
     alsoIn:       ["tools"],
     badge:        "Framework · 2026 Edition",
@@ -246,6 +277,9 @@ const PRODUCTS = [
   {
     id:           "fin-model",
     kind:         "free",
+    shelf:        "free",
+    label:        "AI skill · Excel",
+    short:        "An eight-sheet Excel valuation with a live dashboard, built by your AI assistant.",
     group:        "tools",
     badge:        "Free AI skill · Windows + Excel",
     title:        "Interactive Excel Financial Model Generator",
@@ -258,6 +292,9 @@ const PRODUCTS = [
   {
     id:           "html-to-mp4",
     kind:         "free",
+    shelf:        "free",
+    label:        "App · Windows",
+    short:        "Renders an HTML animation to a frame-perfect MP4. No screen recording, no watermark.",
     group:        "tools",
     badge:        "Free · Windows + Chrome",
     title:        "HTML to MP4 Studio",
@@ -270,6 +307,10 @@ const PRODUCTS = [
   {
     id:           "ipo-bot",
     kind:         "paid",
+    shelf:        "tools",
+    rank:         1,
+    label:        "Bot · SEBI + NSE + BSE",
+    short:        "Turns a new offer document into a research note: 500+ pages read, all 39 statements re-added.",
     group:        "tools",
     badge:        "Automated research · SEBI + NSE + BSE",
     title:        "Auto IPO Analyser Bot",
@@ -283,6 +324,9 @@ const PRODUCTS = [
   {
     id:           "transcriber",
     kind:         "paid",
+    shelf:        "tools",
+    label:        "Windows app · offline",
+    short:        "Audio or video to clean text, speakers told apart, on your own CPU.",
     group:        "tools",
     badge:        "Windows app · 100% offline",
     title:        "Offline Transcriber",
@@ -296,6 +340,9 @@ const PRODUCTS = [
   {
     id:           "any2md",
     kind:         "paid",
+    shelf:        "tools",
+    label:        "Windows app · offline",
+    short:        "A whole folder to clean Markdown in seconds, so an AI reads a prospectus for 3.7× fewer tokens.",
     group:        "tools",
     badge:        "Windows app · 100% offline",
     title:        "Any2MD — Markdown Converter",
@@ -2266,11 +2313,25 @@ var REVIEWS = (function () {
      word without changing this one function — it is the only place the noun is
      decided, and that is what keeps the labels from disagreeing with each
      other across four different mounts. */
-  function ownersLabel(row) {
+  function ownersLabel(row, floored) {
     var total = row.owners || 0;
-    if (!total) return "";
+    if (!total || (floored && total < MIN_OWNERS)) return "";
     return total + (total === 1 ? " buyer" : " buyers");
   }
+
+  /* The floors for anything said about ONE product (spec S-3, 2026-11).
+     "3 buyers" or "No reviews yet" under a product reads as a warning, not a
+     recommendation, so below these the figure is simply not shown: no count
+     under 25 people, no stars under three reviews. The review form is never
+     hidden, because it is how a product gets past the floor.
+
+     The catalogue-wide total in the Products hero has no people floor --
+     summed across everything it is the honest headline -- and takes the same
+     three-review floor for its stars. Change a number here and every mount
+     follows; Website/tools/bake-reviews.mjs carries its own copy of
+     MIN_REVIEWS for the baked structured data. */
+  var MIN_OWNERS = 25;
+  var MIN_REVIEWS = 3;
 
   /* Fold a set of ids into one row of figures.
 
@@ -2324,11 +2385,11 @@ var REVIEWS = (function () {
   function chipHtml(row) {
     if (!row) return "";
     var bits = [];
-    if (row.count) {
+    if (row.count >= MIN_REVIEWS) {
       bits.push(starsHtml(row.avg) + "<b>" + round1(row.avg) + "</b>" +
                 '<span class="rv-count">(' + row.count + ")</span>");
     }
-    var who = ownersLabel(row);
+    var who = ownersLabel(row, true);
     if (who) bits.push('<span class="rv-owners">' + who + "</span>");
     return bits.join('<span class="rv-dot">·</span>');
   }
@@ -2365,15 +2426,15 @@ var REVIEWS = (function () {
     if (!ids.length) return;
     summary().then(function (products) {
       var row = rollup(products, [ids]);
-      var who = ownersLabel(row);
-      if (!row.count && !who) return;
+      var who = ownersLabel(row, true);
+      var rated = row.count >= MIN_REVIEWS;
+      if (!rated && !who) return;
       el.innerHTML =
-        '<span class="rv-hero-line">' + ratingHtml(row, true) + "</span>" +
+        (rated ? '<span class="rv-hero-line">' + ratingHtml(row, true) + "</span>" : "") +
         '<span class="rv-hero-line rv-hero-sub">' +
-          (who ? '<b class="rv-hero-people">' + who + "</b>" +
-                 '<span class="rv-dot">·</span>' : "") +
-          (row.count ? "Read them" : "Be the first") +
-          ' <span class="arrow">&rarr;</span>' +
+          (who ? '<b class="rv-hero-people">' + who + "</b>" : "") +
+          (who && rated ? '<span class="rv-dot">·</span>' : "") +
+          (rated ? 'Read them <span class="arrow">&rarr;</span>' : "") +
         "</span>";
       el.hidden = false;
     });
@@ -2394,10 +2455,11 @@ var REVIEWS = (function () {
     summary().then(function (products) {
       var row = rollup(products, groups);
       var who = ownersLabel(row);
-      if (!row.count && !who) { el.hidden = true; return; }
+      var rated = row.count >= MIN_REVIEWS;
+      if (!rated && !who) { el.hidden = true; return; }
       el.innerHTML =
-        ratingHtml(row, true) +
-        (who ? '<span class="rv-dot">·</span>' +
+        (rated ? ratingHtml(row, true) : "") +
+        (who ? (rated ? '<span class="rv-dot">·</span>' : "") +
                '<b class="rv-stat-people">' + who + "</b>" : "");
       el.hidden = false;
     });
@@ -2574,7 +2636,7 @@ var REVIEWS = (function () {
      The form does not know which tier this visitor owns, so it offers the
      review to each id in turn and keeps the first the worker accepts. Trying
      is cheap and eligibility is the worker's business, not the browser's. */
-  function wireForm(section, products) {
+  function wireForm(section, products, existing) {
     var form = section.querySelector("[data-rv-form]");
     if (!form) return;
     var note = form.querySelector(".rv-note");
@@ -2635,11 +2697,18 @@ var REVIEWS = (function () {
               rating: payload.rating,
               body: payload.body
             });
+            var willShow = res.d.updated
+              ? (existing || 0) >= MIN_REVIEWS
+              : (existing || 0) + 1 >= MIN_REVIEWS;
             form.innerHTML = '<p class="rv-note">' +
               (res.d.published
-                ? (res.d.updated
-                    ? "Updated — your review is live. Reload to see it."
-                    : "Thanks — your review is live. Reload to see it.")
+                ? (willShow
+                    ? (res.d.updated
+                        ? "Updated — your review is live. Reload to see it."
+                        : "Thanks — your review is live. Reload to see it.")
+                    : (res.d.updated
+                        ? "Updated — thank you."
+                        : "Thank you — your review is saved. Reviews appear on this page once three buyers have written one."))
                 : res.d.message || "Saved.") +
               "</p>";
             // The average has moved; don't let a stale cache hide it.
@@ -2678,7 +2747,8 @@ var REVIEWS = (function () {
           return Math.max(n, (products_[id] && products_[id][key]) || 0);
         }, 0);
       };
-      var who = ownersLabel({ owners: most("owners") });
+      var who = ownersLabel({ owners: most("owners") }, true);
+      var shown = reviews.length >= MIN_REVIEWS;
 
       // The visible list is the authority on the average — it is the same rows
       // the reader can count on screen, so the two can never disagree.
@@ -2703,18 +2773,22 @@ var REVIEWS = (function () {
           '<ul class="rv-list">' + shown.map(reviewHtml).join("") + "</ul>";
       }
 
+      /* Under the floor the list, the bars and the average all wait; the
+         form is still drawn, because it is the only way past the floor. */
       section.innerHTML =
         '<div class="rv-head">' +
-          "<h2>What buyers say</h2>" +
-          '<p class="rv-summary">' +
-            (reviews.length
-              ? starsHtml(avg) + "<b>" + round1(avg) + "</b> out of 5 · " +
-                reviews.length + (reviews.length === 1 ? " review" : " reviews")
-              : "No reviews yet — be the first.") +
-            (who ? ' · <span class="rv-owners">' + who + "</span>" : "") +
-          "</p>" +
+          "<h2>" + (shown ? "What buyers say" : "Reviews") + "</h2>" +
+          (shown || who
+            ? '<p class="rv-summary">' +
+                (shown
+                  ? starsHtml(avg) + "<b>" + round1(avg) + "</b> out of 5 · " +
+                    reviews.length + " reviews"
+                  : "") +
+                (who ? (shown ? " · " : "") + '<span class="rv-owners">' + who + "</span>" : "") +
+              "</p>"
+            : "") +
         "</div>" +
-        (reviews.length ? '<div class="rv-body-wrap" data-rv-body>' + bodyHtml() + "</div>" : "") +
+        (shown ? '<div class="rv-body-wrap" data-rv-body>' + bodyHtml() + "</div>" : "") +
         formHtml(products, storedToken());
 
       var wrap = section.querySelector("[data-rv-body]");
@@ -2730,14 +2804,19 @@ var REVIEWS = (function () {
         });
       }
 
-      wireForm(section, products);
-      injectJsonLd(document.title.split("—")[0].trim(), avg, reviews.length);
+      wireForm(section, products, reviews.length);
+      // Structured data only for a rating the page actually shows.
+      if (shown) injectJsonLd(document.title.split("—")[0].trim(), avg, reviews.length);
     });
   }
 
   /* The homepage strip: the best thing anyone has said about anything. */
   function paintStrip(el) {
     summary().then(function (products) {
+      var total = Object.keys(products).reduce(function (n, id) {
+        return n + ((products[id] && products[id].count) || 0);
+      }, 0);
+      if (total < MIN_REVIEWS) { el.hidden = true; return; }
       var best = Object.keys(products)
         .map(function (id) { return products[id].best; })
         .filter(function (r) { return r && r.body; })
@@ -3631,11 +3710,17 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   /* ============================================================
-     PRODUCTS CATALOG — the Products page. Renders the PRODUCTS list
-     (above) into a filterable grid, all client-side (the data is
-     static, not fetched, so there's nothing to load). Two independent
-     chip groups — price and scope — both apply at once: a product
-     must match the active chip in EACH group to show.
+     PRODUCTS CATALOG — the Products page, as shelves (spec S-1, S-2).
+
+     Every element carrying data-shelf="<id>" is filled with the
+     PRODUCTS whose `shelf` matches, in `rank` order: free things
+     first, then the paid studies as large cards, then the bundles,
+     then the software. All client-side: the data is static, so there
+     is nothing to load.
+
+     Above the shelves, the "Not sure where to start?" picker lights
+     two cards for the kind of investor who pressed it, dims the rest
+     and scrolls to the first. Pressing it again puts everything back.
 
      Deliberately does NOT use .card or .feature on the cards — those
      classes wire up the site-wide 3D tilt effect (see "Tilt panels"
@@ -3643,31 +3728,10 @@ document.addEventListener("DOMContentLoaded", function () {
      helping it. Same call the YouTube page's .yt-card already made.
      ============================================================ */
   document.addEventListener("DOMContentLoaded", function () {
-    var grid = document.getElementById("shop-grid");
-    if (!grid) return;                          // every other page pays nothing
-    var filterBar = document.querySelector(".shop-filters");
+    var shelves = document.querySelectorAll("[data-shelf]");
+    if (!shelves.length) return;                // every other page pays nothing
+    var main = document.getElementById("main") || document.body;
     var statsEl = document.querySelector("[data-shop-stats]");
-
-    var kindFilter = "all";
-    var groupFilter = "all";
-
-    /* The two things this shop sells. Order is the order they appear in on
-       the "All" view: the research first, then the tools for doing the same
-       work yourself. */
-    var GROUPS = [
-      { id: "research", label: "Research",
-        note: "Studies built from primary filings — a sector, a market, a company, and the frameworks behind them." },
-      { id: "tools",    label: "Tools & skills",
-        note: "The frameworks and software that do the work — two of them free." }
-    ];
-
-    /* Whether a card belongs under category g. On "Everything" only its home
-       group counts, so a cross-listed product is drawn once; under a chip its
-       alsoIn groups count too, so it is where somebody filtering expects it. */
-    function inGroup(p, gid, primaryOnly) {
-      return p.group === gid ||
-             (!primaryOnly && (p.alsoIn || []).indexOf(gid) > -1);
-    }
 
     function productById(id) {
       return PRODUCTS.filter(function (p) { return p.id === id; })[0] || null;
@@ -3675,7 +3739,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     /* Which shop-worker ids this card's rating covers. Most cards are one id;
        a page selling the same thing at two tiers names both, so the card and
-       the running total below the chips both count the pair once. */
+       the running total above the shelves both count the pair once. */
     function reviewIdsFor(p) {
       return p.reviewIds || [p.cartId || p.id];
     }
@@ -3708,94 +3772,162 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function repaintPrices() {
-      grid.querySelectorAll("[data-card-price]").forEach(function (el) {
+      main.querySelectorAll("[data-card-price]").forEach(function (el) {
         var p = productById(el.getAttribute("data-card-price"));
         if (p) el.innerHTML = priceInner(p);
       });
     }
 
-    function wireNotifyForm(card, p) {
+    function wireNotifyForm(card) {
       var form = card.querySelector(".notify-form");
       var note = card.querySelector(".notify-note");
-      var input = form.querySelector(".notify-input");
-      var btn = form.querySelector("button");
-
       // Thin config wrapper around the shared wireLeadCapture (declared
-      // above, outside this IIFE) — this call is what proves the helper
-      // is genuinely reusable, not just theoretically so.
+      // above, outside this IIFE).
       wireLeadCapture({
         form: form,
-        emailInput: input,
-        submitBtn: btn,
+        emailInput: form.querySelector(".notify-input"),
+        submitBtn: form.querySelector("button"),
         statusEl: note,
         product: "notify-single-company",
         comingSoonMessage: "Coming soon — check back shortly.",
         onSuccess: function () {
           form.hidden = true;
-          note.textContent = "Thanks — we'll email you the moment single-company reports are live.";
+          note.textContent = "Thanks — we'll email you the moment it is live.";
         }
       });
     }
 
-    function productCard(p) {
+    /* Two sizes. A flagship is a large card with the cover beside the full
+       blurb; everything else is a small card with the cover above (or beside,
+       on a phone) a one-line summary. Same parts in the same order either way,
+       so the picker and the review chips treat them alike. */
+    function productCard(p, big) {
+      var cover = p.image
+        ? '<div class="pcard-cover"><img src="' + p.image + '" alt="" width="1000" height="1250" loading="lazy" decoding="async"></div>'
+        : "";
+      var body =
+        '<span class="pcard-kind">' + (big ? p.badge : (p.label || p.badge)) + '</span>' +
+        '<h3 class="pcard-title">' + p.title + '</h3>' +
+        '<p class="pcard-text">' + (big ? p.blurb : (p.short || p.blurb)) + '</p>';
+
       if (p.comingSoon) {
         var div = document.createElement("div");
-        div.className = "shop-card shop-card--soon";
+        div.className = "pcard pcard--soon" + (big ? " pcard--flag" : "");
+        div.setAttribute("data-pid", p.id);
         if (p.anchorId) div.id = p.anchorId;
-        div.innerHTML =
-          '<div class="shop-card-body">' +
-            (p.badge ? '<span class="badge">' + p.badge + '</span>' : "") +
-            '<h3>' + p.title + '</h3>' +
-            '<p>' + p.blurb + '</p>' +
+        div.innerHTML = cover +
+          '<div class="pcard-body">' + body +
             '<form class="notify-form" novalidate>' +
               '<input type="email" class="notify-input" placeholder="you@email.com" required aria-label="Email address">' +
               '<button type="submit" class="btn btn--solid">Notify me</button>' +
             '</form>' +
             '<p class="notify-note" aria-live="polite"></p>' +
           '</div>';
-        wireNotifyForm(div, p);
+        wireNotifyForm(div);
         return div;
       }
 
       var a = document.createElement("a");
-      a.className = "shop-card";
+      a.className = "pcard" + (big ? " pcard--flag" : "");
       a.href = p.url;
+      a.setAttribute("data-pid", p.id);
       if (p.anchorId) a.id = p.anchorId;
       a.innerHTML =
-        (p.image ? '<div class="shop-card-media"><img src="' + p.image + '" alt="" loading="lazy"></div>' : "") +
-        '<div class="shop-card-body">' +
-          (p.badge ? '<span class="badge">' + p.badge + '</span>' : "") +
-          '<h3>' + p.title + '</h3>' +
-          '<p>' + p.blurb + '</p>' +
-          /* Empty until REVIEWS fills it — same arrangement as the price
-             spans above: the card is drawn immediately and the rating
-             arrives when the one summary request lands, rather than the
-             whole grid waiting on a network call. A product with nothing
-             to say stays empty and the row simply closes up. */
+        '<span class="pcard-rec" aria-hidden="true">Start here</span>' +
+        cover +
+        '<div class="pcard-body">' + body +
+          /* Empty until REVIEWS fills it, and it stays empty below the floors
+             in REVIEWS (3 reviews, 25 buyers): the card is drawn at once and
+             the figures arrive with the one summary request. */
           '<span class="rv-chip" data-rv-chip="' + reviewIdsFor(p).join(",") + '"></span>' +
-          '<div class="shop-card-foot">' +
+          '<div class="pcard-foot">' +
             priceMarkup(p) +
-            '<span class="link-arrow">' + (p.cta || "View details") + ' <span class="arrow">→</span></span>' +
+            '<span class="link-arrow">' + (p.cta || "View details") + ' <span class="arrow" aria-hidden="true">→</span></span>' +
           '</div>' +
         '</div>';
       return a;
     }
 
-    /* The bundle strip below the catalog. Rendered once — the price/scope
-       filter chips deliberately do not touch it, because a bundle spans
-       several scopes and hiding it under "Sector-wide" would just make it
-       disappear for no reason the visitor can see.
+    function onShelf(id) {
+      return PRODUCTS
+        .map(function (p, i) { return { p: p, i: i }; })
+        .filter(function (x) { return x.p.shelf === id; })
+        .sort(function (a, b) {
+          var ra = a.p.rank == null ? 1e6 : a.p.rank;
+          var rb = b.p.rank == null ? 1e6 : b.p.rank;
+          return (ra - rb) || (a.i - b.i);
+        })
+        .map(function (x) { return x.p; });
+    }
 
-       Unlike a product card this is NOT a link: the whole card is the buy
-       trigger, so it carries data-buy and goes straight into the checkout
-       modal (which skips its own upsell step for a product already in a
-       bundle — see start() in initPaidCheckout). */
+    function renderShelves() {
+      shelves.forEach(function (host) {
+        var id = host.getAttribute("data-shelf");
+        host.innerHTML = "";
+        onShelf(id).forEach(function (p) {
+          host.appendChild(productCard(p, id === "flagship"));
+        });
+      });
+      /* The proof line in the hero: every product's figures added up. It has
+         no floor, unlike the per-product chips, because summed across the
+         whole catalogue it is the honest headline. */
+      REVIEWS.paintStats(statsEl, PRODUCTS.filter(function (p) {
+        return p.shelf && !p.comingSoon;
+      }).map(reviewIdsFor));
+      // Tell the PRICING module (earlier in this file) that fresh nodes just
+      // landed, so it can repaint them in the visitor's chosen currency.
+      document.dispatchEvent(new Event("shop:rendered"));
+    }
+
+    function bundlePartsHtml(b) {
+      return '<ul class="bundle-parts">' +
+        b.parts.map(function (p) {
+          return '<li>' + (BUNDLE_PART_NAMES[p] || p) + '</li>';
+        }).join("") +
+        // Free components are listed, not hidden: a buyer who does not know
+        // the free research is in the box values the order at less than it is.
+        (b.freeParts || []).map(function (p) {
+          return '<li class="is-free">' + (BUNDLE_PART_NAMES[p] || p) +
+                 ' <span class="free-tag">Free</span></li>';
+        }).join("") +
+      '</ul>';
+    }
+
+    /* The bundles. The FIRST entry in BUNDLES is drawn as the highlighted
+       banner straight after the flagships (spec S-1: the best-value order sits
+       where somebody weighing two studies is standing); the rest are ordinary
+       cards under it. None of them is a link: the button is the buy trigger,
+       and goes straight into the checkout modal. Re-rendered on a currency
+       switch, which is why it writes its own prices rather than using
+       [data-card-price]. */
     function renderBundles() {
+      var banner = document.querySelector("[data-bundle-banner]");
       var host = document.getElementById("bundle-grid");
-      if (!host) return;
       var cur = currentCurrency();
+      var top = BUNDLES[0];
+
+      if (banner && top) {
+        banner.innerHTML =
+          '<div class="bb-copy">' +
+            '<p class="bb-eyebrow">Best value · one order</p>' +
+            '<h3>' + top.name + '</h3>' +
+            (top.blurb ? '<p>' + top.blurb + '</p>' : "") +
+          '</div>' +
+          bundlePartsHtml(top) +
+          '<div class="bb-buy">' +
+            '<span class="price-tag">' +
+              '<span class="strike">' + formatMoney(cur, top.list[cur]) + '</span>' +
+              formatMoney(cur, top.price[cur]) +
+            '</span>' +
+            '<span class="bb-save">Save ' + formatMoney(cur, top.list[cur] - top.price[cur]) + '</span>' +
+            '<button type="button" class="btn btn--gold" data-buy="' + top.id + '" ' +
+              'data-buy-name="' + top.name + '">Get the library <span class="arrow" aria-hidden="true">→</span></button>' +
+          '</div>';
+      }
+
+      if (!host) return;
       host.innerHTML = "";
-      BUNDLES.forEach(function (b) {
+      BUNDLES.slice(banner ? 1 : 0).forEach(function (b) {
         var card = document.createElement("div");
         card.className = "shop-card shop-card--bundle";
         card.innerHTML =
@@ -3803,114 +3935,76 @@ document.addEventListener("DOMContentLoaded", function () {
             '<span class="badge">Save ' + formatMoney(cur, b.list[cur] - b.price[cur]) + '</span>' +
             '<h3>' + b.name + '</h3>' +
             (b.blurb ? '<p>' + b.blurb + '</p>' : "") +
-            '<ul class="bundle-parts">' +
-              b.parts.map(function (p) {
-                return '<li>' + (BUNDLE_PART_NAMES[p] || p) + '</li>';
-              }).join("") +
-              // Free components are listed, not hidden: a buyer who does not
-              // know the two free tools are in the box values the bundle at
-              // five things rather than seven.
-              (b.freeParts || []).map(function (p) {
-                return '<li class="is-free">' + (BUNDLE_PART_NAMES[p] || p) +
-                       ' <span class="free-tag">Free</span></li>';
-              }).join("") +
-            '</ul>' +
+            bundlePartsHtml(b) +
             '<div class="shop-card-foot">' +
               '<span class="price-tag">' +
                 '<span class="strike">' + formatMoney(cur, b.list[cur]) + '</span>' +
                 formatMoney(cur, b.price[cur]) +
               '</span>' +
               '<button type="button" class="btn btn--solid" data-buy="' + b.id + '" ' +
-                'data-buy-name="' + b.name + '">Buy the bundle <span class="arrow">→</span></button>' +
+                'data-buy-name="' + b.name + '">Buy the bundle <span class="arrow" aria-hidden="true">→</span></button>' +
             '</div>' +
           '</div>';
         host.appendChild(card);
       });
     }
 
-    /* One category, as a labelled block. Returns null when the price chips
-       have emptied it, so an "All" view never shows a heading over nothing. */
-    function groupSection(g, withHeading) {
-      var visible = PRODUCTS.filter(function (p) {
-        return inGroup(p, g.id, groupFilter === "all") &&
-               (kindFilter === "all" || p.kind === kindFilter);
-      });
-      if (!visible.length) return null;
-
-      var section = document.createElement("section");
-      section.className = "shop-group";
-      if (withHeading) {
-        section.innerHTML =
-          '<div class="shop-group-head">' +
-            '<h3>' + g.label + '</h3>' +
-            '<p>' + g.note + '</p>' +
-          '</div>';
+    /* "Not sure where to start? I invest in…" Each answer names two products
+       and says why, in one line. The ids are PRODUCTS ids; a product that is
+       not on a shelf simply is not lit. */
+    var PICKS = {
+      event: {
+        ids: ["buybacks", "sss"],
+        say: "Indian Buybacks Decoded for the one deal most investors meet, then Special Situations for the other thirteen kinds."
+      },
+      sector: {
+        ids: ["field-guide", "epc"],
+        say: "The Field Guide maps all 194 listed power companies; EPC Decoded goes deep on the contractors building solar, wind and storage."
+      },
+      tools: {
+        ids: ["ipo-bot", "fin-model"],
+        say: "The IPO Analyser reads each new offer document for you; the free Model Generator builds the Excel valuation."
       }
-      var inner = document.createElement("div");
-      inner.className = "shop-grid";
-      visible.forEach(function (p) { inner.appendChild(productCard(p)); });
-      section.appendChild(inner);
-      return section;
-    }
+    };
 
-    function render() {
-      grid.innerHTML = "";
-      /* On "All" every category is drawn, each under its own heading. Pure
-         tabs would have hidden two thirds of the shop behind a click on the
-         one page whose whole job is selling; the headings do the organising
-         the user asked for without costing anyone a product they never saw. */
-      var wanted = groupFilter === "all"
-        ? GROUPS
-        : GROUPS.filter(function (g) { return g.id === groupFilter; });
-      var drawn = 0;
-      wanted.forEach(function (g) {
-        var section = groupSection(g, groupFilter === "all");
-        if (section) { grid.appendChild(section); drawn++; }
-      });
-      if (!drawn) {
-        grid.innerHTML = '<p class="text-muted">No products match those filters.</p>';
-      }
-      /* The line above the grid describes the grid, so it is recomputed from
-         the same two filters rather than held as a separate total. A card that
-         has no page yet is left out: nobody has downloaded it, so it would
-         only ever contribute a zero. */
-      REVIEWS.paintStats(statsEl, PRODUCTS.filter(function (p) {
-        return !p.comingSoon &&
-               (groupFilter === "all" || inGroup(p, groupFilter, false)) &&
-               (kindFilter === "all" || p.kind === kindFilter);
-      }).map(reviewIdsFor));
-      // Tell the PRICING module (earlier in this file) that fresh
-      // [data-price] nodes just landed in the DOM so it can repaint them
-      // in the visitor's chosen currency -- see the listener registered
-      // there for why this is needed on every render(), not just the first.
-      document.dispatchEvent(new Event("shop:rendered"));
-    }
+    function wirePicker() {
+      var picker = document.querySelector("[data-picker]");
+      if (!picker) return;
+      var out = picker.querySelector(".pick-out");
+      var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (filterBar) {
-      filterBar.addEventListener("click", function (e) {
-        var b = e.target.closest("button[data-filter-kind], button[data-filter-group]");
+      picker.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-pick]");
         if (!b) return;
-        if (b.hasAttribute("data-filter-kind")) {
-          kindFilter = b.getAttribute("data-filter-kind");
-          filterBar.querySelectorAll("[data-filter-kind]").forEach(function (x) {
-            x.classList.toggle("is-on", x === b);
-          });
-        } else {
-          groupFilter = b.getAttribute("data-filter-group");
-          filterBar.querySelectorAll("[data-filter-group]").forEach(function (x) {
-            x.classList.toggle("is-on", x === b);
-          });
+        var key = b.getAttribute("data-pick");
+        var on = b.getAttribute("aria-pressed") !== "true";
+        picker.querySelectorAll("button[data-pick]").forEach(function (x) {
+          x.setAttribute("aria-pressed", x === b && on ? "true" : "false");
+        });
+        var pick = on ? PICKS[key] : null;
+        var first = null;
+        main.querySelectorAll(".pcard[data-pid]").forEach(function (card) {
+          var hit = !!pick && pick.ids.indexOf(card.getAttribute("data-pid")) > -1;
+          card.classList.toggle("is-rec", hit);
+          card.classList.toggle("is-dim", !!pick && !hit);
+          if (hit && !first) first = card;
+        });
+        out.textContent = pick ? pick.say : "";
+        haptic("tap");
+        if (first) {
+          first.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+          track("product_picker", { pick: key });
         }
-        render();
       });
     }
 
-    render();
+    renderShelves();
     renderBundles();
-    // Both the catalog prices and the bundle prices are local constants rather
+    wirePicker();
+    // Both the shelf prices and the bundle prices are local constants rather
     // than worker-priced [data-price] nodes, so they need their own repaint on
-    // this signal. repaintPrices() rewrites spans in place instead of calling
-    // render(): a full re-render would dispatch "shop:rendered", which the
+    // this signal. repaintPrices() rewrites spans in place instead of
+    // re-rendering: a full re-render would dispatch "shop:rendered", which the
     // PRICING module answers with paint(), which dispatches "shop:currency"
     // again -- an infinite loop.
     document.addEventListener("shop:currency", repaintPrices);

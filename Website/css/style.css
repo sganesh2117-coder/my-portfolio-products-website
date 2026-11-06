@@ -1542,30 +1542,6 @@ body.gl-active .hero-gl { display: block; }
   padding: 0.55rem 1.15rem;
 }
 
-/* ---- the grouped catalog ----
-   #shop-grid is now a column of .shop-group sections, each holding its own
-   .shop-grid. On a single-category view there is exactly one section and no
-   heading, so it collapses back to looking like the old flat grid. */
-.shop-catalog { display: grid; gap: var(--space-4); margin-top: var(--space-3); }
-.shop-group > .shop-grid { margin-top: var(--space-2); }
-.shop-group-head {
-  display: flex; flex-wrap: wrap; align-items: baseline;
-  gap: 0.4rem 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--hairline-soft);
-}
-.shop-group-head h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  line-height: 1.1;
-}
-.shop-group-head p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
 /* "From ₹399" on a card whose page sells more than one tier. Quiet, because
    the number is the thing being read, not the qualifier. */
 .price-from {
@@ -4111,3 +4087,200 @@ a.ct-q:hover .arrow { transform: translateX(3px); color: var(--accent); }
 .ab-life-img { display: block; width: calc(100% + 2 * var(--space-3)); max-width: none; margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 1.25rem; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px 14px 0 0; }
 
 @media (prefers-reduced-motion: reduce) { .cred-avail .pulse { animation: none; } }
+
+/* ============================================================
+   /PRODUCTS: shelves instead of one grid (spec S-1, S-2).
+   Start free (small cards) · Flagship research (large cards) ·
+   Bundle & save (a banner, then cards) · Tools (small cards).
+   Rendered by the PRODUCTS CATALOG block in js/main.js.
+   ============================================================ */
+.pr-head .pr-lede { max-width: 34rem; }
+.pr-head .shop-stats { margin: var(--space-2) 0 0; }
+
+/* "Not sure where to start?" */
+.picker {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 0.75rem 1.1rem;
+  margin-top: var(--space-3);
+  padding: 1.15rem 1.35rem;
+  border: 1px solid var(--hairline-soft);
+  border-radius: 16px;
+  background: var(--bg-raise);
+}
+.picker-q { margin: 0; font-family: var(--font-display); font-size: 1.2rem; line-height: 1.3; }
+.picker-opts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.pick-opt {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--ink);
+  font: 500 0.9rem var(--font-body);
+  cursor: pointer;
+  transition: background var(--dur-2) ease, color var(--dur-2) ease, border-color var(--dur-2) ease, transform var(--dur-1) var(--ease);
+}
+.pick-opt:hover { border-color: var(--ink); }
+.pick-opt:active { transform: scale(0.97); }
+.pick-opt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0B0B0C; }
+.pick-out { width: 100%; margin: 0; color: var(--muted); font-size: var(--size-small); line-height: 1.55; }
+.pick-out:empty { display: none; }
+
+/* A shelf: heading row, then its grid. */
+.shelf { padding-top: var(--space-4); }
+.shelf-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 0.35rem 1.5rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+.shelf-head h2 { font-size: clamp(1.7rem, 3vw, 2.25rem); }
+.shelf-head p { margin: 0; color: var(--muted); font-size: var(--size-small); }
+.shelf-note { margin-top: 1rem; color: var(--faint); font-size: var(--size-small); }
+
+.shelf-grid { display: grid; gap: 1rem; }
+.shelf-grid--free  { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.shelf-grid--tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.shelf-grid--flag, .shelf-grid--bundles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.shelf-grid--bundles { margin-top: 1.25rem; }
+.shelf-grid--bundles:empty { display: none; }
+.shelf-grid--bundles .badge { align-self: flex-start; }
+
+/* ---- a product card ----
+   Small by default: the cover on top, then kind, title, one line, price.
+   Not .card or .shop-card: .card wires up the tilt effect, and the old
+   .shop-card rules assume a cover-on-top card at every width. */
+.pcard {
+  position: relative;
+  display: flex; flex-direction: column;
+  min-width: 0;
+  background: var(--bg-raise);
+  border: 1px solid var(--hairline-soft);
+  border-radius: 14px;
+  color: inherit;
+  transition: transform var(--dur-2) var(--ease), border-color var(--dur-2) ease,
+              background var(--dur-2) ease, opacity var(--dur-3) ease, box-shadow var(--dur-2) ease;
+}
+a.pcard:hover { transform: translateY(-4px); background: var(--bg-raise2); border-color: rgba(var(--accent-rgb), 0.35); }
+.pcard-cover {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 13px 13px 0 0;
+  background: #10130F;   /* the covers' own background, so letterboxing never shows */
+}
+.pcard-cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-3) var(--ease); }
+a.pcard:hover .pcard-cover img { transform: scale(1.03); }
+.pcard-body { display: flex; flex-direction: column; gap: 0.55rem; flex: 1; min-width: 0; padding: 1rem 1.1rem 1.1rem; }
+.pcard-kind { color: var(--eyebrow); font-size: var(--size-micro); letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.45; }
+.pcard-title { margin: 0; font-size: 1.15rem; font-weight: 500; line-height: 1.22; letter-spacing: -0.01em; }
+.pcard-text { flex: 1; margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
+.pcard .rv-chip { margin: 0; }
+.pcard-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  margin-top: 0.2rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--hairline-soft);
+}
+.pcard-foot .price-tag { font-size: 1.3rem; white-space: nowrap; }
+.pcard-foot .price-tag .strike { font-size: 0.85rem; }
+.pcard-foot .link-arrow { font-size: 0.84rem; }
+/* Five to a row leaves no room for "Free" and "Get the free PDF" side by
+   side, and letting some wrap and some not made the row ragged: stack them
+   on every card of that shelf instead. */
+@media (min-width: 1100px) {
+  .shelf-grid--free .pcard-foot { flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+}
+
+/* Large: the cover beside the full blurb. The cover keeps its 4:5 and sits
+   centred in a column painted its own background colour, so a long blurb
+   never crops the title off the poster. */
+.pcard--flag { display: grid; grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); }
+.pcard--flag .pcard-cover {
+  aspect-ratio: auto;
+  display: flex; align-items: center;
+  border-radius: 13px 0 0 13px;
+}
+.pcard--flag .pcard-cover img { height: auto; aspect-ratio: 4 / 5; }
+.pcard--flag .pcard-body { gap: 0.7rem; padding: 1.5rem 1.6rem 1.5rem; }
+.pcard--flag .pcard-title { font-size: clamp(1.3rem, 1.9vw, 1.55rem); }
+.pcard--flag .pcard-text { font-size: var(--size-small); line-height: 1.65; }
+.pcard--flag .pcard-foot .price-tag { font-size: 1.6rem; }
+
+/* What the picker does to the cards. */
+.pcard-rec {
+  position: absolute; top: -11px; left: 16px; z-index: 2;
+  display: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #0B0B0C;
+  font: 700 0.66rem/1 var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.pcard.is-rec { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pcard.is-rec .pcard-rec { display: block; }
+.pcard.is-dim { opacity: 0.45; }
+.pcard.is-dim:hover, .pcard.is-dim:focus-visible { opacity: 1; }
+
+/* ---- the best-value bundle, as a banner ---- */
+.bundle-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  gap: 1.5rem 2.5rem;
+  align-items: center;
+  padding: 1.8rem 2rem;
+  border: 1px solid rgba(var(--accent-rgb), 0.38);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.09), rgba(var(--accent-rgb), 0.02));
+}
+.bundle-banner:empty { display: none; }
+.bb-eyebrow { margin: 0 0 0.5rem; color: var(--accent); font-size: var(--size-micro); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.bundle-banner h3 { margin: 0 0 0.55rem; font-size: clamp(1.5rem, 2.6vw, 1.95rem); line-height: 1.12; }
+.bb-copy p:last-child { margin: 0; color: var(--muted); font-size: var(--size-small); line-height: 1.6; }
+.bundle-banner .bundle-parts { margin: 0; }
+.bb-buy { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; }
+.bb-buy .price-tag { font-size: 2.1rem; white-space: nowrap; }
+.bb-save { margin-bottom: 0.7rem; color: var(--accent); font-size: var(--size-micro); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* ---- narrower screens ----
+   Under 1100px the small cards turn sideways (cover on the left), two to a
+   row, and the free shelf's first card spans the row so five cards make
+   1 + 2 + 2 rather than leaving one on its own. */
+@media (max-width: 1099px) {
+  .shelf-grid--free, .shelf-grid--tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shelf-grid--free > :first-child { grid-column: 1 / -1; }
+  .pcard:not(.pcard--flag) { display: grid; grid-template-columns: 5.75rem minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  .pcard:not(.pcard--flag) .pcard-cover { align-self: start; border-radius: 8px; }
+  .pcard:not(.pcard--flag) .pcard-body { padding: 0; }
+}
+@media (max-width: 960px) {
+  .bundle-banner { grid-template-columns: 1fr; padding: 1.5rem; }
+  .bb-buy { align-items: flex-start; }
+}
+@media (max-width: 1000px) {
+  .shelf-grid--flag { grid-template-columns: 1fr; }
+  .pcard--flag { grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr); }
+}
+@media (max-width: 860px) {
+  .shelf-grid--bundles { grid-template-columns: 1fr; }
+}
+@media (max-width: 639px) {
+  .shelf-grid--free, .shelf-grid--tools { grid-template-columns: 1fr; }
+  .pcard:not(.pcard--flag) { grid-template-columns: 4.75rem minmax(0, 1fr); }
+  /* A flagship on a phone: a small cover beside the kind and title, then
+     the blurb, rating and price across the full width. */
+  .pcard--flag { grid-template-columns: 6rem minmax(0, 1fr); column-gap: 1rem; row-gap: 0.6rem; padding: 1.1rem; }
+  .pcard--flag .pcard-body { display: contents; }
+  .pcard--flag .pcard-cover { grid-column: 1; grid-row: 1 / span 2; align-self: start; border-radius: 8px; }
+  .pcard--flag .pcard-kind { grid-column: 2; align-self: end; }
+  .pcard--flag .pcard-title { grid-column: 2; align-self: start; }
+  .pcard--flag .pcard-text, .pcard--flag .rv-chip, .pcard--flag .pcard-foot { grid-column: 1 / -1; }
+  .picker { padding: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.pcard:hover, a.pcard:hover .pcard-cover img { transform: none; }
+}
