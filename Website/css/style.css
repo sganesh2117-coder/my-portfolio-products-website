@@ -4385,3 +4385,55 @@ a.pcard:hover .pcard-cover img { transform: scale(1.03); }
   .faq summary::after { transition: none; }
 }
 @media print { .buy-bar { display: none !important; } }
+
+/* ============================================================
+   CLOSED POP-UPS ARE GONE, NOT JUST OUT OF SIGHT.
+   Each of these slides or fades away when closed, but stayed in the
+   tab order and in what a screen reader reads: a keyboard user on any
+   page tabbed into the cookie banner's invisible Accept and Decline
+   buttons, and the search box, after the footer. visibility: hidden
+   takes them out of both. It flips after the closing transition has
+   played, and before the opening one starts, so nothing looks
+   different.
+   ============================================================ */
+.cookie-banner, .deck-slidein {
+  visibility: hidden;
+  transition: transform 0.5s var(--ease-out), visibility 0s linear 0.5s;
+}
+.cookie-banner.is-open, .deck-slidein.is-open {
+  visibility: visible;
+  transition: transform 0.5s var(--ease-out), visibility 0s;
+}
+.search-overlay { visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
+.search-overlay.is-open { visibility: visible; transition: opacity 0.3s ease, visibility 0s; }
+.co-overlay { visibility: hidden; transition: opacity 0.2s ease, visibility 0s linear 0.2s; }
+.co-overlay.is-open { visibility: visible; transition: opacity 0.2s ease, visibility 0s; }
+.bo {
+  visibility: hidden;
+  transition: opacity 0.28s ease, transform 0.28s var(--ease-out), visibility 0s linear 0.28s;
+}
+.bo.is-open {
+  visibility: visible;
+  transition: opacity 0.28s ease, transform 0.28s var(--ease-out), visibility 0s;
+}
+.cookie-banner .btn { min-height: 44px; }
+
+/* /experience: a shorter hero, so a phone shows the role, not just the title. */
+.xp-head .lede { max-width: 40rem; }
+.xp-cta { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; margin-top: 1.5rem; }
+@media (max-width: 639px) {
+  .xp-head { padding-bottom: var(--space-2); }
+  .xp-cta .btn { flex: 1 1 auto; justify-content: center; }
+}
+@media (min-width: 1100px) {
+  .xp-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    column-gap: clamp(2rem, 4vw, 4.5rem);
+    align-items: end;
+  }
+  .xp-head > .micro-label { grid-column: 1 / -1; }
+  .xp-head > .gl-stage { grid-column: 1; grid-row: 2 / span 2; }
+  .xp-head > .lede { grid-column: 2; grid-row: 2; margin-top: 0; }
+  .xp-head > .xp-cta { grid-column: 2; grid-row: 3; }
+}

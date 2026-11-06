@@ -27,6 +27,7 @@
   <link rel="manifest" href="/site.webmanifest">
   <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="css/style.css?v=24">
+  <link rel="preload" as="image" href="assets/promo-field-guide/poster.webp" fetchpriority="high">
   <script src="js/main.js?v=24" defer></script>
   <style>
     /* ---- page-specific styles (product) ---- */
@@ -272,7 +273,8 @@
     </section>
 
     <!-- =============== PROBLEM / PROMISE =============== -->
-    <section class="section--tight container">
+    <section class="section--tight container" aria-labelledby="fg-why">
+      <h2 class="sr-only" id="fg-why">Why this book</h2>
       <div class="grid-2 fade-up">
         <div class="card">
           <p class="micro-label" style="color: #B0685C; margin-bottom: 0.8rem;">The problem</p>
@@ -367,11 +369,11 @@
         and clean data tables — typeset like a premium research report.
       </p>
       <div class="gal fade-up">
-        <figure><img src="assets/sample_chaptercover.jpg" alt="Chapter cover sample page" loading="lazy"><figcaption><b>Chapter openers</b> — each link of the chain, set up with its central question.</figcaption></figure>
-        <figure><img src="assets/sample_physics.jpg" alt="Physics and analogy callout sample page" loading="lazy"><figcaption><b>First-principles callouts</b> — the physics and analogies that make it click.</figcaption></figure>
-        <figure><img src="assets/sample_chart.jpg" alt="Infographic sample page" loading="lazy"><figcaption><b>Hand-built infographics</b> — how each business actually works.</figcaption></figure>
-        <figure><img src="assets/sample_table.jpg" alt="Data table sample page" loading="lazy"><figcaption><b>Clean data tables</b> — unit economics you can actually read.</figcaption></figure>
-        <figure><img src="assets/sample_stats.jpg" alt="Stat strips and risk callouts sample page" loading="lazy"><figcaption><b>Stat strips &amp; risk boxes</b> — the numbers and the traps, at a glance.</figcaption></figure>
+        <figure><img src="assets/sample_chaptercover.jpg" width="1000" height="1412" alt="Chapter cover sample page" loading="lazy"><figcaption><b>Chapter openers</b> — each link of the chain, set up with its central question.</figcaption></figure>
+        <figure><img src="assets/sample_physics.jpg" width="1000" height="1412" alt="Physics and analogy callout sample page" loading="lazy"><figcaption><b>First-principles callouts</b> — the physics and analogies that make it click.</figcaption></figure>
+        <figure><img src="assets/sample_chart.jpg" width="1000" height="1412" alt="Infographic sample page" loading="lazy"><figcaption><b>Hand-built infographics</b> — how each business actually works.</figcaption></figure>
+        <figure><img src="assets/sample_table.jpg" width="1000" height="1412" alt="Data table sample page" loading="lazy"><figcaption><b>Clean data tables</b> — unit economics you can actually read.</figcaption></figure>
+        <figure><img src="assets/sample_stats.jpg" width="1000" height="1412" alt="Stat strips and risk callouts sample page" loading="lazy"><figcaption><b>Stat strips &amp; risk boxes</b> — the numbers and the traps, at a glance.</figcaption></figure>
         <figure style="display:flex;align-items:center;justify-content:center;text-align:center;padding:1.5rem;">
           <div>
             <div style="font-family:var(--font-display);font-size:1.5rem;color:var(--accent);">+ 419 pages</div>

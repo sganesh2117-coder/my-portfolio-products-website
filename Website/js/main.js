@@ -804,6 +804,7 @@ function wireLeadCapture(opts) {
         return r.json().then(
           function (d) {
             if (d && d.ok) {
+              track("lead_submit", { product: product });
               onSuccess(d, email);
             } else {
               // A real error response FROM the worker — this message
@@ -1668,6 +1669,11 @@ function initPaidCheckout() {
   }
 
   function start(product, name) {
+    var item = cartItem(product);
+    var cur = currentCurrency();
+    track("begin_checkout", item && item.price[cur] != null
+      ? { currency: cur, value: item.price[cur] / 100, items: [{ item_id: product, item_name: name }] }
+      : { items: [{ item_id: product, item_name: name }] });
     var card = build().querySelector(".co-card");
     /* The builder is for the products it can actually price. The Complete
        Research Library card goes straight to the form instead: offering a
@@ -1751,7 +1757,15 @@ function initPaidCheckout() {
               })
                 .then(function (r) { return r.json(); })
                 .then(function (out) {
-                  if (out && out.ok && out.url) return succeed(card, out, email, product);
+                  if (out && out.ok && out.url) {
+                    track("purchase", {
+                      transaction_id: order.orderId,
+                      currency: order.currency,
+                      value: order.amount / 100,
+                      items: [{ item_id: product, item_name: name }]
+                    });
+                    return succeed(card, out, email, product);
+                  }
                   /* The money is taken at this point, so never show a bare
                      failure. The webhook will still deliver by email; give
                      them the payment id so support can trace it instantly. */
@@ -2076,11 +2090,24 @@ function haptic(kind) {
 
 /* A Google Analytics event. gtag only exists once the visitor has accepted
    the cookie banner, so before that this sends nothing at all. */
+/* Events raised before Google Analytics has loaded wait in TRACK_QUEUE.
+   The page's own start-up code runs before the cookie-consent code that
+   loads GA, so without the queue every page-view event (case_study_view,
+   hire_page_view, product_view) was dropped, even for visitors who had
+   said yes. loadGA() sends the queue once consent is given. Without
+   consent it is never sent, and goes when the page does. */
+var TRACK_QUEUE = [];
 function track(name, params) {
-  if (typeof window.gtag !== "function") return;
   var p = params || {};
   p.page_path = "/" + sitePath();
+  if (typeof window.gtag !== "function") {
+    if (TRACK_QUEUE.length < 50) TRACK_QUEUE.push([name, p]);
+    return;
+  }
   try { window.gtag("event", name, p); } catch (e) { /* never break a click */ }
+}
+function flushTrackQueue() {
+  TRACK_QUEUE.splice(0).forEach(function (ev) { track(ev[0], ev[1]); });
 }
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -4697,6 +4724,16 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  /* product_view: this page is a product's own page (its url in PRODUCTS). */
+  function initProductView() {
+    if (typeof PRODUCTS === "undefined") return;
+    var here = sitePath();
+    var p = PRODUCTS.filter(function (x) {
+      return x.url && x.url.split("#")[0].replace(/^\/+/, "").toLowerCase() === here;
+    })[0];
+    if (p) track("product_view", { product: p.id, kind: p.kind || "" });
+  }
+
   function initBuyBar() {
     var bar = document.querySelector("[data-buy-bar]");
     if (!bar) return;
@@ -4765,6 +4802,7 @@ document.addEventListener("DOMContentLoaded", function () {
     initContactForm();
     initRelated();
     initBuyBar();
+    initProductView();
   });
 
   /* Home: the tender-buyback calculator. Return on the capital put in:
@@ -5669,6 +5707,7 @@ document.addEventListener("DOMContentLoaded", function () {
       window.gtag = function () { dataLayer.push(arguments); };
       gtag("js", new Date());
       gtag("config", CONFIG.gaMeasurementId);
+      flushTrackQueue();
       var s = document.createElement("script");
       s.async = true;
       s.src = "https://www.googletagmanager.com/gtag/js?id=" + CONFIG.gaMeasurementId;
@@ -5677,7 +5716,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     var banner = document.createElement("div");
     banner.className = "cookie-banner";
-    banner.setAttribute("role", "dialog");
+    // A region, not a dialog: it never takes focus on its own, and the page
+    // behind it stays usable.
+    banner.setAttribute("role", "region");
     banner.setAttribute("aria-label", "Cookie preferences");
     banner.innerHTML =
       '<p class="micro-label micro-label--accent">Privacy</p>' +
@@ -5689,8 +5730,22 @@ document.addEventListener("DOMContentLoaded", function () {
       '</div>';
     document.body.appendChild(banner);
 
-    function showBanner() { banner.classList.add("is-open"); }
-    function hideBanner() { banner.classList.remove("is-open"); }
+    /* On a first visit the banner just appears; it does not pull focus away
+       from whatever the visitor is reading. Opened from the footer's
+       "Cookie preferences" button, it is what they asked for, so focus goes
+       to it, and comes back to that button once they have chosen. */
+    var returnFocus = null;
+    function showBanner(e) {
+      banner.classList.add("is-open");
+      if (e && e.type === "click") {
+        returnFocus = e.currentTarget;
+        banner.querySelector("[data-cookie-accept]").focus();
+      }
+    }
+    function hideBanner() {
+      banner.classList.remove("is-open");
+      if (returnFocus) { returnFocus.focus(); returnFocus = null; }
+    }
 
     banner.querySelector("[data-cookie-accept]").addEventListener("click", function () {
       localStorage.setItem("cookieConsent", "granted");
