@@ -33,3 +33,22 @@
 /indian-buybacks       /indian-buybacks.html       200
 /oriana-power          /oriana-power.html          200
 /renewable-epc         /renewable-epc.html         200
+
+# Every other page, at the clean address the site now links to. Netlify's
+# Pretty URLs would usually find these on their own; the explicit 200s make
+# it certain, the same way the rules above already do for the shop pages.
+# No *.html -> clean 301s on purpose: with Pretty URLs on, a forced rule can
+# loop. The canonical tag on each page tells search engines which one counts.
+/about                 /about.html                 200
+/work                  /work.html                  200
+/hire                  /hire.html                  200
+/contact               /contact.html               200
+/products              /products.html              200
+/blog                  /blog.html                  200
+/youtube               /youtube.html               200
+/policies              /policies.html              200
+/field-guide           /field-guide.html           200
+
+# Case studies. The files live in case-studies/ rather than work/ so that a
+# folder and work.html never compete for the /work address.
+/work/*                /case-studies/:splat.html   200

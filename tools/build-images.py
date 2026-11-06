@@ -596,8 +596,132 @@ def build_checklist_promo() -> None:
                 PANEL_W, PANEL_H, budget_kb=180)
 
 
+# --------------------------------------------------------------------------
+# Link-preview cards (og:image), 1200x630
+# --------------------------------------------------------------------------
+# LinkedIn, X and WhatsApp want an absolute URL to a 1200x630 JPEG or PNG
+# (several of them still ignore WebP), so these are JPEGs. One template; each
+# page gets an eyebrow, a title, a line under it and, for a product, its cover.
+
+OG_OUT = WEB / "assets" / "og"
+OG_W, OG_H = 1200, 630
+BYLINE = "Ganesh S · Passed CFA Level II · CA Final (May 2027)"
+
+OG_PAGES = [
+    # slug          eyebrow                     title                                         line under it                                                        cover (assets/covers/…)
+    ("home",        "Equity research · Bengaluru", None, "Company deep dives, event-driven backtests and the AI tools that run them, built from primary filings.", None),
+    ("hire",        "Hiring for equity research?", "Everything you need, in 60 seconds.", "CV, three 2-page research samples, and when I can join.", None),
+    ("work",        "Work",                       "Research that goes to the source.",       "Ten projects: company deep dives, sector studies, event-driven backtests and research tools.", None),
+    ("about",       "About",                      "The person behind the analysis.",          "Passed CFA Level II · CA Final, May 2027 · three years inside six businesses' books.", None),
+    ("contact",     "Contact",                    "Let's talk.",                              "Hiring for research, or a question about a study? I reply within 24 hours.", None),
+    ("experience",  "Professional record",        "Three years in the books.",                "CA articleship at K C Mehta & Co LLP, Bengaluru, March 2023 to March 2026.", None),
+    ("products",    "Research library",           "Studies and tools for serious investors.", "Built from primary filings. Start with a free study.", "buybacks-3d.webp"),
+    ("blog",        "Writing",                    "From the Substack.",                       "Value investing, India's power sector, special situations and new listings.", None),
+    ("youtube",     "YouTube",                    "Video breakdowns, from the filings.",      "India's energy sector and how to read a company, on video.", None),
+    ("policies",    "Policies",                   "Terms, privacy and refunds.",              "How purchases, downloads and your data are handled on iamgani.com.", None),
+    ("library",     "Purchase library",           "Lost a download?",                         "Every file you bought or downloaded, sent to your inbox again.", None),
+    ("buybacks",    "Research report + data",     "Indian Buybacks Decoded",                  "606 buybacks, 2005 to 2026, read off 2,337 SEBI filings and backtested trade by trade.", "buybacks-3d.webp"),
+    ("special-situations", "Playbook + scanner bot", "Special Situations: Playbook & Scanner", "Fourteen deal types, priced after brokerage, STT and your tax slab.", "special-situations-3d.webp"),
+    ("oriana",      "Free deep dive · 108 pages", "Oriana Power: The Deep Dive",              "₹1 lakh to ₹1,814 crore in thirteen years, explained from the filings.", "oriana-3d.webp"),
+    ("ttl",         "Free report kit · 4 files",  "Triveni Turbine: a company deep dive",     "1,200+ primary sources, a 172-page dossier, a working model.", "ttl-3d.webp"),
+    ("field-guide", "Book + dataset · 2026",      "The Indian Power Sector: A Value Investor's Field Guide", "419 pages and 194 companies across India's power value chain.", "field-guide-3d.webp"),
+    ("epc",         "Book + data · 495 pages",    "Solar, Wind & BESS EPC Decoded",           "How renewable EPC works, from first principles to valuing a listed contractor.", "epc-3d.webp"),
+    ("deck",        "Free · 160+ pages",          "70 Indian Power Stocks, Screened",         "Two pages on each, through one Munger–Buffett filter.", "deck-3d.webp"),
+    ("checklist",   "Framework · 594 questions",  "The Master Investment Checklist",          "Thirteen parts, in the order they have to be asked.", "checklist-3d.webp"),
+    ("ipo-bot",     "Automated research",         "Auto IPO Analyser Bot",                    "Every new Indian IPO, read and re-added before breakfast.", "ipo-bot-3d.webp"),
+    ("fin-model",   "Free AI skill",              "Interactive Excel Model Generator",        "A prompt in, a live 8-sheet valuation workbook out.", "fin-model-3d.webp"),
+    ("html-to-mp4", "Free · Windows",             "HTML to MP4 Studio",                       "Render HTML animations to frame-perfect video.", "html-to-mp4-3d.webp"),
+    ("transcriber", "Windows app · offline",      "Offline Transcriber",                      "Speech to text on your own laptop, with speakers told apart.", "transcriber-3d.webp"),
+    ("any2md",      "Windows app · offline",      "Any2MD Markdown Converter",                "Any file, site or folder to clean Markdown, offline.", "any2md-3d.webp"),
+]
+
+OG_CSS = BASE_CSS + f"""
+html,body{{width:{OG_W}px;height:{OG_H}px;overflow:hidden}}
+.og{{position:relative;width:{OG_W}px;height:{OG_H}px;padding:64px 72px 56px;
+  display:flex;flex-direction:column;background:{BG}}}
+.og::after{{content:"";position:absolute;inset:0;border:1px solid rgba(242,239,232,.10)}}
+.rings{{position:absolute;right:-140px;top:50%;width:640px;height:640px;transform:translateY(-50%);opacity:.32}}
+.ey{{font-family:Inter,sans-serif;font-size:20px;font-weight:600;letter-spacing:.16em;
+  text-transform:uppercase;color:#B9B5AA;display:flex;align-items:center;gap:14px}}
+.ey i{{width:11px;height:11px;border-radius:50%;background:{ACCENT};display:block}}
+.t{{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:66px;line-height:1.04;
+  letter-spacing:-.015em;margin-top:34px;max-width:var(--tw)}}
+.wm{{font-family:Anton,Impact,sans-serif;font-size:170px;line-height:.86;margin-top:30px;
+  text-transform:uppercase;letter-spacing:.004em}}
+.wm b{{color:{ACCENT};font-weight:400}}
+.s{{font-family:Inter,sans-serif;font-size:27px;line-height:1.45;color:#B9B5AA;margin-top:26px;max-width:var(--tw)}}
+.foot{{margin-top:auto;display:flex;align-items:center;gap:22px;
+  font-family:Inter,sans-serif;font-size:19px;color:#B9B5AA;max-width:var(--tw)}}
+.foot b{{color:{ACCENT};font-weight:600;letter-spacing:.02em}}
+/* The 3D covers are whole scenes with their own backdrop, so the card shows
+   one whole, full-height, against the right edge, its left side feathered
+   into the background so no box edge shows. The text column never reaches it. */
+.cover{{position:absolute;right:0;top:0;height:{OG_H}px;width:auto;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 24%);
+  mask-image:linear-gradient(to right,transparent 0,#000 24%)}}
+.og.has-cover .foot{{flex-direction:column;align-items:flex-start;gap:6px}}
+"""
+
+RINGS_SVG = (
+    '<svg class="rings" viewBox="0 0 400 400" fill="none" stroke="#BFF54A">'
+    '<circle cx="200" cy="200" r="58" stroke-width="9"/>'
+    '<circle cx="200" cy="200" r="103" stroke-width="9" stroke-dasharray="5 30"/>'
+    '<circle cx="200" cy="200" r="148" stroke-width="9"/>'
+    '<circle cx="200" cy="200" r="193" stroke-width="9" stroke-dasharray="3 40"/></svg>'
+)
+
+
+def og_html(eyebrow, title, sub, cover):
+    tw = "600px" if cover else "900px"
+    art = (f'<img class="cover" src="{(COVERS_OUT / cover).as_uri()}">' if cover else RINGS_SVG)
+    head = (f'<p class="t">{title}</p>' if title else
+            '<p class="wm">Ganesh S<b>.</b></p>')
+    return (f"<!doctype html><html><head><meta charset='utf-8'><style>{OG_CSS}</style></head>"
+            f"<body><div class='og{' has-cover' if cover else ''}' style='--tw:{tw}'>{art}"
+            f"<p class='ey'><i></i>{eyebrow}</p>{head}<p class='s'>{sub}</p>"
+            f"<p class='foot'><b>iamgani.com</b><span>{BYLINE}</span></p></div></body></html>")
+
+
+def build_og(only=None) -> None:
+    OG_OUT.mkdir(parents=True, exist_ok=True)
+    for slug, eyebrow, title, sub, cover in OG_PAGES:
+        if only and slug not in only:
+            continue
+        png = WORK / f"og-{slug}.png"
+        shoot(og_html(eyebrow, title, sub, cover), png, OG_W, OG_H, scale=2)
+        dest = OG_OUT / f"{slug}.jpg"
+        im = Image.open(png).convert("RGB").resize((OG_W, OG_H), Image.LANCZOS)
+        im.save(dest, "JPEG", quality=86, optimize=True, progressive=True)
+        print(f"  {dest.relative_to(WEB)}  {dest.stat().st_size / 1024:6.1f} KB")
+
+
+# --------------------------------------------------------------------------
+# Icons: favicon.ico (16/32/48) and the 180px apple-touch-icon, from the SVG
+# --------------------------------------------------------------------------
+
+def build_icons() -> None:
+    # Square corners for the raster copies: iOS rounds the touch icon itself,
+    # and a 16px tab icon reads better filled to the edge.
+    svg = (WEB / "assets" / "favicon.svg").read_text(encoding="utf-8").replace('rx="14"', 'rx="0"')
+    page = (f"<!doctype html><html><head><style>html,body{{margin:0;background:{BG}}}"
+            f"svg{{display:block;width:512px;height:512px}}</style></head><body>{svg}</body></html>")
+    png = WORK / "icon-512.png"
+    shoot(page, png, 512, 512, scale=1)
+    im = Image.open(png).convert("RGBA")
+    im.resize((180, 180), Image.LANCZOS).convert("RGB").save(WEB / "apple-touch-icon.png", "PNG", optimize=True)
+    im.resize((192, 192), Image.LANCZOS).save(WEB / "assets" / "icon-192.png", "PNG", optimize=True)
+    im.save(WEB / "assets" / "icon-512.png", "PNG", optimize=True)
+    im.save(WEB / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+    for f in ("apple-touch-icon.png", "favicon.ico", "assets/icon-192.png", "assets/icon-512.png"):
+        print(f"  {f}  {(WEB / f).stat().st_size / 1024:6.1f} KB")
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if what == "og":
+        build_og(sys.argv[2:] or None)
+    if what == "icons":
+        build_icons()
     if what == "deck":
         build_deck()
     if what in ("checklist", "all"):

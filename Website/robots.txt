@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /my-library
+Disallow: /library.html
+Disallow: /cv
+
+Sitemap: https://iamgani.com/sitemap.xml

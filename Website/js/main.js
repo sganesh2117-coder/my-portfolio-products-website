@@ -126,8 +126,8 @@ const PRODUCTS = [
     priceFrom:    true,
     reviewIds:    ["epc", "epc-data"],
     cartId:       "epc",
-    image:        "assets/covers/epc-3d.webp",
-    url:          "renewable-epc.html",
+    image:        "/assets/covers/epc-3d.webp",
+    url:          "/renewable-epc",
     cta:          "View both tiers"
   },
   {
@@ -138,8 +138,8 @@ const PRODUCTS = [
     title:        "Oriana Power — The Deep Dive",
     blurb:        "A ₹1 lakh company from a West Delhi flat became a ₹1,814 crore solar group in thirteen years. How it works, where its profit really comes from, and what to watch — explained from zero, with six years of accounts rebuilt and 186 management promises checked.",
     priceDisplay: "Free",
-    image:        "assets/covers/oriana-3d.webp",
-    url:          "oriana-power.html",
+    image:        "/assets/covers/oriana-3d.webp",
+    url:          "/oriana-power",
     cta:          "Get the free PDF"
   },
   /* Free since 2026-11. A company deep dive is single-company research, which
@@ -153,8 +153,8 @@ const PRODUCTS = [
     title:        "Triveni Turbine — Full Report Kit",
     blurb:        "1,200+ primary sources synthesised into a 172-page dossier, a management report card, a working financial model and an answered checklist. Everything needed to form your own view, free.",
     priceDisplay: "Free",
-    image:        "assets/covers/ttl-3d.webp",
-    url:          "ttl.html#get",
+    image:        "/assets/covers/ttl-3d.webp",
+    url:          "/ttl#get",
     cta:          "Get the free kit"
   },
   {
@@ -169,8 +169,8 @@ const PRODUCTS = [
     title:        "70 Indian Power Stocks, Screened",
     blurb:        "Two pages on every listed name in India's power chain — the business, the moat, the numbers, the red flags — put through one Munger–Buffett filter. The five that pass, and the names you missed.",
     priceDisplay: "Free",
-    image:        "assets/covers/deck-3d.webp",
-    url:          "pitch-deck.html",
+    image:        "/assets/covers/deck-3d.webp",
+    url:          "/deck",
     cta:          "Get the free deck"
   },
   {
@@ -184,8 +184,8 @@ const PRODUCTS = [
     priceWas:     "₹599",
     reviewIds:    ["book", "bundle"],
     cartId:       "book",
-    image:        "assets/covers/field-guide-3d.webp",
-    url:          "field-guide.html",
+    image:        "/assets/covers/field-guide-3d.webp",
+    url:          "/field-guide",
     cta:          "View details & buy",
     anchorId:     "product"
   },
@@ -200,8 +200,8 @@ const PRODUCTS = [
     priceFrom:    true,
     reviewIds:    ["buybacks", "buybacks-data"],
     cartId:       "buybacks",
-    image:        "assets/covers/buybacks-3d.webp",
-    url:          "indian-buybacks.html",
+    image:        "/assets/covers/buybacks-3d.webp",
+    url:          "/indian-buybacks",
     cta:          "View both tiers"
   },
   {
@@ -216,8 +216,8 @@ const PRODUCTS = [
     priceFrom:    true,
     reviewIds:    ["sss-playbook", "sss-scanner", "sss-bot"],
     cartId:       "sss-playbook",
-    image:        "assets/covers/special-situations-3d.webp",
-    url:          "special-situations.html",
+    image:        "/assets/covers/special-situations-3d.webp",
+    url:          "/special-situations",
     cta:          "View all three tiers"
   },
   {
@@ -232,8 +232,8 @@ const PRODUCTS = [
     priceFrom:    true,
     reviewIds:    ["checklist", "checklist-ai"],
     cartId:       "checklist",
-    image:        "assets/covers/checklist-3d.webp",
-    url:          "checklist.html",
+    image:        "/assets/covers/checklist-3d.webp",
+    url:          "/checklist",
     cta:          "View both tiers"
   },
 
@@ -251,8 +251,8 @@ const PRODUCTS = [
     title:        "Interactive Excel Financial Model Generator",
     blurb:        "Hand your AI assistant the numbers and get back an eight-sheet Excel valuation with a live dashboard, scenario switch and macro buttons. Every cell is a real formula — nothing is computed inside a macro, nothing is hard-coded.",
     priceDisplay: "Free",
-    image:        "assets/covers/fin-model-3d.webp",
-    url:          "fin-model.html",
+    image:        "/assets/covers/fin-model-3d.webp",
+    url:          "/fin-model",
     cta:          "Get it free"
   },
   {
@@ -263,8 +263,8 @@ const PRODUCTS = [
     title:        "HTML to MP4 Studio",
     blurb:        "Point it at an HTML animation and it renders a frame-perfect MP4. A virtual clock advances the animation one frame at a time, so nothing stutters however busy your machine is — no screen recording, no watermark, no upload.",
     priceDisplay: "Free",
-    image:        "assets/covers/html-to-mp4-3d.webp",
-    url:          "html-to-mp4.html",
+    image:        "/assets/covers/html-to-mp4-3d.webp",
+    url:          "/html-to-mp4",
     cta:          "Get it free"
   },
   {
@@ -276,8 +276,8 @@ const PRODUCTS = [
     blurb:        "It sweeps SEBI, the NSE and the BSE each morning for new offer documents and turns the one you tick into a real research note — 500+ pages read, all 39 statements re-added by arithmetic, every figure traced back to a page in the filing.",
     priceDisplay: "₹299",
     cartId:       "ipo-bot",
-    image:        "assets/covers/ipo-bot-3d.webp",
-    url:          "ipo-bot.html",
+    image:        "/assets/covers/ipo-bot-3d.webp",
+    url:          "/ipo-bot",
     cta:          "View details & buy"
   },
   {
@@ -289,8 +289,8 @@ const PRODUCTS = [
     blurb:        "Drag in audio or video and get clean text back, with speakers told apart and word-level subtitles — on your own CPU, with the network cable out. Eight export formats, and re-exporting an hour-long recording never costs a second run.",
     priceDisplay: "₹199",
     cartId:       "transcriber",
-    image:        "assets/covers/transcriber-3d.webp",
-    url:          "transcriber.html",
+    image:        "/assets/covers/transcriber-3d.webp",
+    url:          "/transcriber",
     cta:          "View details & buy"
   },
   {
@@ -302,8 +302,8 @@ const PRODUCTS = [
     blurb:        "Point it at a folder and get the whole tree back as clean Markdown in seconds. Twelve families of input, OCR built in, nothing uploaded — and a 571-page prospectus costs an AI 3.7× fewer tokens to read.",
     priceDisplay: "₹199",
     cartId:       "any2md",
-    image:        "assets/covers/any2md-3d.webp",
-    url:          "markdown-converter.html",
+    image:        "/assets/covers/any2md-3d.webp",
+    url:          "/markdown-converter",
     cta:          "View details & buy"
   }
 ];
@@ -411,7 +411,7 @@ const JOURNEY = [
         year: "Mar 2023 — Mar 2026", lane: "work", home: true,
         title: "Article Trainee — K C Mehta &amp; Co LLP",
         meta:  "Bengaluru · Incubation Support Service · six client businesses",
-        href:  "experience.html",
+        href:  "/experience",
         cta:   "The full three years"
       },
       {
@@ -423,7 +423,7 @@ const JOURNEY = [
                 "actually spending the grant on what the agreement said, and meeting " +
                 "the legal conditions attached to it. Reporting to the party whose " +
                 "money is at risk changes what the work is for.</p>" +
-                "<p><a class=\"link-arrow\" href=\"experience.html#donor-audit\">" +
+                "<p><a class=\"link-arrow\" href=\"/experience#donor-audit\">" +
                 "How it was done <span class=\"arrow\">→</span></a></p>"
       },
       {
@@ -435,7 +435,7 @@ const JOURNEY = [
                 "Tally entries, Excel systems for payment runs, inventory tracking and " +
                 "GST reconciliation between books and returns, and a monthly MIS that " +
                 "builds itself.</p>" +
-                "<p><a class=\"link-arrow\" href=\"experience.html#automation\">" +
+                "<p><a class=\"link-arrow\" href=\"/experience#automation\">" +
                 "What was built <span class=\"arrow\">→</span></a></p>"
       },
       {
@@ -451,7 +451,7 @@ const JOURNEY = [
   },
   {
     era:   "Charter track",
-    when:  "2023 — 2026",
+    when:  "2023 — 2027",
     blurb: "The CFA charter alongside the CA finals — and, briefly, a shot at the Officers Training Academy.",
     nodes: [
       {
@@ -473,17 +473,17 @@ const JOURNEY = [
       },
       {
         year: "May 2025", lane: "edu", home: true,
-        title: "CFA Level II",
-        meta:  "Passed · valuation and applied analysis",
+        title: "Passed CFA Level II",
+        meta:  "Valuation and applied analysis",
         detail: "<p>The level where the syllabus stops describing instruments and starts " +
                 "valuing them: equity valuation models, fixed-income analytics, " +
                 "derivatives pricing and financial-statement quality.</p>"
       },
       {
-        year: "Nov 2026", lane: "edu",
-        title: "CA Final — appearing",
+        year: "May 2027", lane: "edu", upcoming: true,
+        title: "CA Final — upcoming",
         meta:  "Both groups · ICAI",
-        detail: "<p>Both groups of the CA Final, sat in November 2026, with the " +
+        detail: "<p>Both groups of the CA Final, to be sat in May 2027, with the " +
                 "three-year articleship already complete.</p>"
       }
     ]
@@ -497,35 +497,35 @@ const JOURNEY = [
         year: "2025 — 2026", lane: "work", home: true,
         title: "The Indian Power Sector — A Value Investor's Field Guide",
         meta:  "419 pages · 194 listed companies · 162 primary filings",
-        href:  "work.html#project",
+        href:  "/work#project",
         cta:   "See the work"
       },
       {
         year: "2026", lane: "work",
         title: "Triveni Turbine — a company deep dive",
         meta:  "172-page dossier · 1,200+ primary sources · 30 defects found in the public record",
-        href:  "work.html",
+        href:  "/work",
         cta:   "See the work"
       },
       {
         year: "2026", lane: "work",
         title: "The Master Investment Checklist",
         meta:  "594 questions · 13 parts · an 18-sheet tracker",
-        href:  "work.html",
+        href:  "/work",
         cta:   "See the work"
       },
       {
         year: "2026", lane: "work",
         title: "Two Substack publications",
         meta:  "Business and industry breakdowns · plus a tracker for every new listing",
-        href:  "blog.html",
+        href:  "/blog",
         cta:   "Read the writing"
       },
       {
         year: "May 2026", lane: "work",
         title: "The YouTube channel",
         meta:  "43 videos on India's energy sector and how to read a company",
-        href:  "youtube.html",
+        href:  "/youtube",
         cta:   "Watch"
       }
     ]
@@ -772,7 +772,7 @@ const CART_ITEMS = [
     group: "research",
     name:  "Triveni Turbine — Full Report Kit",
     note:  "172-page dossier, report card, model, answered checklist",
-    cover: "assets/covers/ttl-3d.webp",
+    cover: "/assets/covers/ttl-3d.webp",
     price: { INR: 29900, USD: 1199 }
   },
   {
@@ -780,7 +780,7 @@ const CART_ITEMS = [
     group: "research",
     name:  "The Power Sector Field Guide",
     note:  "419 pages · all 194 listed companies in India's power chain",
-    cover: "assets/covers/field-guide-3d.webp",
+    cover: "/assets/covers/field-guide-3d.webp",
     price: { INR: 29900, USD: 799 }
   },
   {
@@ -788,7 +788,7 @@ const CART_ITEMS = [
     group: "research",
     name:  "Indian Power Sector Field Guide — Complete Bundle",
     note:  "The Field Guide, plus the 194-company dataset and 162 filings (~2 GB)",
-    cover: "assets/covers/field-guide-3d.webp",
+    cover: "/assets/covers/field-guide-3d.webp",
     price: { INR: 39900, USD: 999 }
   },
   {
@@ -796,7 +796,7 @@ const CART_ITEMS = [
     group: "tools",
     name:  "The Master Investment Checklist",
     note:  "594 questions · 13 parts · 18-sheet tracker",
-    cover: "assets/covers/checklist-3d.webp",
+    cover: "/assets/covers/checklist-3d.webp",
     price: { INR: 9900, USD: 599 }
   },
   {
@@ -804,7 +804,7 @@ const CART_ITEMS = [
     group: "tools",
     name:  "Master Investment Checklist + AI Skill",
     note:  "The checklist, plus the AI skill that gathers the source material",
-    cover: "assets/covers/checklist-3d.webp",
+    cover: "/assets/covers/checklist-3d.webp",
     price: { INR: 29900, USD: 1199 }
   },
   {
@@ -812,7 +812,7 @@ const CART_ITEMS = [
     group: "tools",
     name:  "The Special Situations Playbook",
     note:  "22 chapters · 14 deal types · costs and tax worked in full",
-    cover: "assets/covers/special-situations-3d.webp",
+    cover: "/assets/covers/special-situations-3d.webp",
     price: { INR: 29900, USD: 799 }
   },
   {
@@ -820,7 +820,7 @@ const CART_ITEMS = [
     group: "tools",
     name:  "Special Situations Playbook + Scanner Bot",
     note:  "The Playbook, plus the bot that prices both exchanges each morning",
-    cover: "assets/covers/special-situations-3d.webp",
+    cover: "/assets/covers/special-situations-3d.webp",
     price: { INR: 49900, USD: 1199 }
   },
   {
@@ -828,7 +828,7 @@ const CART_ITEMS = [
     group: "tools",
     name:  "Auto IPO Analyser Bot",
     note:  "Every new SEBI, NSE and BSE filing, read and reconciled for you",
-    cover: "assets/covers/ipo-bot-3d.webp",
+    cover: "/assets/covers/ipo-bot-3d.webp",
     price: { INR: 29900, USD: 799 }
   },
   {
@@ -836,7 +836,7 @@ const CART_ITEMS = [
     group: "tools",
     name:  "Offline Transcriber",
     note:  "Speech to text on your own CPU · speakers labelled · 8 formats out",
-    cover: "assets/covers/transcriber-3d.webp",
+    cover: "/assets/covers/transcriber-3d.webp",
     price: { INR: 19900, USD: 1599 }
   },
   {
@@ -844,7 +844,7 @@ const CART_ITEMS = [
     group: "tools",
     name:  "Any2MD — Markdown Converter",
     note:  "Any file, any site, any folder → clean Markdown, offline",
-    cover: "assets/covers/any2md-3d.webp",
+    cover: "/assets/covers/any2md-3d.webp",
     price: { INR: 19900, USD: 1599 }
   },
   /* APPENDED, and it has to stay appended. This list and MIXABLE in the worker
@@ -858,7 +858,7 @@ const CART_ITEMS = [
     group: "tools",
     name:  "Special Situations Scanner Bot",
     note:  "The bot on its own · both exchanges priced every morning",
-    cover: "assets/covers/special-situations-3d.webp",
+    cover: "/assets/covers/special-situations-3d.webp",
     price: { INR: 39900, USD: 999 }
   },
   /* Appended for the same reason as sss-scanner above. */
@@ -867,7 +867,7 @@ const CART_ITEMS = [
     group: "research",
     name:  "Indian Buybacks Decoded",
     note:  "94-page report · 606 buybacks · a 7-step playbook + 2 checklists",
-    cover: "assets/covers/buybacks-3d.webp",
+    cover: "/assets/covers/buybacks-3d.webp",
     price: { INR: 29900, USD: 799 }
   },
   {
@@ -875,7 +875,7 @@ const CART_ITEMS = [
     group: "research",
     name:  "Indian Buybacks Decoded — Data Edition",
     note:  "The report, plus 2 dashboards, 2 study workbooks and 2 clean datasets",
-    cover: "assets/covers/buybacks-3d.webp",
+    cover: "/assets/covers/buybacks-3d.webp",
     price: { INR: 49900, USD: 1199 }
   },
   /* Appended 2026-11, for the same reason as sss-scanner. */
@@ -884,7 +884,7 @@ const CART_ITEMS = [
     group: "research",
     name:  "Solar, Wind & BESS EPC Decoded",
     note:  "495 pages · 29 chapters · 19 company studies",
-    cover: "assets/covers/epc-3d.webp",
+    cover: "/assets/covers/epc-3d.webp",
     price: { INR: 34900, USD: 899 }
   },
   {
@@ -892,7 +892,7 @@ const CART_ITEMS = [
     group: "research",
     name:  "Solar, Wind & BESS EPC Decoded — Book + Data",
     note:  "The book, plus the 50-sheet DataBook and the valuation model template",
-    cover: "assets/covers/epc-3d.webp",
+    cover: "/assets/covers/epc-3d.webp",
     price: { INR: 49900, USD: 1199 }
   }
 ];
@@ -1375,7 +1375,7 @@ function initPaidCheckout() {
         '<p class="co-status" aria-live="polite"></p>' +
         '<p class="co-fine">We email the download link so you never lose it. ' +
           'No marketing without your say-so — see the ' +
-          '<a href="policies.html">privacy policy</a>.</p>' +
+          '<a href="/policies">privacy policy</a>.</p>' +
       '</form>';
     wireClose(card);
     card.querySelector("#coEmail").focus();
@@ -1808,6 +1808,24 @@ function wireDeckCarousel(wrap) {
      - while the checkout popup is open, because a second offer
        over the top of a live order is how carts get abandoned.
    ============================================================ */
+/* The page's own address, normalised: "" for home, "about", "work/oriana-power",
+   "deck". Clean URLs, .html, and a trailing slash all come out the same. */
+function sitePath() {
+  return location.pathname.replace(/^\/+/, "").replace(/\/+$/, "")
+    .replace(/\.html$/, "").toLowerCase();
+}
+
+/* The hiring side of the site: home, about, work and its case studies, /hire,
+   contact, the professional record and the CV. A recruiter reading these sees
+   no prices, no bundle pop-up and no free-deck nudge -- the shop lives on
+   /products and the product pages. */
+function isRecruiterPage() {
+  var p = sitePath();
+  return p === "" || p === "index" ||
+    /^(about|work|hire|contact|experience|cv)$/.test(p) ||
+    /^(work|case-studies)\//.test(p);
+}
+
 function initBundleOffer() {
   var DELAY_MS = 60000;                     // one minute of actual reading
   var QUIET_AFTER_BUY_MS = 90 * 24 * 60 * 60 * 1000;
@@ -1831,7 +1849,8 @@ function initBundleOffer() {
   }
 
   function suppressed() {
-    var page = location.pathname.split("/").pop().replace(/\.html$/, "");
+    if (isRecruiterPage()) return true;
+    var page = sitePath().split("/").pop();
     if (SKIP_PAGES.indexOf(page) > -1) return true;
     if (stored(sessionStorage, SESSION_KEY)) return true;
     var bought = parseInt(stored(localStorage, BOUGHT_KEY) || "0", 10);
@@ -2828,6 +2847,23 @@ document.addEventListener("DOMContentLoaded", function () {
      but invisible. Any module that injects .fade-up markup must call
      revealIn() on its container afterwards. */
   var fadeObserver = null;
+  var fadePending = [];
+
+  /* Anything whose top is already above the bottom of the screen -- on it, or
+     scrolled past -- is shown now. The observer only ever reports elements
+     that cross the viewport, so one a fast scroll jumped clean over would
+     otherwise stay invisible when the reader scrolls back to it. */
+  function revealPassed() {
+    var limit = window.innerHeight;
+    fadePending = fadePending.filter(function (el) {
+      if (el.getBoundingClientRect().top < limit) {
+        el.classList.add("is-visible");
+        if (fadeObserver) fadeObserver.unobserve(el);
+        return false;
+      }
+      return true;
+    });
+  }
 
   function revealIn(root) {
     var els = (root || document).querySelectorAll(".fade-up");
@@ -2836,9 +2872,21 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
     els.forEach(function (el) {
-      if (!el.classList.contains("is-visible")) fadeObserver.observe(el);
+      if (el.classList.contains("is-visible")) return;
+      fadePending.push(el);
+      fadeObserver.observe(el);
     });
+    revealPassed();
   }
+
+  var fadeTick = false;
+  window.addEventListener("scroll", function () {
+    if (fadeTick || !fadePending.length) return;
+    fadeTick = true;
+    requestAnimationFrame(function () { fadeTick = false; revealPassed(); });
+    // rAF never fires in a hidden tab; a timer makes sure it still happens.
+    setTimeout(function () { if (fadeTick) { fadeTick = false; revealPassed(); } }, 120);
+  }, { passive: true });
 
   document.addEventListener("DOMContentLoaded", function () {
     if ("IntersectionObserver" in window) {
@@ -2847,6 +2895,7 @@ document.addEventListener("DOMContentLoaded", function () {
           if (entry.isIntersecting) {
             entry.target.classList.add("is-visible");
             fadeObserver.unobserve(entry.target);
+            fadePending = fadePending.filter(function (el) { return el !== entry.target; });
           }
         });
         /* threshold must stay 0. A percentage threshold asks for N% of the
@@ -3838,135 +3887,135 @@ document.addEventListener("DOMContentLoaded", function () {
      ============================================================ */
   var SEARCH_INDEX = [
     // ---- Pages ----
-    { title: "Home", type: "page", url: "index.html",
+    { title: "Home", type: "page", url: "/",
       keywords: "ganesh s home equity research value investing financial modelling valuation india power sector ind as ifrs audit assurance capital markets",
       snippet: "Deep, primary-research equity analysis on India's power sector." },
-    { title: "About", type: "page", url: "about.html",
+    { title: "About", type: "page", url: "/about",
       keywords: "about bio ca finalist cfa level 2 education experience toolkit",
-      snippet: "CA Finalist and CFA Level II. Education, experience, skills and the person behind the analysis." },
-    { title: "Work", type: "page", url: "work.html",
+      snippet: "Passed CFA Level II, CA Final in May 2027. Education, experience, skills and the person behind the analysis." },
+    { title: "Work", type: "page", url: "/work",
       keywords: "work projects selected work",
       snippet: "Selected work — deep primary-research equity analysis and investing projects." },
-    { title: "Blog", type: "page", url: "blog.html",
+    { title: "Blog", type: "page", url: "/blog",
       keywords: "blog writing essays substack special situations india listings tracker mergers demergers ipo listings",
       snippet: "Value investing, India's energy sector, and a financial journey documented in public." },
-    { title: "YouTube", type: "page", url: "youtube.html",
+    { title: "YouTube", type: "page", url: "/youtube",
       keywords: "youtube video videos shorts channel watch explainer breakdown",
       snippet: "Every video from the channel — long-form breakdowns and Shorts." },
-    { title: "Products", type: "page", url: "products.html",
+    { title: "Products", type: "page", url: "/products",
       keywords: "products research products tools skills software bots ai sector company frameworks",
       snippet: "Everything for sale here, in two kinds: the research, and the tools that do the work." },
-    { title: "Professional record", type: "page", url: "experience.html",
+    { title: "Professional record", type: "page", url: "/experience",
       keywords: "experience articleship k c mehta bengaluru tally automation gst audit donor grant non-profit stock audit compliance cv resume",
       snippet: "The full three-year articleship: six client businesses, a donor-side grant audit, and the automation of a branch's routine work." },
-    { title: "Contact", type: "page", url: "contact.html",
+    { title: "Contact", type: "page", url: "/contact",
       keywords: "contact email linkedin substack special situations india listings tracker x youtube patreon",
       snippet: "Email, LinkedIn, Substack, X, YouTube and Patreon." },
-    { title: "70 Indian Power Stocks, Screened (Free)", type: "page", url: "pitch-deck.html",
+    { title: "70 Indian Power Stocks, Screened (Free)", type: "page", url: "/deck",
       keywords: "free pitch deck screen screened 70 stocks companies primers tearsheets power sector value investor's screen download no strings",
       snippet: "Free, 160+ pages: two pages on each of 70 listed power stocks, graded on business quality and on price." },
-    { title: "The Indian Power Sector — Field Guide", type: "page", url: "field-guide.html",
+    { title: "The Indian Power Sector — Field Guide", type: "page", url: "/field-guide",
       keywords: "field guide power sector book chapters",
       snippet: "A 419-page field guide mapping all 194 listed companies across India's power value chain." },
-    { title: "Purchase Library", type: "page", url: "library.html",
+    { title: "Purchase Library", type: "page", url: "/my-library",
       keywords: "library purchase download lost link re-download my purchases access",
       snippet: "Lost your download link? Enter your email and we'll send you a fresh one to your purchase library." },
-    { title: "Policies", type: "page", url: "policies.html",
+    { title: "Policies", type: "page", url: "/policies",
       keywords: "terms privacy refund policy legal",
       snippet: "Terms and conditions, privacy policy and refund policy." },
 
     // ---- Sections ----
-    { title: "The path so far", type: "section", url: "about.html#education",
+    { title: "The path so far", type: "section", url: "/about#education",
       keywords: "journey timeline cfa ca final ca foundation ca intermediate bcom puc education afcat cds ssb articleship substack youtube milestones",
       snippet: "Every milestone from 2019 to now — exams, articleship and published research, as one scrollable path." },
-    { title: "Experience", type: "section", url: "about.html#experience",
+    { title: "Experience", type: "section", url: "/about#experience",
       keywords: "articleship k c mehta audit experience equity research",
       snippet: "Articled Assistant at K C Mehta & Co · Independent equity research on India's power sector." },
-    { title: "The six client businesses", type: "section", url: "experience.html#clients",
+    { title: "The six client businesses", type: "section", url: "/experience#clients",
       keywords: "clients automotive parts battery water solutions enterprise security hvac precision machinery turnover",
       snippet: "Six businesses reported to a foreign parent — manufacturing, trading and services." },
-    { title: "Grant-utilisation audit", type: "section", url: "experience.html#donor-audit",
+    { title: "Grant-utilisation audit", type: "section", url: "/experience#donor-audit",
       keywords: "donor audit non-profit university grant utilisation foreign funding compliance overseas",
       snippet: "A grant audit run on behalf of the overseas donor rather than the recipient." },
-    { title: "Automating the branch", type: "section", url: "experience.html#automation",
+    { title: "Automating the branch", type: "section", url: "/experience#automation",
       keywords: "automation ai tally invoice voucher email excel gst reconciliation mis payment inventory",
       snippet: "Email and invoices straight into Tally, GST reconciliation, and an MIS that builds itself." },
-    { title: "Toolkit", type: "section", url: "about.html#toolkit",
+    { title: "Toolkit", type: "section", url: "/about#toolkit",
       keywords: "skills financial modelling valuation dcf comparables ind as ifrs audit taxation excel power query dax statistics",
       snippet: "Financial modelling, valuation, IND AS/IFRS, audit, taxation, Excel — the toolkit." },
-    { title: "Beyond the numbers", type: "section", url: "about.html#beyond",
+    { title: "Beyond the numbers", type: "section", url: "/about#beyond",
       keywords: "running cycling marathon ironman hiking western ghats chess sudoku audiobooks football cricket captain hobbies",
       snippet: "Ultrarunning and cycling, hiking the Western Ghats, chess and captaincy — beyond the numbers." },
-    { title: "The Field Guide project", type: "section", url: "work.html#project",
+    { title: "The Field Guide project", type: "section", url: "/work#project",
       keywords: "field guide project power sector 419 pages 194 companies",
       snippet: "The Indian Power Sector — A Value Investor's Field Guide." },
-    { title: "Field Guide product", type: "section", url: "products.html#product",
+    { title: "Field Guide product", type: "section", url: "/products#product",
       keywords: "field guide product buy price 399",
       snippet: "The Indian Power Sector Field Guide — from ₹399." },
-    { title: "Contact details", type: "section", url: "contact.html#contact-list",
+    { title: "Contact details", type: "section", url: "/contact#contact-list",
       keywords: "email linkedin substack x youtube patreon handles",
       snippet: "Every way to get in touch." },
-    { title: "22 chapters — what's inside", type: "section", url: "field-guide.html#inside",
+    { title: "22 chapters — what's inside", type: "section", url: "/field-guide#inside",
       keywords: "chapters coal solar wind hydro transmission distribution storage exchanges financiers valuation playbook",
       snippet: "22 chapters that map the entire power value chain." },
-    { title: "Pricing — Field Guide & Bundle", type: "section", url: "field-guide.html#pricing",
+    { title: "Pricing — Field Guide & Bundle", type: "section", url: "/field-guide#pricing",
       keywords: "pricing price book bundle 399 499 tiers",
       snippet: "Choose your edition — the Field Guide or the Complete Investor Bundle." },
-    { title: "Terms & Conditions", type: "section", url: "policies.html#terms",
+    { title: "Terms & Conditions", type: "section", url: "/policies#terms",
       keywords: "terms conditions license",
       snippet: "Terms and conditions for products sold on this site." },
-    { title: "Privacy Policy", type: "section", url: "policies.html#privacy",
+    { title: "Privacy Policy", type: "section", url: "/policies#privacy",
       keywords: "privacy data cookies analytics razorpay",
       snippet: "What we collect, how payments are processed, and your data rights." },
-    { title: "Refund & Cancellation Policy", type: "section", url: "policies.html#refund",
+    { title: "Refund & Cancellation Policy", type: "section", url: "/policies#refund",
       keywords: "refund cancellation policy digital sales final",
       snippet: "Digital products are delivered instantly — all sales are final." },
 
     // ---- Products ----
-    { title: "Solar, Wind & BESS EPC Decoded", type: "product", url: "renewable-epc.html#offers",
+    { title: "Solar, Wind & BESS EPC Decoded", type: "product", url: "/renewable-epc#offers",
       keywords: "solar wind battery bess epc renewable contractor engineering procurement construction sterling wilson waaree kpi green tender lcoe valuation databook model free sample 349 499",
       snippet: "495 pages on renewable EPC, from first principles to valuing a listed contractor — from ₹349, with a free sample." },
-    { title: "Triveni Turbine — The Deep Dive (Free)", type: "product", url: "ttl.html#get",
+    { title: "Triveni Turbine — The Deep Dive (Free)", type: "product", url: "/ttl#get",
       keywords: "triveni turbine triturbine deep dive dossier company report model checklist free",
       snippet: "172-page dossier, management report card, financial model and answered checklist — free." },
-    { title: "The Master Investment Checklist", type: "product", url: "checklist.html#offers",
+    { title: "The Master Investment Checklist", type: "product", url: "/checklist#offers",
       keywords: "checklist 594 questions munger buffett li lu framework tracker india 99 299 ai skill free sample chapter",
       snippet: "594 questions across 13 parts, plus an 18-sheet tracker — from ₹99, with a free sample." },
-    { title: "The Field Guide", type: "product", url: "field-guide.html#pricing",
+    { title: "The Field Guide", type: "product", url: "/field-guide#pricing",
       keywords: "field guide book 299 419 pages free sample chapter",
       snippet: "The complete 419-page master book — ₹299, with two chapters free." },
-    { title: "Indian Power Sector Field Guide — Complete Bundle", type: "product", url: "field-guide.html#pricing",
+    { title: "Indian Power Sector Field Guide — Complete Bundle", type: "product", url: "/field-guide#pricing",
       keywords: "bundle complete investor bundle indian power sector 399 dataset filings excel",
       snippet: "The Field Guide plus the 194-company dataset and 162 filings — ₹399." },
 
-    { title: "Indian Buybacks Decoded", type: "product", url: "indian-buybacks.html#offers",
+    { title: "Indian Buybacks Decoded", type: "product", url: "/indian-buybacks#offers",
       keywords: "buyback buybacks tender offer open market acceptance ratio premium sebi backtest dataset data edition dashboard 299 499 free sample chapter",
       snippet: "606 Indian buybacks since 2005, backtested trade by trade — the report from ₹299, the Data Edition ₹499." },
-    { title: "Oriana Power — The Deep Dive (Free)", type: "product", url: "oriana-power.html#get",
+    { title: "Oriana Power — The Deep Dive (Free)", type: "product", url: "/oriana-power#get",
       keywords: "oriana power solar epc spv spvs batteries bess captive open access nse emerge sme deep dive company report forensic red flags free pdf",
       snippet: "A free 108-page study of Oriana Power, explained from zero — six years of accounts rebuilt as one group, 186 promises checked." },
 
     // ---- Tools & skills ----
-    { title: "Special Situations — Playbook & Scanner", type: "product", url: "special-situations.html#offers",
+    { title: "Special Situations — Playbook & Scanner", type: "product", url: "/special-situations#offers",
       keywords: "special situations playbook scanner bot buyback tender open offer delisting rights issue demerger merger arbitrage corporate action telegram 399 599",
       snippet: "22 chapters on 14 kinds of deal, priced after costs and tax — with an optional bot that scans both exchanges daily. From ₹399." },
-    { title: "Auto IPO Analyser Bot", type: "product", url: "ipo-bot.html#offers",
+    { title: "Auto IPO Analyser Bot", type: "product", url: "/ipo-bot#offers",
       keywords: "ipo analyser bot drhp rhp sebi nse bse prospectus offer document research note scorecard valuation telegram 399",
       snippet: "Every new SEBI, NSE and BSE filing found each morning and turned into a full research note — ₹399." },
-    { title: "Offline Transcriber", type: "product", url: "transcriber.html#offers",
+    { title: "Offline Transcriber", type: "product", url: "/transcriber#offers",
       keywords: "transcriber transcription speech to text subtitles srt vtt karaoke diarisation speakers offline private interview meeting audio video 299",
       snippet: "Speech to text on your own CPU, speakers told apart, eight formats out — nothing uploaded. ₹299." },
-    { title: "Any2MD — Markdown Converter", type: "product", url: "markdown-converter.html#offers",
+    { title: "Any2MD — Markdown Converter", type: "product", url: "/markdown-converter#offers",
       keywords: "any2md markdown converter pdf docx xlsx pptx ocr web scrape tokens ai offline batch folder 299",
       snippet: "Any file, any site, any folder to clean Markdown — offline, and 3.7× fewer AI tokens. ₹299." },
-    { title: "HTML to MP4 Studio", type: "product", url: "html-to-mp4.html#get",
+    { title: "HTML to MP4 Studio", type: "product", url: "/html-to-mp4#get",
       keywords: "html to mp4 studio animation render video ffmpeg chrome headless frame capture screen recording free",
       snippet: "Render an HTML animation to a frame-perfect MP4 — no dropped frames, no watermark. Free." },
-    { title: "Interactive Excel Financial Model Generator", type: "product", url: "fin-model.html#get",
+    { title: "Interactive Excel Financial Model Generator", type: "product", url: "/fin-model#get",
       keywords: "financial model generator excel xlsx xlsm dcf valuation scenario dashboard macro ai skill claude opencode free",
       snippet: "A prompt in, an eight-sheet Excel valuation out — every cell a live formula. Free." },
 
-    { title: "Bundle & save", type: "product", url: "products.html#bundles",
+    { title: "Bundle & save", type: "product", url: "/products#bundles",
       keywords: "bundle bundles save discount 10% deal combo multi buy together complete research library every tool skill research starter deep dive checklist field guide",
       snippet: "Buy more than one product together and save at least 10% — or take all the tools, all the reading, or the whole library in one order." },
 
@@ -4161,7 +4210,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       sessionStorage.setItem("searchLanding", "1");
-      // The index stores plain names like "about.html". From a nested page such
+      // The index stores plain names like "/about". From a nested page such
       // as /unlock/india-energy-final those would resolve to /unlock/about.html,
       // so send every internal result from the site root instead.
       window.location.href = "/" + entry.url.replace(/^\/+/, "");
@@ -4565,49 +4614,32 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
-  /* ---------- 3. Tilt panels (feature + cards) ---------- */
-  document.addEventListener("DOMContentLoaded", function () {
-    if (!finePointer || reduceMotion) return;
-    document.querySelectorAll(".feature, .card").forEach(function (el) {
-      el.addEventListener("mouseenter", function () {
-        el.style.transition = "transform 0.1s ease-out, background 0.35s ease, border-color 0.35s ease";
-      });
-      el.addEventListener("mousemove", function (e) {
-        var r = el.getBoundingClientRect();
-        var px = (e.clientX - r.left) / r.width - 0.5;
-        var py = (e.clientY - r.top) / r.height - 0.5;
-        el.style.transform =
-          "perspective(1000px) rotateX(" + (-py * 3.5).toFixed(2) +
-          "deg) rotateY(" + (px * 4.5).toFixed(2) + "deg) translateY(-4px)";
-      });
-      el.addEventListener("mouseleave", function () {
-        el.style.transition = "";
-        el.style.transform = "";
-      });
-    });
-  });
+  /* ---------- 3. (Tilt panels removed 2026-11: a 3D tilt on hover reads as a
+     gimmick to a finance audience. Cards now just lift, in CSS.) ---------- */
 
   /* ---------- 4. Count-up stat numbers ---------- */
   document.addEventListener("DOMContentLoaded", function () {
-    var nums = document.querySelectorAll(".stat .num");
+    var nums = document.querySelectorAll(".stat .num, [data-count]");
     if (!nums.length) return;
+    // en-IN grouping, so 1362 counts up as 1,362 rather than losing its comma.
+    var fmt = new Intl.NumberFormat("en-IN");
 
     function run(el) {
       var target = parseInt((el.textContent || "").replace(/\D/g, ""), 10);
       if (isNaN(target)) return;
-      if (reduceMotion) { el.textContent = target; return; }
+      if (reduceMotion) { el.textContent = fmt.format(target); return; }
       var dur = 1100, t0 = performance.now();
       (function step(now) {
         var p = Math.min((now - t0) / dur, 1);
         var eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = Math.round(target * eased);
+        el.textContent = fmt.format(Math.round(target * eased));
         if (p < 1) requestAnimationFrame(step);
-        else el.textContent = target;
+        else el.textContent = fmt.format(target);
       })(performance.now());
     }
 
     if (!("IntersectionObserver" in window)) {
-      nums.forEach(run);
+      nums.forEach(function (el) { el.textContent = fmt.format(parseInt(el.textContent.replace(/\D/g, ''), 10) || 0); });
       return;
     }
     var io = new IntersectionObserver(function (ents) {
@@ -4740,6 +4772,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // its own name here).
     var path = location.pathname.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\.html$/, "").toLowerCase();
     if (path === "pitch-deck" || path === "deck" || path === "policies") return;
+    if (isRecruiterPage()) return;             // no shop nudges on the hiring pages
 
     // Two keys for one fact. "freeTool:deck" is what initLeadMounts() writes
     // now that pitch-deck.html mounts through it like every other free tool;
@@ -4778,7 +4811,7 @@ document.addEventListener("DOMContentLoaded", function () {
       panel.innerHTML =
         '<button type="button" class="deck-slidein-close" aria-label="Close">✕</button>' +
         '<div class="deck-slidein-top">' +
-          '<div class="deck-slidein-thumb"><img src="assets/promo/1_hero.webp" alt="" loading="lazy"></div>' +
+          '<div class="deck-slidein-thumb"><img src="/assets/promo/1_hero.webp" alt="" loading="lazy"></div>' +
           '<div class="deck-slidein-copy">' +
             '<p class="micro-label micro-label--accent">Free · 70 Indian Power Stocks, Screened</p>' +
             '<p>Two pages on each, one Munger–Buffett filter — free, no strings.</p>' +

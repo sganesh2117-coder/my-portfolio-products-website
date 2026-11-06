@@ -1,0 +1,12 @@
+{
+  "name": "Ganesh S — Equity Research",
+  "short_name": "Ganesh S",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0B0B0C",
+  "theme_color": "#0B0B0C",
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
