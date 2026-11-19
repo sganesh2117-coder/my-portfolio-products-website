@@ -8,7 +8,7 @@ It takes about **20 minutes**, plus ten minutes of checking.
 1. **The site now leads with you, for recruiters.**
    - A new home page: who you are, six things you can do (each with proof), three featured pieces of research, your path so far, and the latest writing.
    - **`/hire`**: a one-page summary for a hiring manager, two 2-page research samples, the roles you fit, and a contact form.
-   - **`/work`**: every project, filterable, and **nine case studies** at `/work/<name>` (for example `/work/indian-buybacks`).
+   - **`/work`**: every project, filterable, and **eight case studies** at `/work/<name>` (for example `/work/indian-buybacks`).
    - **`/about`** rebuilt: a short bio, a credential card, "how I work", skills shown by where they were used, and a highlights view of the timeline.
    - **`/contact`** has a real form. Messages arrive in your Gmail.
    - Recruiter pages show **no prices, no reviews and no pop-ups**.
@@ -38,7 +38,12 @@ It takes about **20 minutes**, plus ten minutes of checking.
    - The shop worker no longer hands out the PDF, and the Complete Research Library and the Research Starter no longer include it.
    - Download links already emailed for it stop working once the new worker is up, and anyone who downloaded it no longer sees it in their purchase library.
    - The old addresses (`/oriana-power`, `/work/oriana-power`) show the "page not found" page.
-10. **No phone number anywhere.** The CV page and the CV PDF say "phone on request", and `/hire` tells people to email for it.
+10. **Solar, Wind & BESS EPC Decoded is gone too**, the same way, for everyone, including anyone who already bought it.
+   - Its product page, case study, cover, promo film, free sample and search entries are deleted. The old addresses (`/renewable-epc`, `/work/renewable-epc`) show "page not found".
+   - The worker no longer sells or delivers it. Links already emailed for it stop working, and it disappears from buyers' purchase libraries. A cart that held EPC with other products still delivers the others.
+   - **Both research bundles lose it and get cheaper:** the Research Starter is now **₹799 / $23.99** (was ₹999), the Complete Research Library **₹1,199 / $33.99** (was ₹1,499). Past bundle buyers keep everything else in their bundle.
+   - Anyone who paid for EPC has lost it, so you may want to refund them. The "Who downloaded or bought what" section below shows how to find them.
+11. **No phone number anywhere.** The CV page and the CV PDF say "phone on request", and `/hire` tells people to email for it.
 
 **The order matters:** the shop worker goes up **before** the website.
 Otherwise the new contact form answers "That didn't send" until it does.
@@ -82,15 +87,51 @@ Open this in a new browser tab:
 - **New worker:** `{"ok":false,"error":"Method not allowed"}`. That's right: the address only accepts form submissions.
 - **Old worker:** `"Not found"`. The paste didn't take. Do steps 3–6 again, and make sure you replaced everything.
 
-### Optional: delete the Oriana PDF from R2
+### Optional: delete the Oriana and EPC files from R2
 
-Once the new worker is up, nothing can download the Oriana PDF any more, so
-this is only tidying:
+Once the new worker is up, nothing can download these any more, so this is
+only tidying:
 
 1. Cloudflare → **R2** → the **iamgani-files** bucket.
-2. Tick `Oriana-Power-The-Deep-Dive.pdf` → **Delete**.
+2. Tick these four, then **Delete**:
+   - `Oriana-Power-The-Deep-Dive.pdf`
+   - `RenW-EPC-Book1.pdf`
+   - `RenW-EPC-Book1-Data-Edition.zip`
+   - `RenW-EPC-Book1-Teaser.pdf`
 
 Leave every other file alone.
+
+### Who downloaded or bought what
+
+Cloudflare → **Workers & Pages** → **D1 SQL Database** → **iamgani-shop** →
+**Console**. Paste one line at a time and click **Execute**. These only read;
+they change nothing.
+
+**Everyone who downloaded the Oriana Power report** (one row per email, with
+the first time and how many times):
+
+    SELECT o.email, datetime(MIN(o.created)/1000, 'unixepoch') AS first_download_utc, COUNT(*) AS times, c.consent FROM orders o LEFT JOIN customers c ON c.email = o.email WHERE o.product = 'oriana' AND o.status = 'paid' GROUP BY o.email ORDER BY first_download_utc;
+
+`consent` is 1 if they ticked the box to hear from you, 0 if not.
+
+**Everyone who got Oriana inside a bundle** (it was a free extra in both
+research bundles):
+
+    SELECT email, product, amount/100.0 AS paid, currency, datetime(paid_at/1000, 'unixepoch') AS paid_utc FROM orders WHERE product IN ('bundle-ultimate-v3', 'bundle-research-v3') AND status = 'paid' ORDER BY paid_at;
+
+**Everyone who paid for EPC**, on its own, in a cart, or inside a bundle, with
+the Razorpay payment id you'd refund against:
+
+    SELECT email, product, amount/100.0 AS paid, currency, datetime(paid_at/1000, 'unixepoch') AS paid_utc, rzp_payment_id FROM orders WHERE status = 'paid' AND (product IN ('epc', 'epc-data', 'bundle-ultimate-v3', 'bundle-research-v3') OR (product LIKE 'mix:%' AND product LIKE '%epc%')) ORDER BY paid_at;
+
+**Everyone who downloaded the free EPC sample:**
+
+    SELECT email, datetime(created/1000, 'unixepoch') AS downloaded_utc FROM orders WHERE product = 'epc-sample' ORDER BY created;
+
+Your own test orders will be in these lists too.
+
+The lists hold customers' email addresses. If you copy one into a file,
+keep it outside the project folder, and don't paste it anywhere public.
 
 ---
 
@@ -127,9 +168,9 @@ Open your site in a **private / incognito window**, so you see the new version, 
    - `iamgani.com/hire`
    - `iamgani.com/work`, then click any case study
    - `iamgani.com/robots.txt` (a few lines of text)
-   - `iamgani.com/sitemap.xml` (a list of 31 addresses)
+   - `iamgani.com/sitemap.xml` (a list of 29 addresses)
    - `iamgani.com/favicon.ico` (the small icon)
-   - And one that should **not** load: `iamgani.com/oriana-power` shows the "page not found" page.
+   - And two that should **not** load: `iamgani.com/oriana-power` and `iamgani.com/renewable-epc` both show the "page not found" page.
 2. **Send yourself a message.**
    - Go to `iamgani.com/contact`.
    - Fill in the form with your own name and a *different* email of yours, pick any reason, and press Send.
@@ -212,7 +253,7 @@ the policy is switched on, or that one page's checkout would stop working.
   | Answer | Products it highlights |
   |---|---|
   | Event-driven | Buybacks and Special Situations |
-  | Sectors | Field Guide and EPC |
+  | Sectors | Field Guide and 70 Indian Power Stocks (free) |
   | Tools | IPO Analyser and the Excel model skill |
 
   Easy to change if you'd pair them differently.
@@ -230,7 +271,7 @@ number traces back to one of them. It is still **in your name**, so read it:
 1. **The two 2-page samples**, in `Website\assets\samples\`:
    - Indian Buybacks
    - Triveni Turbine
-2. **The nine case studies** at `/work/...`, especially the four longer ones:
+2. **The eight case studies** at `/work/...`, especially the four longer ones:
    - Indian Buybacks
    - the Special Situations Scanner
    - Triveni Turbine
@@ -247,7 +288,7 @@ each spot just reads a little thinner.
 
 | What | Where it goes |
 |---|---|
-| One line per case study on "what I'd do differently next time" | all nine case studies |
+| One line per case study on "what I'd do differently next time" | all eight case studies |
 | A finding with a number for the Field Guide case study, e.g. which link in the value chain earned the best return on capital | `/work/power-sector-field-guide` |
 | Your Substack subscriber count, if you'd like it shown | About → *At a glance* |
 | Whether to list **Python** as a skill (it's left out until you say) | About → skills |

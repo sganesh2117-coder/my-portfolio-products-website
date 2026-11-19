@@ -1,5 +1,5 @@
 """
-The nine case studies behind /work, as data. `build-case-studies.py` turns
+The eight case studies behind /work, as data. `build-case-studies.py` turns
 this into Website/case-studies/<slug>.html (served at /work/<slug>), the cards
 on work.html and the search entries in js/main.js.
 
@@ -386,50 +386,6 @@ STUDIES = [
         ],
         also="Also available as a book, with the 194-company dataset.",
         also_link="See the field guide",
-    ),
-
-    # ------------------------------------------------------------------ 6
-    dict(
-        slug="renewable-epc",
-        title="Solar, Wind & BESS EPC Decoded",
-        types=["sector"],
-        type_label="Sector research",
-        year="2026",
-        cover="epc-3d.webp",
-        product="/renewable-epc",
-        dek="How engineering, procurement and construction works in Indian solar, wind and battery storage, from first principles to valuing a listed contractor.",
-        meta=[("Type", "Sector research"), ("Published", "November 2026"),
-              ("Scope", "19 company studies"), ("Length", "495 pages · 29 chapters")],
-        card_q="How do the contractors behind India's solar, wind and battery build-out make, and lose, money?",
-        card_f="One real plant, ₹944.67 crore line by line, followed through 29 chapters and 19 company studies.",
-        skills=["Sector research", "Financial modelling", "Valuation",
-                "Forensic accounting", "Data analysis", "Report writing"],
-        keywords="renewable epc solar wind bess battery storage contractor sterling wilson waaree suzlon inox seci rajnandgaon databook valuation sector research case study",
-        tldr=[
-            ("Question", "How do the engineering, procurement and construction contractors behind India's green build-out make money, and how should you value one?"),
-            ("What I built", "Book 1 of 3: 495 pages in five parts, 19 companies studied in depth, 44 more profiled, and a DataBook of 6,528 rows, each with its source and page."),
-            ("Why it matters", "EPC is a business of contracts and cash cycles, and that is how contractors die. Reading the order book, the cash and the contract terms is how you tell the survivors apart."),
-        ],
-        question="""<p>SECI's 100 MW solar plant with a 40 MW / 120 MWh battery at Rajnandgaon is the only Indian solar-and-storage plant I found whose whole EPC price is public, line by line: ₹944.67 crore all in, with the modules and the battery each about a third of it before GST. A tax rise after the auction, land that shrank and a finish 7.6 months late are all on the record.</p>
-<p>The book opens on that plant and keeps coming back to it: who carried which risk, what it would cost to build in 2026, and six ways to earn from it.</p>""",
-        findings=[
-            dict(
-                h="What's in it",
-                body="""<p>Part I builds the base: what a unit of power is, project finance and LCOE, the EPC business from first principles and how to read an EPC company's accounts, with a red-flag test for each line. Parts II to IV take solar, wind and battery storage apart. Part V puts the three side by side and shows how to analyse and value a contractor.</p>""",
-                fig=dict(kind="stats",
-                         items=[("495", "Pages, five parts, nine appendices"),
-                                ("19", "Companies studied in depth, 44 more profiled"),
-                                ("6,528", "DataBook rows, each with its source and page"),
-                                ("1,618", "Source notes across 384 documents")]),
-            ),
-        ],
-        limits=[
-            "Research and final editing were done with the help of Claude AI. I directed and checked the work.",
-            "Data as of 4 November 2026. This is Book 1 of 3.",
-            "No buy, sell or hold calls. The valuation model's four cases are worked examples, not price targets.",
-        ],
-        also="Also available as a book, with the DataBook and model.",
-        also_link="See the book",
     ),
 
     # ------------------------------------------------------------------ 7

@@ -117,31 +117,6 @@ PAGES = {
         related=["checklist", "ipo-bot", "field-guide"],
         bar=("Indian Buybacks Decoded", "buybacks", True, None),
     ),
-    "renewable-epc.html": dict(
-        offers="offers",
-        fit_yes=["You invest in or follow Indian solar, wind or battery storage",
-                 "You want to know how an EPC contractor wins, builds and gets paid, from first principles",
-                 "You value companies and want the DataBook and the model (Book + Data)"],
-        fit_no=["You want a two-page summary: this is 495 pages",
-                "You want stock tips"],
-        faq=[("Book, or Book + Data?",
-              "The Book is the 495-page PDF: 29 chapters in five parts, nine "
-              "appendices, a 539-term glossary and a directory of 44 more companies. "
-              "Book + Data adds the Excel DataBook, 50 sheets and 6,528 rows each with "
-              "its source and page, and a 13-sheet Excel valuation model for an EPC "
-              "company with four cases: bear, base, bull and stress."),
-             ("Do I need to know the industry already?",
-              "No. It starts from first principles: Chapter 1 follows one real plant "
-              "from tender to tariff, every party and every rupee."),
-             ("Can I read some of it first?",
-              "Yes. The free sample has Chapter 1 in full, a section of Chapter 26 "
-              "and what the full book holds, part by part."),
-             ADVICE, DELIVERY, REFUND],
-        author="Written by Ganesh S",
-        edition="Book 1 of 3 · November 2026",
-        related=["field-guide", "deck", "checklist"],
-        bar=("EPC Decoded", "epc", True, None),
-    ),
     "checklist.html": dict(
         offers="offers",
         fit_yes=["You buy individual companies and hold them for years",
@@ -259,7 +234,7 @@ PAGES = {
         faq=None,
         author="Written by Ganesh S",
         edition="2026 Edition · data current to early 2026",
-        related=["epc", "deck", "ttl"],
+        related=["deck", "ttl", "checklist"],
         bar=("The Field Guide", "book", True, None),
     ),
 }

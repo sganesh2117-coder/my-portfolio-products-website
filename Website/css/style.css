@@ -4252,6 +4252,15 @@ a.pcard:hover .pcard-cover img { transform: scale(1.03); }
   .bundle-banner { grid-template-columns: 1fr; padding: 1.5rem; }
   .bb-buy { align-items: flex-start; }
 }
+/* An odd flagship out (three on the shelf since 2026-11-19) spans the row
+   instead of leaving a hole beside it, with its cover kept the same size. */
+@media (min-width: 1001px) {
+  .shelf-grid--flag > .pcard--flag:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 0.39fr) minmax(0, 1.61fr);
+  }
+  .shelf-grid--flag > .pcard--flag:last-child:nth-child(odd) .pcard-text { max-width: 62ch; }
+}
 @media (max-width: 1000px) {
   .shelf-grid--flag { grid-template-columns: 1fr; }
   .pcard--flag { grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr); }

@@ -110,11 +110,6 @@ const ITEMS = {
   buybacks:        { name: "Indian Buybacks Decoded",                 INR: 29900, USD:  799 }, // ₹299 / $7.99
   "buybacks-data": { name: "Indian Buybacks Decoded — Data Edition",  INR: 49900, USD: 1199 }, // ₹499 / $11.99
 
-  /* ---- Research, added 2026-11. Book 1 of Renewable EPC Decoded. Two TIERS
-     of one book: Book + Data is the same PDF plus the DataBook and the model
-     template, so the pair is mutually exclusive in a cart. ---- */
-  epc:        { name: "Solar, Wind & BESS EPC Decoded",               INR: 34900, USD:  899 }, // ₹349 / $8.99
-  "epc-data": { name: "Solar, Wind & BESS EPC Decoded — Book + Data", INR: 49900, USD: 1199 }, // ₹499 / $11.99
   /* The paid blog post is deliberately NOT here yet. Its unlock page has a
      bespoke paywall (live geo-priced render, its own unlock state) that the
      shared checkout modal does not reproduce, and it is the lowest-value
@@ -130,7 +125,6 @@ const FILES = {
   // free, email-gated via /lead
   deck:                      "IES_Power_Pitch_Deck.pdf",
   "ttl-preview":             "TTL-Dossier-Preview.pdf",
-  "epc-sample":              "RenW-EPC-Book1-Teaser.pdf",
   "book-sample":             "IES-Power-Field-Guide-Sample.pdf",
   "buybacks-sample":         "Indian_Buybacks_Decoded_Sample.pdf",
   "checklist-sample":        "Master-Investment-Checklist-Sample.pdf",
@@ -152,8 +146,6 @@ const FILES = {
   "ipo-bot":                 "IPO-Analyser-Bot.zip",
   buybacks:                  "Indian_Buybacks_Decoded.pdf",
   "buybacks-data":           "Indian_Buybacks_Decoded_Data_Edition.zip",
-  epc:                       "RenW-EPC-Book1.pdf",
-  "epc-data":                "RenW-EPC-Book1-Data-Edition.zip",
 };
 
 /* Items delivered from somewhere other than R2, mapping product id -> the name
@@ -244,26 +236,28 @@ const BUNDLES = {
      in bundle-tools: the two tiers never appear in the same order. */
   "bundle-ultimate-v3":    { name: "The Complete Research Library",
                              parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data",
-                                     "epc-data", "deck", "ttl"],
-                             INR: 149900, USD: 3999 },
+                                     "deck", "ttl"],
+                             INR: 119900, USD: 3399 },
   /* ^ 2026-11. Every paid study: the Field Guide's Complete Bundle, the
-     checklist with the AI skill, the Special Situations Playbook, the buyback
-     Data Edition and EPC Book + Data. ₹399 + ₹299 + ₹299 + ₹499 + ₹499 =
-     ₹1,995 list; sold at ₹1,499, 24.9% off. $53.95 list; $39.99.
+     checklist with the AI skill, the Special Situations Playbook and the
+     buyback Data Edition. ₹399 + ₹299 + ₹299 + ₹499 = ₹1,496 list; sold at
+     ₹1,199, 19.9% off. $41.96 list; $33.99.
      The last two parts are the FREE research (no ITEMS row, so they add ₹0;
      see discounted()). They are delivered with the order for the same reason
      bundle-tools carries the free tools. Single-company research is free for
      everyone at /lead, and stays ₹0 here: the price is for the paid parts.
-     The Playbook and the free parts were added in place the week v3 launched
-     -- adding to a bundle only ever gives its past buyers more. It was ₹1,299
-     / $34.99 without them. */
+     History, all in place: the Playbook and the free parts were added the
+     week v3 launched (adding only gives past buyers more); on 2026-11-19 a
+     withdrawn study came out of it, for past buyers too, and the price went
+     from ₹1,499 / $39.99 back to ₹1,199. */
   "bundle-research-v3":    { name: "The Research Starter",
-                             parts: ["book", "checklist", "sss-playbook", "buybacks", "epc",
+                             parts: ["book", "checklist", "sss-playbook", "buybacks",
                                      "deck", "ttl"],
-                             INR: 99900, USD: 2999 },
-  /* ^ 2026-11. The reading plus the EPC book. ₹299 + ₹99 + ₹299 + ₹299 + ₹349
-     = ₹1,345 list; sold at ₹999, 25.7% off. $38.95 list; $29.99. Plus the
-     same two free parts as the Library. */
+                             INR: 79900, USD: 2399 },
+  /* ^ 2026-11. The reading: ₹299 + ₹99 + ₹299 + ₹299 = ₹996 list; sold at
+     ₹799, 19.8% off. $29.96 list; $23.99. Plus the same two free parts as
+     the Library. It was ₹999 / $29.99 until a study was withdrawn from it on
+     2026-11-19, in place, as above. */
 };
 
 /* Bundles still delivered for past orders but no longer SOLD. /checkout
@@ -324,7 +318,10 @@ for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
 const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
                  "sss-playbook", "sss-bot", "ipo-bot", "transcriber", "any2md",
                  "sss-scanner", "buybacks", "buybacks-data", "epc", "epc-data"];
-/* ^ APPENDED, never reordered -- see the paragraph above. The five new ids
+/* ^ APPENDED, never reordered -- see the paragraph above. "epc" and
+   "epc-data" were withdrawn 2026-11-19 and stay here for the same reason as
+   ttl: carts already sold must still parse. With no ITEMS row and no FILES
+   row nothing can sell or deliver them (see withdrawn()). The five new ids
    are the paid AI tools; the two free tools are deliberately absent, because
    a cart line worth ₹0 would make the 10% discount arithmetic meaningless
    and there is nothing to charge for. They are given away at /lead instead. */
@@ -333,7 +330,7 @@ const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
    the same files twice. */
 const MIX_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
                        ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"],
-                       ["buybacks", "buybacks-data"], ["epc", "epc-data"]];
+                       ["buybacks", "buybacks-data"]];
 /* Note what is NOT here: sss-playbook alongside sss-scanner. Neither contains
    the other, so a cart holding both is a legitimate basket -- it is just a
    worse deal than the ₹499 combo, which is why the page marks the combo as
@@ -438,12 +435,28 @@ export function componentsFor(id) {
   return [id];
 }
 
+/* A part this worker no longer knows at all: no price, no file, no external
+   link. That is what a product withdrawn from the site becomes (its ids may
+   stay in MIXABLE so old cart ids still parse), and also what a notify-only
+   lead key is. */
+function withdrawn(part) {
+  return !ITEMS[part] && !FILES[part] && !EXTERNAL[part];
+}
+
+/* What an order still delivers today: its components minus withdrawn ones.
+   A bundle or cart bought with a part that has since been withdrawn keeps
+   delivering everything else it held. */
+function liveParts(id) {
+  return componentsFor(id).filter((part) => !withdrawn(part));
+}
+
 /* True when we can hand this product to a buyer at all — used by /library to
    decide whether minting a download link would just produce a 404. A bundle
-   is deliverable only when every one of its parts is: half a bundle is a
+   is deliverable only when every one of its live parts is: half a bundle is a
    support email, not a delivery. */
 function isDeliverable(env, id) {
-  return componentsFor(id).every(
+  const parts = liveParts(id);
+  return parts.length > 0 && parts.every(
     (part) => !!FILES[part] || !!(EXTERNAL[part] && env[EXTERNAL[part]])
   );
 }
@@ -458,7 +471,6 @@ const FREE_NAMES = {
   deck:          "70 Indian Power Stocks, Screened",   // "The Indian Power Sector — Free Screen" until 2026-11
   "ttl-preview": "Triveni Turbine — Dossier Preview",
   ttl:           "Triveni Turbine — Full Report Kit",
-  "epc-sample":       "Solar, Wind & BESS EPC Decoded — Free Sample",
   "book-sample":      "The Indian Power Sector Field Guide — Free Sample",
   "buybacks-sample":  "Indian Buybacks Decoded — Free Sample",
   "checklist-sample": "The Master Investment Checklist — Free Sample",
@@ -467,14 +479,14 @@ const FREE_NAMES = {
 /* Free sample chapters. A sample is a taste of a paid book, not the book, so
    it is never reviewable: its downloader gets no "rate this" email from the
    cron, and cannot put stars on the paid product's page. */
-const SAMPLES = new Set(["epc-sample", "book-sample", "buybacks-sample", "checklist-sample"]);
+const SAMPLES = new Set(["book-sample", "buybacks-sample", "checklist-sample"]);
 
 /* One signed link per component, named so a receipt listing seven of them is
    still readable. Single-item products come back as a one-entry array, so
    callers never branch on whether they are handling a bundle. */
 async function downloadsFor(env, id, baseUrl) {
   const links = [];
-  for (const part of componentsFor(id)) {
+  for (const part of liveParts(id)) {
     const token = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, part);
     links.push({
       id: part,
@@ -663,7 +675,8 @@ async function handleLead(request, env, ctx, cors) {
      free order, and /library would then have honoured it part by part. An
      ITEMS row is a price, so anything carrying one is refused here, before a
      row is written. (Found 2026-11; no page on the site ever sent one.) */
-  if (ITEMS[product] || BUNDLES[product] || product.startsWith("mix:"))
+  if (ITEMS[product] || BUNDLES[product] || product.startsWith("mix:") ||
+      (MIXABLE.includes(product) && !FILES[product]))
     return json({ ok: false, error: "Not a free download" }, 400, cors);
 
   /* Past LEAD_PER_HOUR from one IP, the visitor still gets the file (the
@@ -1016,18 +1029,21 @@ async function handleLibraryGet(env, cors, url) {
   if (!claim || !claim.email || claim.scope === "review")
     return json({ ok: false, error: "This link is invalid or has expired." }, 403, cors);
 
-  /* A free download this worker can no longer hand over -- a free study
-     taken off the site, or a notify-only signup -- is not something the
-     person owns, so it is left out rather than shown as a dead row asking
-     them to email for it. Paid orders always show, deliverable or not. */
+  /* An order shows only while it still holds something. One for a product
+     withdrawn from the site (paid or free), or a notify-only signup, has no
+     live parts left, so it is left out rather than shown as a dead row asking
+     them to email for it. A bundle or cart that held a withdrawn part still
+     shows, delivering the rest, and a cart is renamed to what it still holds. */
   const rows = (await ordersForEmail(env, claim.email)).filter(
-    (o) => !(o.kind === "free" && !isDeliverable(env, o.product))
+    (o) => liveParts(o.product).length > 0
   );
   const orders = await Promise.all(
     rows.map(async (o) => {
+      const live = liveParts(o.product);
+      const shrunk = parseMix(o.product) && live.length < componentsFor(o.product).length;
       const entry = {
         id: o.id,
-        product: o.product,
+        product: shrunk ? (live.length === 1 ? live[0] : mixId(live)) : o.product,
         amount: o.amount,
         currency: o.currency,
         paid_at: o.paid_at,
@@ -1288,8 +1304,6 @@ const REVIEW_PAGES = {
   "fin-model": "fin-model",
   buybacks: "indian-buybacks",
   "buybacks-data": "indian-buybacks",
-  epc: "renewable-epc",
-  "epc-data": "renewable-epc",
   deck: "deck",
 };
 

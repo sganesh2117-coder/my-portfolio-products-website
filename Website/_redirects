@@ -31,7 +31,6 @@
 
 # Research.
 /indian-buybacks       /indian-buybacks.html       200
-/renewable-epc         /renewable-epc.html         200
 
 # Every other page, at the clean address the site now links to. Netlify's
 # Pretty URLs would usually find these on their own; the explicit 200s make

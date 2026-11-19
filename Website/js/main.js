@@ -126,25 +126,6 @@ const PAID_POSTS = [
    which kind each one is. */
 const PRODUCTS = [
   /* ---- RESEARCH ---- */
-  {
-    id:           "epc",
-    kind:         "paid",
-    shelf:        "flagship",
-    rank:         4,
-    label:        "Book + data · 495 pages",
-    short:        "How EPC works in Indian renewables, from first principles to valuing a listed contractor.",
-    group:        "research",
-    badge:        "Book + data · 495 pages · Nov 2026",
-    title:        "Solar, Wind & BESS EPC Decoded",
-    blurb:        "How engineering, procurement and construction works in Indian renewables, from first principles to valuing a listed contractor. 29 chapters, 19 companies studied in depth, and one real plant followed from tender to tariff.",
-    priceDisplay: "₹349",
-    priceFrom:    true,
-    reviewIds:    ["epc", "epc-data"],
-    cartId:       "epc",
-    image:        "/assets/covers/epc-3d.webp",
-    url:          "/renewable-epc",
-    cta:          "View both tiers"
-  },
   /* Free since 2026-11. A company deep dive is single-company research, which
      cannot be sold without a SEBI research-analyst registration, so the whole
      kit is given away. The 10-page preview card it used to have is gone. */
@@ -589,13 +570,6 @@ const JOURNEY = [
         meta:  "606 buybacks · 2,337 SEBI filings · a rule tested out of sample",
         href:  "/work/indian-buybacks",
         cta:   "See the work"
-      },
-      {
-        year: "Nov 2026", lane: "work",
-        title: "Solar, Wind &amp; BESS EPC Decoded",
-        meta:  "495 pages · 29 chapters · 19 company studies",
-        href:  "/work/renewable-epc",
-        cta:   "See the work"
       }
     ]
   }
@@ -648,13 +622,6 @@ const WORK_SEARCH = [
     "url": "/work/power-sector-field-guide",
     "keywords": "power sector field guide india energy value chain coal solar wind hydro transmission distribution discoms storage exchange iex financiers pfc rec valuation sector research case study sector research industry analysis valuation primary-source research data analysis report writing",
     "snippet": "194 listed companies mapped across fifteen links, each explained from the physics up."
-  },
-  {
-    "title": "Case study: Solar, Wind & BESS EPC Decoded",
-    "type": "work",
-    "url": "/work/renewable-epc",
-    "keywords": "renewable epc solar wind bess battery storage contractor sterling wilson waaree suzlon inox seci rajnandgaon databook valuation sector research case study sector research financial modelling valuation forensic accounting data analysis report writing",
-    "snippet": "One real plant, ₹944.67 crore line by line, followed through 29 chapters and 19 company studies."
   },
   {
     "title": "Case study: 70 Indian Power Stocks, Screened",
@@ -822,21 +789,21 @@ const BUNDLES = [
      parts, because a buyer's library reads a bundle's contents live -- editing
      the old ones would have given everyone who already bought them the study
      for free. The worker keeps the old ids so those orders still resolve. */
-  /* The -v3 ids replaced the -v2s on 2026-11, when Triveni went free and the
-     EPC book arrived. Same reason for new ids as last time. Later the same
-     week the Library gained the Special Situations Playbook (₹1,299 -> ₹1,499)
-     and both gained the free research as free parts. That was done in place,
-     not as -v4: adding to a bundle only ever gives its past buyers more. */
+  /* The -v3 ids replaced the -v2s on 2026-11, when Triveni went free. Later
+     the same week the Library gained the Special Situations Playbook and both
+     gained the free research as free parts, in place: adding to a bundle only
+     ever gives its past buyers more. On 2026-11-19 a withdrawn study came out
+     of both, also in place, and they dropped to their pre-v3 prices. */
   {
     id:    "bundle-ultimate-v3",
     name:  "The Complete Research Library",
     blurb: "Every paid study published here, in one order, with the data wherever there is any — and the free research thrown in.",
-    parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data", "epc-data"],
+    parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data"],
     /* The free research, delivered with the order at ₹0 -- same mechanism as
        the free tools in bundle-tools below. */
     freeParts: ["deck", "ttl"],
-    price: { INR: 149900, USD: 3999 },
-    list:  { INR: 199500, USD: 5395 }
+    price: { INR: 119900, USD: 3399 },
+    list:  { INR: 149600, USD: 4196 }
   },
   {
     id:    "bundle-tools",
@@ -853,11 +820,11 @@ const BUNDLES = [
   {
     id:    "bundle-research-v3",
     name:  "The Research Starter",
-    blurb: "The reading, without the software: two sectors, a market study, a discipline and a strategy.",
-    parts: ["book", "checklist", "sss-playbook", "buybacks", "epc"],
+    blurb: "The reading, without the software: a sector, a market study, a discipline and a strategy.",
+    parts: ["book", "checklist", "sss-playbook", "buybacks"],
     freeParts: ["deck", "ttl"],
-    price: { INR: 99900, USD: 2999 },
-    list:  { INR: 134500, USD: 3895 }
+    price: { INR: 79900, USD: 2399 },
+    list:  { INR: 99600, USD: 2996 }
   }
 ];
 
@@ -878,8 +845,6 @@ const BUNDLE_PART_NAMES = {
   any2md:          "Any2MD — Markdown Converter",
   buybacks:        "Indian Buybacks Decoded",
   "buybacks-data": "Indian Buybacks Decoded — Data Edition",
-  epc:             "Solar, Wind & BESS EPC Decoded",
-  "epc-data":      "Solar, Wind & BESS EPC Decoded — Book + Data",
   /* The free products. They never appear in a cart -- only as free parts of
      a bundle, where the popup tags them "Free". */
   "html-to-mp4":   "HTML to MP4 Studio",
@@ -1032,23 +997,11 @@ const CART_ITEMS = [
     cover: "/assets/covers/buybacks-3d.webp",
     price: { INR: 49900, USD: 1199 }
   },
-  /* Appended 2026-11, for the same reason as sss-scanner. */
-  {
-    id:    "epc",
-    group: "research",
-    name:  "Solar, Wind & BESS EPC Decoded",
-    note:  "495 pages · 29 chapters · 19 company studies",
-    cover: "/assets/covers/epc-3d.webp",
-    price: { INR: 34900, USD: 899 }
-  },
-  {
-    id:    "epc-data",
-    group: "research",
-    name:  "Solar, Wind & BESS EPC Decoded — Book + Data",
-    note:  "The book, plus the 50-sheet DataBook and the valuation model template",
-    cover: "/assets/covers/epc-3d.webp",
-    price: { INR: 49900, USD: 1199 }
-  }
+  /* Withdrawn 2026-11-19. Kept, last, only so this list stays in step with
+     MIXABLE and carts already sold still parse; `retired` keeps them out of
+     the popup, and the worker has no price or file for either. */
+  { id: "epc", retired: true },
+  { id: "epc-data", retired: true }
 ];
 
 /* Pairs that cannot both be in one cart because one contains the other.
@@ -1057,7 +1010,7 @@ const CART_ITEMS = [
    combination too, so this is convenience, not the safeguard. */
 const CART_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
                         ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"],
-                        ["buybacks", "buybacks-data"], ["epc", "epc-data"]];
+                        ["buybacks", "buybacks-data"]];
 
 /* The sections the cart popup draws, in order. Ten ungrouped rows in one
    column was the thing that made the popup feel like a chore; three short
@@ -3999,8 +3952,8 @@ document.addEventListener("DOMContentLoaded", function () {
         say: "Indian Buybacks Decoded for the one deal most investors meet, then Special Situations for the other thirteen kinds."
       },
       sector: {
-        ids: ["field-guide", "epc"],
-        say: "The Field Guide maps all 194 listed power companies; EPC Decoded goes deep on the contractors building solar, wind and storage."
+        ids: ["field-guide", "deck"],
+        say: "The Field Guide maps all 194 listed power companies; 70 Indian Power Stocks, Screened is the free place to start."
       },
       tools: {
         ids: ["ipo-bot", "fin-model"],
@@ -4840,7 +4793,7 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "Passed CFA Level II, CA Final in May 2027. Education, experience, skills and the person behind the analysis." },
     { title: "Work", type: "page", url: "/work",
       keywords: "work projects selected work case studies portfolio research deep dives",
-      snippet: "Nine case studies: company deep dives, sector research, event-driven backtests and the models and AI tools behind them." },
+      snippet: "Eight case studies: company deep dives, sector research, event-driven backtests and the models and AI tools behind them." },
     { title: "Blog", type: "page", url: "/blog",
       keywords: "blog writing essays substack special situations india listings tracker mergers demergers ipo listings",
       snippet: "Value investing, India's energy sector, and a financial journey documented in public." },
@@ -4920,9 +4873,6 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "Digital products are delivered instantly — all sales are final." },
 
     // ---- Products ----
-    { title: "Solar, Wind & BESS EPC Decoded", type: "product", url: "/renewable-epc#offers",
-      keywords: "solar wind battery bess epc renewable contractor engineering procurement construction sterling wilson waaree kpi green tender lcoe valuation databook model free sample 349 499",
-      snippet: "495 pages on renewable EPC, from first principles to valuing a listed contractor — from ₹349, with a free sample." },
     { title: "Triveni Turbine — The Deep Dive (Free)", type: "product", url: "/ttl#get",
       keywords: "triveni turbine triturbine deep dive dossier company report model checklist free",
       snippet: "172-page dossier, management report card, financial model and answered checklist — free." },
