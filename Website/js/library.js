@@ -79,7 +79,6 @@ document.addEventListener("DOMContentLoaded", function () {
      anything else, so a future product never renders as blank. */
   var PRODUCT_NAMES = {
     deck: "70 Indian Power Stocks, Screened",
-    oriana: "Oriana Power — The Deep Dive",
     book: "The Indian Power Sector — A Value Investor's Field Guide",
     bundle: "Indian Power Sector Field Guide — Complete Bundle",
     "ttl-preview": "Triveni Turbine — Dossier Preview",

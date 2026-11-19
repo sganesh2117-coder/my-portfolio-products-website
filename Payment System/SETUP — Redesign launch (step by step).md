@@ -7,8 +7,8 @@ It takes about **20 minutes**, plus ten minutes of checking.
 
 1. **The site now leads with you, for recruiters.**
    - A new home page: who you are, six things you can do (each with proof), three featured pieces of research, your path so far, and the latest writing.
-   - **`/hire`**: a one-page summary for a hiring manager, three 2-page research samples, the roles you fit, and a contact form.
-   - **`/work`**: every project, filterable, and **ten case studies** at `/work/<name>` (for example `/work/indian-buybacks`).
+   - **`/hire`**: a one-page summary for a hiring manager, two 2-page research samples, the roles you fit, and a contact form.
+   - **`/work`**: every project, filterable, and **nine case studies** at `/work/<name>` (for example `/work/indian-buybacks`).
    - **`/about`** rebuilt: a short bio, a credential card, "how I work", skills shown by where they were used, and a highlights view of the timeline.
    - **`/contact`** has a real form. Messages arrive in your Gmail.
    - Recruiter pages show **no prices, no reviews and no pop-ups**.
@@ -33,6 +33,12 @@ It takes about **20 minutes**, plus ten minutes of checking.
    - The shop worker now limits how often anyone can use the free-download, "lost a download?", review and contact forms. Details are at the end.
 8. **Analytics.** New events: `product_view`, `begin_checkout`, `purchase`, `lead_submit`, `cv_download`, `sample_download`, `case_study_view`, `hire_page_view` and `contact_submit`.
    - Two of these, `case_study_view` and `hire_page_view`, were in an earlier build but never reached Google Analytics. That is fixed.
+9. **Oriana Power is gone from the site and the shop.**
+   - Its product page, case study, 2-page sample, cover, preview images and search entries are deleted, and nothing on the site mentions it. The home page features Triveni Turbine in its place.
+   - The shop worker no longer hands out the PDF, and the Complete Research Library and the Research Starter no longer include it.
+   - Download links already emailed for it stop working once the new worker is up, and anyone who downloaded it no longer sees it in their purchase library.
+   - The old addresses (`/oriana-power`, `/work/oriana-power`) show the "page not found" page.
+10. **No phone number anywhere.** The CV page and the CV PDF say "phone on request", and `/hire` tells people to email for it.
 
 **The order matters:** the shop worker goes up **before** the website.
 Otherwise the new contact form answers "That didn't send" until it does.
@@ -48,7 +54,7 @@ Be signed in to these two, in two browser tabs:
 | 1 | dash.cloudflare.com | the shop worker |
 | 2 | app.netlify.com | the website itself |
 
-**No files to upload to R2 this time.**
+**No files to upload to R2 this time.** There is one optional file to delete, at the end of Part 1.
 
 ---
 
@@ -75,6 +81,16 @@ Open this in a new browser tab:
 
 - **New worker:** `{"ok":false,"error":"Method not allowed"}`. That's right: the address only accepts form submissions.
 - **Old worker:** `"Not found"`. The paste didn't take. Do steps 3–6 again, and make sure you replaced everything.
+
+### Optional: delete the Oriana PDF from R2
+
+Once the new worker is up, nothing can download the Oriana PDF any more, so
+this is only tidying:
+
+1. Cloudflare → **R2** → the **iamgani-files** bucket.
+2. Tick `Oriana-Power-The-Deep-Dive.pdf` → **Delete**.
+
+Leave every other file alone.
 
 ---
 
@@ -111,8 +127,9 @@ Open your site in a **private / incognito window**, so you see the new version, 
    - `iamgani.com/hire`
    - `iamgani.com/work`, then click any case study
    - `iamgani.com/robots.txt` (a few lines of text)
-   - `iamgani.com/sitemap.xml` (a list of 33 addresses)
+   - `iamgani.com/sitemap.xml` (a list of 31 addresses)
    - `iamgani.com/favicon.ico` (the small icon)
+   - And one that should **not** load: `iamgani.com/oriana-power` shows the "page not found" page.
 2. **Send yourself a message.**
    - Go to `iamgani.com/contact`.
    - Fill in the form with your own name and a *different* email of yours, pick any reason, and press Send.
@@ -187,9 +204,6 @@ the policy is switched on, or that one page's checkout would stop working.
   - Leaving it at a year is reasonable for files this price.
   - It's one number in the worker (`DOWNLOAD_TOKEN_DAYS`) if you ever want it shorter.
 - **The "Subscribe" button on the home page opens your Substack**, where people sign up. It is a link, not a form on your own page.
-- **Oriana: the site says 34×, not 36×.**
-  - The figure I found in the report is about 34×, so that is what the home page and the case study use.
-  - If 36× is on a page I missed, tell me the page number and it's a one-word change.
 - **The Special Situations Scanner picture** on the home page and its case study is drawn, and labelled *"Sample layout"*. Send three real Telegram screenshots and I'll swap them in.
 - **The case studies have no promo films.** They're meant to read like reports. The films stay on the product pages.
 - **Edition dates on the product pages** ("Edition 1 · September 2026", "Released September 2026" and so on) come from the products themselves where they say, and otherwise from when each product first went on the site. Correct any that are wrong.
@@ -213,13 +227,11 @@ the policy is switched on, or that one page's checkout would stop working.
 Everything below is written from your reports and product pages, and every
 number traces back to one of them. It is still **in your name**, so read it:
 
-1. **The three 2-page samples**, in `Website\assets\samples\`:
+1. **The two 2-page samples**, in `Website\assets\samples\`:
    - Indian Buybacks
-   - Oriana Power
    - Triveni Turbine
-2. **The ten case studies** at `/work/...`, especially the five longer ones:
+2. **The nine case studies** at `/work/...`, especially the four longer ones:
    - Indian Buybacks
-   - Oriana Power
    - the Special Situations Scanner
    - Triveni Turbine
    - the Power Sector Field Guide
@@ -235,7 +247,7 @@ each spot just reads a little thinner.
 
 | What | Where it goes |
 |---|---|
-| One line per case study on "what I'd do differently next time" | all ten case studies |
+| One line per case study on "what I'd do differently next time" | all nine case studies |
 | A finding with a number for the Field Guide case study, e.g. which link in the value chain earned the best return on capital | `/work/power-sector-field-guide` |
 | Your Substack subscriber count, if you'd like it shown | About → *At a glance* |
 | Whether to list **Python** as a skill (it's left out until you say) | About → skills |

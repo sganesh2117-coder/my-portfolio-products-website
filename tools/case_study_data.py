@@ -1,5 +1,5 @@
 """
-The ten case studies behind /work, as data. `build-case-studies.py` turns
+The nine case studies behind /work, as data. `build-case-studies.py` turns
 this into Website/case-studies/<slug>.html (served at /work/<slug>), the cards
 on work.html and the search entries in js/main.js.
 
@@ -29,7 +29,6 @@ Chart kinds (see build-case-studies.py for the markup each produces):
 """
 
 SUBSTACK_BUYBACKS = "https://sganesh17.substack.com/p/i-studied-600-buybacks-from-2004"
-SUBSTACK_ORIANA = "https://sganesh17.substack.com/p/is-oriana-power-a-ponzi-scheme"
 
 # Filter keys on /work: label shown on the chip.
 FILTERS = [
@@ -159,115 +158,6 @@ STUDIES = [
         ],
         also="The full study is a 94-page report with an optional data edition.",
         also_link="See the report",
-    ),
-
-    # ------------------------------------------------------------------ 2
-    dict(
-        slug="oriana-power",
-        title="Oriana Power: The Deep Dive",
-        types=["company"],
-        type_label="Company deep dive",
-        year="2026",
-        cover="oriana-3d.webp",
-        product="/oriana-power",
-        sample="oriana-power-summary.pdf",
-        essay=SUBSTACK_ORIANA,
-        dek="A ₹1 lakh company from a West Delhi flat reported ₹1,814 crore of revenue in FY26. Where does its profit really come from?",
-        meta=[("Type", "Company deep dive"), ("Published", "October 2026"),
-              ("Scope", "Six years, FY21–FY26, as one group"), ("Length", "108 pages · 35 charts")],
-        card_q="How much of Oriana's ₹252 crore profit was earned from outside customers?",
-        card_f="Rebuilt as one group, FY26 profit after tax is about ₹7.46 crore against ₹252.34 crore reported.",
-        skills=["Forensic accounting", "Financial statement analysis", "Related-party analysis",
-                "Cash-flow analysis", "Corporate governance", "Report writing"],
-        keywords="oriana power solar epc spv related party forensic accounting economic profit guarantees cash flow promises case study company deep dive",
-        tldr=[
-            ("Question", "How much of Oriana Power's reported FY26 profit was earned from outsiders?"),
-            ("Answer", "Its own plant companies and promoter-family firms bought 60.6% of its standalone revenue. Drawn as one group, with the margin on plants it builds for itself held back until an outsider pays, FY26 profit after tax is about ₹7.46 crore, not ₹252.34 crore."),
-            ("Why it matters", "The two readings are about 34 times apart, and almost everything rests on one question: will outsiders keep paying, in cash, for the plants Oriana builds for itself?"),
-        ],
-        question="""<p>A factory saves on power from a solar plant it partly owns, but only if it holds at least 26% of the plant's company and uses most of its output. So each plant gets a company of its own. Oriana holds the other 74%, builds the plant, books the bill as its own revenue and profit, and plans to sell its stake later.</p>
-<p>That is a legitimate business model. It also means the customer is often Oriana itself. I wanted to know how much of the reported profit would survive if those plant companies were counted inside the group.</p>""",
-        method_intro="Click a step to see what happens there.",
-        method=[
-            ("Read the record", "Six annual reports, the 2023 prospectus, exchange filings, regulators' orders and rating reports, with a source note on every figure that matters, naming the document and the page."),
-            ("Follow one plant", "Truere Guj, from incorporation to sale: ballot notices, exchange announcements, a monitoring agency's report, two annual reports and the public charge register."),
-            ("Rebuild the group", "Put every plant company Oriana controls back inside the accounts, and hold the margin on plants it builds for itself until an outsider pays. Three cases, because the margin rate is a judgement."),
-            ("Check the promises", "Every forward-looking statement since the 2023 prospectus, 186 in all, set against what actually happened."),
-            ("Weigh it", "34 red flags against 18 strengths, each on its evidence, then four valuation scenarios set out as arithmetic. Not a forecast, not a target."),
-        ],
-        findings=[
-            dict(
-                h="₹252 crore of profit, or about ₹7.5 crore?",
-                body="""<p>Reported FY26 profit after tax was ₹252.34 crore. Rebuilt as one group, it is about ₹7.46 crore, and return on capital falls from 39.6% to 5.5%. Switch between the two views below.</p>""",
-                fig=dict(kind="toggle",
-                         title="FY26, reported and rebuilt as one group",
-                         sub="₹ crore unless shown. Each bar is scaled to the larger of its two values. Source: Oriana Power: The Deep Dive, Chapter 18, pp.77–79 (base case).",
-                         states=("Reported", "One group"),
-                         rows=[("Revenue", 1813.67, 691.24, "₹1,813.67 cr", "₹691.24 cr"),
-                               ("Profit after tax to owners", 252.34, 7.46, "₹252.34 cr", "₹7.46 cr"),
-                               ("Borrowings", 508.55, 1531.21, "₹508.55 cr", "₹1,531.21 cr"),
-                               ("Return on capital employed", 39.6, 5.5, "39.6%", "5.5%")]),
-            ),
-            dict(
-                h="Almost all of the gap is one item",
-                body="""<p>Of the ₹326.23 crore that comes off FY26 profit before tax, ₹282.88 crore is the margin on plants built for Oriana's own plant companies: its 26.07% standalone gross margin on ₹1,085.10 crore of sales to them. Deferred isn't lost. About ₹396 crore of pre-tax margin sits inside plant companies Oriana still controls, and becomes real, on this view, when an outsider pays.</p>
-<p>That has started. In September 2026 an Actis platform paid about ₹501 crore of enterprise value for two of them, about 1.25 times my estimate of what Oriana charged to build them. One test, passed. On my three cases, FY26 profit after tax runs from a loss of ₹39.8 crore to a profit of ₹72.6 crore.</p>""",
-                fig=dict(kind="waterfall",
-                         title="FY26 profit before tax: reported to one group",
-                         sub="₹ crore, base case. Source: Oriana Power: The Deep Dive, Figure 18.1, p.78.",
-                         domain=(0, 360),
-                         rows=[("Reported profit before tax", 0, 347, "₹347 cr", "base"),
-                               ("Margin on plants for its own SPVs", 347, 64.12, "−₹282.88 cr", "neg"),
-                               ("Gain on selling SPV stakes", 64.12, 41.78, "−₹22.34 cr", "neg"),
-                               ("Interest from its own SPVs", 41.78, 25.67, "−₹16.11 cr", "neg"),
-                               ("Truere Guj's loss", 25.67, 20.78, "−₹4.89 cr", "neg"),
-                               ("One group, base case", 0, 20.78, "about ₹20 cr", "key")]),
-            ),
-            dict(
-                h="Its biggest customer is itself",
-                body="""<p>Of ₹1,789.34 crore of FY26 standalone revenue, ₹1,085.10 crore came from one column of the related-party note: its own plant companies, fourteen of which it leaves out of its group accounts because it intends to sell them, together with promoter-family firms. Outside customers paid about ₹670 crore, up 15.6%, in a year when reported standalone revenue grew 75.7%.</p>""",
-                fig=dict(kind="split",
-                         title="Who bought Oriana's FY26 standalone revenue",
-                         sub="Share of ₹1,789.34 crore. Source: Oriana Power: The Deep Dive, pp.12 and 70–71.",
-                         parts=[("Its own SPVs and promoter-family firms", 60.6, "60.6% · ₹1,085.10 cr", "key"),
-                                ("Subsidiaries and associates", 2.0, "2.0%", "base2"),
-                                ("Outside customers", 37.4, "37.4% · about ₹670 cr", "base")]),
-            ),
-            dict(
-                h="The cash flow rests on one line",
-                body="""<p>FY26 operating cash flow was ₹337.04 crore. One line, a ₹690.59 crore rise in other current liabilities, carries the year: mostly bank-financed supplier invoices and deposits from its own plant companies and promoter-group firms. Without it, operating cash was minus ₹353.55 crore. Counted as debt, the supplier credit lifts debt to equity from 0.67 to 1.61 times, and it has to roll over every few months.</p>""",
-                fig=dict(kind="waterfall",
-                         title="FY26 operating cash flow",
-                         sub="₹ crore. Source: Oriana Power: The Deep Dive, Chapter 15, pp.63–66.",
-                         domain=(-400, 400),
-                         rows=[("Operating cash before the line", 0, -353.55, "−₹353.55 cr", "neg"),
-                               ("Rise in other current liabilities", -353.55, 337.04, "+₹690.59 cr", "base"),
-                               ("Reported operating cash flow", 0, 337.04, "₹337.04 cr", "key")]),
-            ),
-            dict(
-                h="99 promises judged, 33 kept in full",
-                body="""<p>Of 186 forward-looking statements since the 2023 prospectus, 99 can be judged so far. 33 were kept in full: 33.3%, or 51.0% counting partial delivery as half. The direction is usually right; the size and the date are wrong, by a median 35%. Separately, Oriana has guaranteed ₹1,640.34 crore of its plant companies' borrowings, 2.09 times its standalone net worth of ₹785.87 crore, and five-sixths of it sits in a footnote.</p>""",
-                fig=dict(kind="dots",
-                         title="186 promises, tracked",
-                         sub="Each dot is one forward-looking statement. Source: Oriana Power: The Deep Dive, Chapter 19, pp.81–83.",
-                         cols=31,
-                         groups=[(33, "key", "Kept in full"),
-                                 (66, "base", "Judged, not kept in full"),
-                                 (87, "open", "Can't be judged yet")],
-                         head=("Status", "Promises"),
-                         table=[("Kept in full", "33"), ("Judged, not kept in full", "66"),
-                                ("Can't be judged yet", "87"), ("Total", "186")]),
-            ),
-        ],
-        limits=[
-            "The rebuilt profit turns on one judgement, the margin rate on sales to its own plant companies. Across my three cases FY26 profit after tax runs from a loss of ₹39.8 crore to a profit of ₹72.6 crore.",
-            "Built from published filings only. Where the filings give no way to check something, such as what the promoter-family supplier charges, the report says so rather than guessing.",
-            "One outside sale is one test. The rest of the deferred margin, close to ₹300 crore before tax, depends on plant companies not yet sold.",
-            "87 of the 186 promises can't be judged yet.",
-            "It ends without a verdict, by design: no rating, no price target and no call on the shares.",
-        ],
-        also="The full 108-page deep dive is free.",
-        also_link="Get the PDF",
     ),
 
     # ------------------------------------------------------------------ 3
@@ -730,7 +620,4 @@ ESSAYS = [
     dict(title="I studied 600+ buybacks from 2004–2026. Here's what I learned",
          date="October 2026", url=SUBSTACK_BUYBACKS,
          blurb="₹1 lakh into every Indian buyback, on paper: the short version of Indian Buybacks Decoded."),
-    dict(title="Is Oriana Power a Ponzi Scheme?",
-         date="October 2026", url=SUBSTACK_ORIANA,
-         blurb="How one accounting policy changes what a solar builder's profit means. The short version of the deep dive."),
 ]

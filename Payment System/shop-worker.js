@@ -130,9 +130,6 @@ const FILES = {
   // free, email-gated via /lead
   deck:                      "IES_Power_Pitch_Deck.pdf",
   "ttl-preview":             "TTL-Dossier-Preview.pdf",
-  oriana:                    "Oriana-Power-The-Deep-Dive.pdf",
-  /* ^ A whole company deep dive, given away (Oct 2026). Free outright rather
-     than a preview of something paid, so it has no ITEMS row and no tier. */
   "epc-sample":              "RenW-EPC-Book1-Teaser.pdf",
   "book-sample":             "IES-Power-Field-Guide-Sample.pdf",
   "buybacks-sample":         "Indian_Buybacks_Decoded_Sample.pdf",
@@ -247,13 +244,13 @@ const BUNDLES = {
      in bundle-tools: the two tiers never appear in the same order. */
   "bundle-ultimate-v3":    { name: "The Complete Research Library",
                              parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data",
-                                     "epc-data", "deck", "oriana", "ttl"],
+                                     "epc-data", "deck", "ttl"],
                              INR: 149900, USD: 3999 },
   /* ^ 2026-11. Every paid study: the Field Guide's Complete Bundle, the
      checklist with the AI skill, the Special Situations Playbook, the buyback
      Data Edition and EPC Book + Data. ₹399 + ₹299 + ₹299 + ₹499 + ₹499 =
      ₹1,995 list; sold at ₹1,499, 24.9% off. $53.95 list; $39.99.
-     The last three parts are the FREE research (no ITEMS row, so they add ₹0;
+     The last two parts are the FREE research (no ITEMS row, so they add ₹0;
      see discounted()). They are delivered with the order for the same reason
      bundle-tools carries the free tools. Single-company research is free for
      everyone at /lead, and stays ₹0 here: the price is for the paid parts.
@@ -262,11 +259,11 @@ const BUNDLES = {
      / $34.99 without them. */
   "bundle-research-v3":    { name: "The Research Starter",
                              parts: ["book", "checklist", "sss-playbook", "buybacks", "epc",
-                                     "deck", "oriana", "ttl"],
+                                     "deck", "ttl"],
                              INR: 99900, USD: 2999 },
   /* ^ 2026-11. The reading plus the EPC book. ₹299 + ₹99 + ₹299 + ₹299 + ₹349
      = ₹1,345 list; sold at ₹999, 25.7% off. $38.95 list; $29.99. Plus the
-     same three free parts as the Library. */
+     same two free parts as the Library. */
 };
 
 /* Bundles still delivered for past orders but no longer SOLD. /checkout
@@ -460,7 +457,6 @@ const FREE_NAMES = {
   "fin-model":   "Interactive Excel Model Generator",
   deck:          "70 Indian Power Stocks, Screened",   // "The Indian Power Sector — Free Screen" until 2026-11
   "ttl-preview": "Triveni Turbine — Dossier Preview",
-  oriana:        "Oriana Power — The Deep Dive",
   ttl:           "Triveni Turbine — Full Report Kit",
   "epc-sample":       "Solar, Wind & BESS EPC Decoded — Free Sample",
   "book-sample":      "The Indian Power Sector Field Guide — Free Sample",
@@ -1020,7 +1016,13 @@ async function handleLibraryGet(env, cors, url) {
   if (!claim || !claim.email || claim.scope === "review")
     return json({ ok: false, error: "This link is invalid or has expired." }, 403, cors);
 
-  const rows = await ordersForEmail(env, claim.email);
+  /* A free download this worker can no longer hand over -- a free study
+     taken off the site, or a notify-only signup -- is not something the
+     person owns, so it is left out rather than shown as a dead row asking
+     them to email for it. Paid orders always show, deliverable or not. */
+  const rows = (await ordersForEmail(env, claim.email)).filter(
+    (o) => !(o.kind === "free" && !isDeliverable(env, o.product))
+  );
   const orders = await Promise.all(
     rows.map(async (o) => {
       const entry = {
@@ -1289,7 +1291,6 @@ const REVIEW_PAGES = {
   epc: "renewable-epc",
   "epc-data": "renewable-epc",
   deck: "deck",
-  oriana: "oriana-power",
 };
 
 /* Published reviews for one product, newest first. Public, so it returns a

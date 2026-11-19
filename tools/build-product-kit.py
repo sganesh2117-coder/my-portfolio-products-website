@@ -139,7 +139,7 @@ PAGES = {
              ADVICE, DELIVERY, REFUND],
         author="Written by Ganesh S",
         edition="Book 1 of 3 · November 2026",
-        related=["oriana", "deck", "checklist"],
+        related=["field-guide", "deck", "checklist"],
         bar=("EPC Decoded", "epc", True, None),
     ),
     "checklist.html": dict(
@@ -259,7 +259,7 @@ PAGES = {
         faq=None,
         author="Written by Ganesh S",
         edition="2026 Edition · data current to early 2026",
-        related=["epc", "deck", "oriana"],
+        related=["epc", "deck", "ttl"],
         bar=("The Field Guide", "book", True, None),
     ),
 }

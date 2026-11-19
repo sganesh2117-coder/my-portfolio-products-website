@@ -7,7 +7,7 @@ python -m http.server cannot do what the live site relies on:
   * a real 404      anything else -> 404.html with status 404
 
 Every internal link on the site is a clean, root-absolute URL (/about,
-/work/oriana-power), so without this the preview would 404 on every click.
+/work/indian-buybacks), so without this the preview would 404 on every click.
 
     python tools/devserver.py [port]        (default 8123)
 

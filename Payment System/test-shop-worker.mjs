@@ -1127,7 +1127,6 @@ function envWithProducts(overrides) {
     FILES: makeFakeR2({
       "IES_Power_Pitch_Deck.pdf": { body: "PDF-BYTES-HERE" },
       "TTL-Dossier-Preview.pdf": { body: "TTL-PREVIEW-BYTES" },
-      "Oriana-Power-The-Deep-Dive.pdf": { body: "ORIANA-PDF-BYTES" },
       "TTL-Full-Report-Kit.zip": { body: "TTL-KIT-ZIP-BYTES" },
       "Master-Investment-Checklist.zip": { body: "CHECKLIST-ZIP-BYTES" },
       "Master-Investment-Checklist-AI.zip": { body: "CHECKLIST-AI-ZIP-BYTES" },
@@ -1219,9 +1218,9 @@ for (const [product, amount, label, external] of [
 for (const [bundle, parts, inr, usd] of [
   ["bundle-book-checklist", ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip"], 34900, 1199],
   // ₹299 + ₹99 + ₹299 + ₹299 + ₹349 = ₹1,345 list; sold at the hand-set ₹999 / $29.99.
-  // The last three files are the free research, delivered at ₹0.
+  // The last two files are the free research, delivered at ₹0.
   ["bundle-research-v3",    ["IES-Power-Field-Guide.pdf", "Master-Investment-Checklist.zip", "SSI-Playbook-India.pdf", "Indian_Buybacks_Decoded.pdf", "RenW-EPC-Book1.pdf",
-                             "IES_Power_Pitch_Deck.pdf", "Oriana-Power-The-Deep-Dive.pdf", "TTL-Full-Report-Kit.zip"], 99900, 2999],
+                             "IES_Power_Pitch_Deck.pdf", "TTL-Full-Report-Kit.zip"], 99900, 2999],
   // Every bundle holding Triveni, and both -v2s, are RETIRED since 2026-11:
   // /checkout refuses them (asserted in the 2026-11 block at the end).
 ]) {
@@ -1508,7 +1507,7 @@ console.log("\n-- worker: a bundle bought with a dead tab is still delivered in 
   eq("webhook 200", res.status, 200);
   eq("exactly one receipt", emailCalls.length, 1);
   const receipt = emailCalls[0].htmlContent || emailCalls[0].html || JSON.stringify(emailCalls[0]);
-  eq("receipt carries eight download links (five paid, three free)", (receipt.match(/\/download\?t=/g) || []).length, 8);
+  eq("receipt carries seven download links (five paid, two free)", (receipt.match(/\/download\?t=/g) || []).length, 7);
 }
 
 console.log("\n-- worker: /library lists all of a bundle's files, not just the first --");
@@ -1570,29 +1569,29 @@ console.log("\n-- worker: /lead on the TTL preview mints a real download, not th
   eq("preview downloads", await dl.text(), "TTL-PREVIEW-BYTES");
 }
 
-console.log("\n-- worker: the free Oriana deep dive is delivered by /lead and can be reviewed --");
+console.log("\n-- worker: a free download taken off the site disappears cleanly --");
 {
+  /* A free study that is withdrawn loses its FILES row. Anyone who downloaded
+     it keeps an order row in D1, and an old link may still be in their inbox.
+     None of that may resurface: the link 404s, it cannot be reviewed, and the
+     library leaves it out rather than showing a dead "email us" row. */
   resetFakes();
   const env = envWithProducts();
-  const res = await call(env, {
-    method: "POST", path: "/lead",
-    body: { email: "oriana@example.com", product: "oriana", consent: true },
-  });
-  const body = await res.json();
-  eq("status 200", res.status, 200);
-  check("download url returned", typeof body.url === "string" && body.url.includes("/download?t="));
-  check("not the notify-only response", body.notify !== true, JSON.stringify(body));
-  eq("counted as a free order", env.DB._orders.filter((o) => o.product === "oriana" && o.kind === "free").length, 1);
-
-  const dl = await call(env, {
-    path: "/download?t=" + encodeURIComponent(new URL(body.url).searchParams.get("t")),
-  });
-  eq("the PDF downloads", await dl.text(), "ORIANA-PDF-BYTES");
-  eq("served as a PDF", dl.headers.get("Content-Type"), "application/pdf");
-
-  const reviews = await call(env, { path: "/reviews?product=oriana" });
-  eq("its reviews are a known product", reviews.status, 200);
-  eq("and start empty", (await reviews.json()).reviews.length, 0);
+  const at = Date.now();
+  env.DB._orders.push(
+    { id: "ord_gone", email: "gone@example.com", product: "withdrawn-study", kind: "free",
+      amount: 0, currency: "INR", status: "paid", created: at, paid_at: at },
+    { id: "ord_deck", email: "gone@example.com", product: "deck", kind: "free",
+      amount: 0, currency: "INR", status: "paid", created: at - 1, paid_at: at - 1 });
+  const old = await mintDownloadToken(env.RAZORPAY_KEY_SECRET, "withdrawn-study");
+  const dl = await call(env, { path: "/download?t=" + encodeURIComponent(old) });
+  eq("an old link to it is a 404", dl.status, 404);
+  const rv = await call(env, { path: "/reviews?product=withdrawn-study" });
+  eq("it is not a reviewable product", rv.status, 400);
+  const t = await mintLibraryToken(env.RAZORPAY_KEY_SECRET, "gone@example.com");
+  const lib = await call(env, { path: "/library?t=" + encodeURIComponent(t) }).then((r) => r.json());
+  eq("the library shows only what can still be delivered",
+     lib.orders.map((o) => o.product).join(","), "deck");
 }
 
 console.log("\n-- worker: a tampered amount on a NEW item is still rejected --");
@@ -2050,14 +2049,14 @@ console.log("\n-- worker: /reviews/summary counts owners and averages ratings --
     kind: "product", amount: 29900, currency: "INR", status: "paid", rzp_order_id: "order_ttl_paid",
     rzp_payment_id: "pay_ttl_paid", created: Date.now(), paid_at: Date.now(), review_asked: 1 });
   await call(env, { method: "POST", path: "/lead",
-    body: { email: "free@example.com", product: "oriana", consent: true } });
+    body: { email: "free@example.com", product: "deck", consent: true } });
   await call(env, { method: "POST", path: "/lead",
     body: { email: "d@example.com", product: "ttl", consent: true } });
   const sum2 = await call(env, { path: "/reviews/summary" }).then((r) => r.json());
   eq("a free download adds an owner", sum2.products.ttl.owners, 2);
   eq("but never a buyer", sum2.products.ttl.buyers, 1);
-  eq("a free-only product has owners", sum2.products.oriana.owners, 1);
-  eq("and no buyers at all", sum2.products.oriana.buyers, 0);
+  eq("a free-only product has owners", sum2.products.deck.owners, 1);
+  eq("and no buyers at all", sum2.products.deck.buyers, 0);
 }
 
 console.log("\n-- worker: /admin/reviews is the only way a review comes down --");
@@ -2247,9 +2246,9 @@ console.log("\n-- 2026-11: EPC on sale, Triveni free, samples, v3 bundles --");
   }
 
   const v3 = await buyItem(env, "bundle-ultimate-v3", "v3@example.com", "pay_v3");
-  eq("ultimate v3 delivers its five paid parts and the three free ones",
+  eq("ultimate v3 delivers its five paid parts and the two free ones",
      (v3.verified.downloads || []).map((d) => d.id).sort().join(","),
-     "bundle,buybacks-data,checklist-ai,deck,epc-data,oriana,sss-playbook,ttl");
+     "bundle,buybacks-data,checklist-ai,deck,epc-data,sss-playbook,ttl");
   check("the free parts carry their free names in the receipt",
         /70 Indian Power Stocks, Screened/.test(emailCalls[emailCalls.length - 1].htmlContent || ""));
 
@@ -2277,8 +2276,8 @@ console.log("\n-- 2026-11: EPC on sale, Triveni free, samples, v3 bundles --");
   const libToken = await mintLibraryToken(env2.RAZORPAY_KEY_SECRET, "lib@example.com");
   const lib = await call(env2, { path: "/library?t=" + encodeURIComponent(libToken) }).then((r) => r.json());
   const libIds = (lib.orders[0].downloads || []).map((d) => d.id);
-  eq("the Library order lists eight downloads", libIds.length, 8);
-  for (const free of ["deck", "oriana", "ttl"]) {
+  eq("the Library order lists seven downloads", libIds.length, 7);
+  for (const free of ["deck", "ttl"]) {
     check("the Library's buyer finds " + free + " in their library", libIds.includes(free), libIds.join(","));
   }
 }
@@ -2299,7 +2298,7 @@ console.log("\n-- 2026-11: /lead gives away free things only --");
   }
   eq("and nothing was recorded", env.DB._orders.length, 0);
   const ok = await call(env, { method: "POST", path: "/lead",
-    body: { email: "fine@example.com", product: "oriana" } });
+    body: { email: "fine@example.com", product: "deck" } });
   eq("a genuinely free product still works", ok.status, 200);
   const notify = await call(env, { method: "POST", path: "/lead",
     body: { email: "fine@example.com", product: "notify-single-company" } }).then((r) => r.json());

@@ -33,7 +33,7 @@ SECTION = {
 }
 PRODUCT_PAGES = {
     "checklist", "field-guide", "fin-model", "html-to-mp4", "indian-buybacks",
-    "ipo-bot", "markdown-converter", "oriana-power", "pitch-deck",
+    "ipo-bot", "markdown-converter", "pitch-deck",
     "renewable-epc", "special-situations", "transcriber", "ttl", "library",
 }
 
@@ -45,7 +45,7 @@ SKIP = {"cv"}   # the CV is a print page with no chrome
 
 
 def section_for(rel):
-    """rel: 'about', 'case-studies/oriana-power', 'posts/india-energy-final'."""
+    """rel: 'about', 'case-studies/indian-buybacks', 'posts/india-energy-final'."""
     if rel.startswith("case-studies/"):
         return ("work", "true")
     if rel.startswith("posts/"):

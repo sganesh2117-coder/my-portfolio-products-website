@@ -114,8 +114,8 @@ const PAID_POSTS = [
                  old links/search-index entries that point at a
                  specific product (e.g. "#product")
    ============================================================ */
-/* Order is the funnel, not the price list: the two free studies come first
-   (the newest, the Oriana deep dive, ahead of the power-sector screen), then
+/* Order is the funnel, not the price list: the free studies come first
+   (the Triveni kit ahead of the power-sector screen), then
    the paid studies, with the buyback study beside Special Situations because a
    reader of one is the likeliest buyer of the other, then the two Triveni
    cards adjacent so the preview and the full kit read as one offer.
@@ -144,21 +144,6 @@ const PRODUCTS = [
     image:        "/assets/covers/epc-3d.webp",
     url:          "/renewable-epc",
     cta:          "View both tiers"
-  },
-  {
-    id:           "oriana",
-    kind:         "free",
-    shelf:        "free",
-    label:        "Deep dive · 108 pages",
-    short:        "Six years of accounts rebuilt as one group, and 186 management promises checked.",
-    group:        "research",
-    badge:        "Free deep dive · 108 pages · Oct 2026",
-    title:        "Oriana Power — The Deep Dive",
-    blurb:        "A ₹1 lakh company from a West Delhi flat became a ₹1,814 crore solar group in thirteen years. How it works, where its profit really comes from, and what to watch — explained from zero, with six years of accounts rebuilt and 186 management promises checked.",
-    priceDisplay: "Free",
-    image:        "/assets/covers/oriana-3d.webp",
-    url:          "/oriana-power",
-    cta:          "Get the free PDF"
   },
   /* Free since 2026-11. A company deep dive is single-company research, which
      cannot be sold without a SEBI research-analyst registration, so the whole
@@ -606,13 +591,6 @@ const JOURNEY = [
         cta:   "See the work"
       },
       {
-        year: "Oct 2026", lane: "work", highlight: true,
-        title: "Oriana Power — The Deep Dive",
-        meta:  "108 pages · six years rebuilt as one group · 186 promises tracked",
-        href:  "/work/oriana-power",
-        cta:   "See the work"
-      },
-      {
         year: "Nov 2026", lane: "work",
         title: "Solar, Wind &amp; BESS EPC Decoded",
         meta:  "495 pages · 29 chapters · 19 company studies",
@@ -633,7 +611,7 @@ const HOME_PATH = [
   { when: "Feb 2024", title: "CFA Level I",                 note: "First attempt, above the 90th percentile" },
   { when: "May 2025", title: "Passed CFA Level II",         note: "Valuation and applied analysis" },
   { when: "2025–26",  title: "Field Guide · Triveni",       note: "419-page sector guide, 172-page dossier" },
-  { when: "2026",     title: "Buybacks · Oriana · Scanner", note: "606 buybacks, 186 promises, a daily bot" },
+  { when: "2026",     title: "Buybacks · Scanner",          note: "606 buybacks, a daily bot" },
   { when: "May 2027", title: "CA Final",                    note: "Both groups", upcoming: true }
 ];
 /* ============================================================ */
@@ -649,13 +627,6 @@ const WORK_SEARCH = [
     "url": "/work/indian-buybacks",
     "keywords": "buybacks buyback tender open market acceptance ratio premium coverage sebi backtest event driven special situations case study event-driven analysis backtesting data analysis statistical testing primary-source research report writing",
     "snippet": "Median acceptance fell from 95% in 2012–19 to 43% since 2020, and the premium is what pulls the crowd in."
-  },
-  {
-    "title": "Case study: Oriana Power: The Deep Dive",
-    "type": "work",
-    "url": "/work/oriana-power",
-    "keywords": "oriana power solar epc spv related party forensic accounting economic profit guarantees cash flow promises case study company deep dive forensic accounting financial statement analysis related-party analysis cash-flow analysis corporate governance report writing",
-    "snippet": "Rebuilt as one group, FY26 profit after tax is about ₹7.46 crore against ₹252.34 crore reported."
   },
   {
     "title": "Case study: Special Situations Scanner",
@@ -863,7 +834,7 @@ const BUNDLES = [
     parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data", "epc-data"],
     /* The free research, delivered with the order at ₹0 -- same mechanism as
        the free tools in bundle-tools below. */
-    freeParts: ["deck", "oriana", "ttl"],
+    freeParts: ["deck", "ttl"],
     price: { INR: 149900, USD: 3999 },
     list:  { INR: 199500, USD: 5395 }
   },
@@ -884,7 +855,7 @@ const BUNDLES = [
     name:  "The Research Starter",
     blurb: "The reading, without the software: two sectors, a market study, a discipline and a strategy.",
     parts: ["book", "checklist", "sss-playbook", "buybacks", "epc"],
-    freeParts: ["deck", "oriana", "ttl"],
+    freeParts: ["deck", "ttl"],
     price: { INR: 99900, USD: 2999 },
     list:  { INR: 134500, USD: 3895 }
   }
@@ -913,8 +884,7 @@ const BUNDLE_PART_NAMES = {
      a bundle, where the popup tags them "Free". */
   "html-to-mp4":   "HTML to MP4 Studio",
   "fin-model":     "Interactive Excel Model Generator",
-  deck:            "70 Indian Power Stocks, Screened",
-  oriana:          "Oriana Power — The Deep Dive"
+  deck:            "70 Indian Power Stocks, Screened"
 };
 
 /* ============================================================
@@ -2035,7 +2005,7 @@ function wireDeckCarousel(wrap) {
      - while the checkout popup is open, because a second offer
        over the top of a live order is how carts get abandoned.
    ============================================================ */
-/* The page's own address, normalised: "" for home, "about", "work/oriana-power",
+/* The page's own address, normalised: "" for home, "about", "work/indian-buybacks",
    "deck". Clean URLs, .html, and a trailing slash all come out the same. */
 function sitePath() {
   return location.pathname.replace(/^\/+/, "").replace(/\/+$/, "")
@@ -4846,24 +4816,6 @@ document.addEventListener("DOMContentLoaded", function () {
     run();
   });
 
-  /* Home: Oriana's 186 management promises, one square each, in the order
-     the legend reads: kept in full, kept in part or not at all, not yet
-     judgeable. Counts from the deep dive's promise tracker. */
-  document.addEventListener("DOMContentLoaded", function () {
-    var host = document.querySelector("[data-promise-dots]");
-    if (!host) return;
-    var groups = [["kept", 33], ["miss", 66], ["open", 87]];
-    var frag = document.createDocumentFragment();
-    groups.forEach(function (g) {
-      for (var i = 0; i < g[1]; i++) {
-        var d = document.createElement("i");
-        d.className = "pd pd--" + g[0];
-        frag.appendChild(d);
-      }
-    });
-    host.appendChild(frag);
-  });
-
   /* Subscribe buttons go to the publication in CONFIG. */
   document.addEventListener("DOMContentLoaded", function () {
     if (!CONFIG.substackUrl) return;
@@ -4888,7 +4840,7 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "Passed CFA Level II, CA Final in May 2027. Education, experience, skills and the person behind the analysis." },
     { title: "Work", type: "page", url: "/work",
       keywords: "work projects selected work case studies portfolio research deep dives",
-      snippet: "Ten case studies: company deep dives, sector research, event-driven backtests and the models and AI tools behind them." },
+      snippet: "Nine case studies: company deep dives, sector research, event-driven backtests and the models and AI tools behind them." },
     { title: "Blog", type: "page", url: "/blog",
       keywords: "blog writing essays substack special situations india listings tracker mergers demergers ipo listings",
       snippet: "Value investing, India's energy sector, and a financial journey documented in public." },
@@ -4950,7 +4902,7 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "Every other place to find the work." },
     { title: "Hire me", type: "page", url: "/hire",
       keywords: "hire hiring recruiter cv resume availability join notice ca final may 2027 roles samples equity research analyst",
-      snippet: "CV, three 2-page research samples, availability and roles, in 60 seconds." },
+      snippet: "CV, 2-page research samples, availability and roles, in 60 seconds." },
     { title: "22 chapters — what's inside", type: "section", url: "/field-guide#inside",
       keywords: "chapters coal solar wind hydro transmission distribution storage exchanges financiers valuation playbook",
       snippet: "22 chapters that map the entire power value chain." },
@@ -4987,9 +4939,6 @@ document.addEventListener("DOMContentLoaded", function () {
     { title: "Indian Buybacks Decoded", type: "product", url: "/indian-buybacks#offers",
       keywords: "buyback buybacks tender offer open market acceptance ratio premium sebi backtest dataset data edition dashboard 299 499 free sample chapter",
       snippet: "606 Indian buybacks since 2005, backtested trade by trade — the report from ₹299, the Data Edition ₹499." },
-    { title: "Oriana Power — The Deep Dive (Free)", type: "product", url: "/oriana-power#get",
-      keywords: "oriana power solar epc spv spvs batteries bess captive open access nse emerge sme deep dive company report forensic red flags free pdf",
-      snippet: "A free 108-page study of Oriana Power, explained from zero — six years of accounts rebuilt as one group, 186 promises checked." },
 
     // ---- Tools & skills ----
     { title: "Special Situations — Playbook & Scanner", type: "product", url: "/special-situations#offers",

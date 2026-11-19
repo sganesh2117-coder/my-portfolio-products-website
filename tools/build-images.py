@@ -610,8 +610,8 @@ BYLINE = "Ganesh S · Passed CFA Level II · CA Final (May 2027)"
 OG_PAGES = [
     # slug          eyebrow                     title                                         line under it                                                        cover (assets/covers/…)
     ("home",        "Equity research · Bengaluru", None, "Company deep dives, event-driven backtests and the AI tools that run them, built from primary filings.", None),
-    ("hire",        "Hiring for equity research?", "Everything you need, in 60 seconds.", "CV, three 2-page research samples, and when I can join.", None),
-    ("work",        "Work",                       "Research that goes to the source.",       "Ten projects: company deep dives, sector studies, event-driven backtests and research tools.", None),
+    ("hire",        "Hiring for equity research?", "Everything you need, in 60 seconds.", "CV, 2-page research samples, and when I can join.", None),
+    ("work",        "Work",                       "Research that goes to the source.",       "Nine projects: company deep dives, sector studies, event-driven backtests and research tools.", None),
     ("about",       "About",                      "The person behind the analysis.",          "Passed CFA Level II · CA Final, May 2027 · three years inside six businesses' books.", None),
     ("contact",     "Contact",                    "Let's talk.",                              "Hiring for research, or a question about a study? I reply within 24 hours.", None),
     ("experience",  "Professional record",        "Three years in the books.",                "CA articleship at K C Mehta & Co LLP, Bengaluru, March 2023 to March 2026.", None),
@@ -622,7 +622,6 @@ OG_PAGES = [
     ("library",     "Purchase library",           "Lost a download?",                         "Every file you bought or downloaded, sent to your inbox again.", None),
     ("buybacks",    "Research report + data",     "Indian Buybacks Decoded",                  "606 buybacks, 2005 to 2026, read off 2,337 SEBI filings and backtested trade by trade.", "buybacks-3d.webp"),
     ("special-situations", "Playbook + scanner bot", "Special Situations: Playbook & Scanner", "Fourteen deal types, priced after brokerage, STT and your tax slab.", "special-situations-3d.webp"),
-    ("oriana",      "Free deep dive · 108 pages", "Oriana Power: The Deep Dive",              "₹1 lakh to ₹1,814 crore in thirteen years, explained from the filings.", "oriana-3d.webp"),
     ("ttl",         "Free report kit · 4 files",  "Triveni Turbine: a company deep dive",     "1,200+ primary sources, a 172-page dossier, a working model.", "ttl-3d.webp"),
     ("field-guide", "Book + dataset · 2026",      "The Indian Power Sector: A Value Investor's Field Guide", "419 pages and 194 companies across India's power value chain.", "field-guide-3d.webp"),
     ("epc",         "Book + data · 495 pages",    "Solar, Wind & BESS EPC Decoded",           "How renewable EPC works, from first principles to valuing a listed contractor.", "epc-3d.webp"),

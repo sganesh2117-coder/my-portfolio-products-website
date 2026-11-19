@@ -3351,16 +3351,6 @@ main:focus { outline: none; }
 .msg-file .fi { display: grid; place-items: center; flex: none; width: 30px; height: 36px; border-radius: 5px; background: var(--ink); color: #171811; font-size: 0.5rem; font-weight: 700; }
 .phone-cap { font-size: 0.75rem; color: var(--faint); text-align: center; }
 
-/* Oriana: one square per management promise */
-.promise-dots { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 3px; }
-.pd { display: block; aspect-ratio: 1; border-radius: 2px; }
-.pd--kept { background: var(--accent); }
-.pd--miss { background: #6B675E; }
-.pd--open { box-shadow: inset 0 0 0 1px #6B675E; }
-.promise figcaption { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-top: 0.7rem; font-size: 0.8rem; color: var(--muted); }
-.promise figcaption span { display: inline-flex; align-items: center; gap: 0.45rem; }
-.promise figcaption .pd { width: 10px; height: 10px; }
-
 /* H-4 the path so far: eight columns, no sideways scroll; a list on phones */
 .home-path { position: relative; }
 .hp-list { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); list-style: none; }
@@ -3812,8 +3802,7 @@ html:not(.js) .wk-bar { display: none; }
 }
 
 /* Sample cards: page 1 of each PDF, what it shows, and the download. */
-.samples { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
-@media (max-width: 960px) { .samples { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.samples { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; max-width: 52rem; }
 @media (max-width: 620px) { .samples { grid-template-columns: 1fr; } }
 .sample {
   display: flex; flex-direction: column; gap: 0.6rem;
