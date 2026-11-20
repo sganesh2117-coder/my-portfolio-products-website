@@ -41,7 +41,7 @@ PRODUCT_PAGES = {
 # its own "Let's talk" section; /hire and /contact are the call to action.
 CTA_PAGES = {"about", "experience", "work"}
 
-SKIP = {"cv"}   # the CV is a print page with no chrome
+SKIP = set()   # pages that keep their own chrome (none at present)
 
 
 def section_for(rel):
@@ -125,7 +125,6 @@ CTA = (
     '        <div class="footer-cta-actions">\n'
     '          <a class="btn btn--gold" data-config="email" href="/contact">Email me <span class="arrow" aria-hidden="true">→</span></a>\n'
     f'          <button class="icon-btn" type="button" data-copy="email" aria-label="Copy email address">{COPY_SVG}</button>\n'
-    '          <a class="btn" href="/assets/Ganesh-S-CV.pdf" download>Download CV <span class="btn-meta">PDF · 74 KB</span></a>\n'
     '          <a class="link-arrow" href="/hire">Hiring? Start here <span class="arrow" aria-hidden="true">→</span></a>\n'
     '        </div>\n'
     '      </div>\n'
@@ -149,7 +148,6 @@ def footer_html(cta):
         '        <nav class="footer-col" aria-label="Hiring">\n'
         '          <p class="footer-h">Hiring</p>\n'
         '          <a href="/hire">Hire me</a>\n'
-        '          <a href="/assets/Ganesh-S-CV.pdf" download>Download CV (PDF)</a>\n'
         '          <a href="/experience">Professional record</a>\n'
         '          <a href="/contact">Contact</a>\n'
         '        </nav>\n'

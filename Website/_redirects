@@ -18,7 +18,12 @@
 /ttl           /ttl.html           200
 /checklist     /checklist.html     200
 /experience    /experience.html    200
-/cv            /cv.html            200
+
+# The CV was taken off the site (2026-11-20). Old links land on /hire,
+# which says it is sent on request.
+/cv                       /hire    301
+/cv.html                  /hire    301
+/assets/Ganesh-S-CV.pdf   /hire    301
 
 # The AI tools and skills. Their canonical tags point at these short
 # addresses, so the 200s below are what make the canonical true.

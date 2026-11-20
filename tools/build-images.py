@@ -610,7 +610,7 @@ BYLINE = "Ganesh S · Passed CFA Level II · CA Final (May 2027)"
 OG_PAGES = [
     # slug          eyebrow                     title                                         line under it                                                        cover (assets/covers/…)
     ("home",        "Equity research · Bengaluru", None, "Company deep dives, event-driven backtests and the AI tools that run them, built from primary filings.", None),
-    ("hire",        "Hiring for equity research?", "Everything you need, in 60 seconds.", "CV, 2-page research samples, and when I can join.", None),
+    ("hire",        "Hiring for equity research?", "Everything you need, in 60 seconds.", "2-page research samples, and when I can join.", None),
     ("work",        "Work",                       "Research that goes to the source.",       "Eight projects: company deep dives, sector studies, event-driven backtests and research tools.", None),
     ("about",       "About",                      "The person behind the analysis.",          "Passed CFA Level II · CA Final, May 2027 · three years inside six businesses' books.", None),
     ("contact",     "Contact",                    "Let's talk.",                              "Hiring for research, or a question about a study? I reply within 24 hours.", None),

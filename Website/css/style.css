@@ -3104,7 +3104,7 @@ main:focus { outline: none; }
 .icon-btn--sm:hover { color: var(--ink); }
 @media (pointer: coarse) { .icon-btn--sm { width: 2.75rem; height: 2.75rem; } }
 
-/* Small grey note inside a button: "Download CV  PDF · 74 KB". */
+/* Small grey note inside a button: "Download PDF  2 pages · 613 KB". */
 .btn-meta { color: var(--faint); font-weight: 400; letter-spacing: 0.02em; }
 .btn:hover .btn-meta { color: var(--muted); }
 
@@ -3168,7 +3168,7 @@ main:focus { outline: none; }
 
 /* ============================================================
    HOME (redesign, phase 2)
-   Hero with credentials and the CV, six capability tiles, three
+   Hero with name and credentials, six capability tiles, three
    featured studies, the eight-step path, writing, the library strip
    and the closing call to action. No prices or ratings on this page.
    ============================================================ */

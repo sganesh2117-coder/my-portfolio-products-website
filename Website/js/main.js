@@ -1966,13 +1966,13 @@ function sitePath() {
 }
 
 /* The hiring side of the site: home, about, work and its case studies, /hire,
-   contact, the professional record and the CV. A recruiter reading these sees
+   contact and the professional record. A recruiter reading these sees
    no prices, no bundle pop-up and no free-deck nudge -- the shop lives on
    /products and the product pages. */
 function isRecruiterPage() {
   var p = sitePath();
   return p === "" || p === "index" ||
-    /^(about|work|hire|contact|experience|cv)$/.test(p) ||
+    /^(about|work|hire|contact|experience)$/.test(p) ||
     /^(work|case-studies)\//.test(p);
 }
 
@@ -2065,10 +2065,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var a = e.target.closest("a[href]");
     if (!a) return;
     var href = a.getAttribute("href");
-    if (/Ganesh-S-CV\.pdf$/i.test(href)) {
-      track("cv_download");
-      toast("Download started");
-    } else if (/\/assets\/samples\/[^/]+\.pdf$/i.test(href)) {
+    if (/\/assets\/samples\/[^/]+\.pdf$/i.test(href)) {
       track("sample_download", { sample: href.split("/").pop() });
       toast("Download started");
     } else if (a.hasAttribute("data-track")) {
@@ -2088,7 +2085,7 @@ function initBundleOffer() {
      wall. These two are "all of one kind", which is a decision someone can
      make without a spreadsheet. */
   var OFFERED = ["bundle-tools", "bundle-research-v3"];
-  var SKIP_PAGES = ["policies", "contact", "library", "my-library", "cv"];
+  var SKIP_PAGES = ["policies", "contact", "library", "my-library"];
 
   function stored(store, key) {
     // Private mode and locked-down browsers throw on access rather than
@@ -4786,7 +4783,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var SEARCH_INDEX = [
     // ---- Pages ----
     { title: "Home", type: "page", url: "/",
-      keywords: "ganesh s home equity research analyst bengaluru value investing financial modelling valuation event-driven special situations buybacks india power sector cv resume",
+      keywords: "ganesh s home equity research analyst bengaluru value investing financial modelling valuation event-driven special situations buybacks india power sector",
       snippet: "Equity research built from primary filings: company deep dives, event-driven backtests and the AI tools that run them." },
     { title: "About", type: "page", url: "/about",
       keywords: "about bio ca final may 2027 cfa level 2 education experience toolkit",
@@ -4804,7 +4801,7 @@ document.addEventListener("DOMContentLoaded", function () {
       keywords: "products research products tools skills software bots ai sector company frameworks",
       snippet: "Everything for sale here, in two kinds: the research, and the tools that do the work." },
     { title: "Professional record", type: "page", url: "/experience",
-      keywords: "experience articleship k c mehta bengaluru tally automation gst audit donor grant non-profit stock audit compliance cv resume",
+      keywords: "experience articleship k c mehta bengaluru tally automation gst audit donor grant non-profit stock audit compliance",
       snippet: "The full three-year articleship: six client businesses, a donor-side grant audit, and the automation of a branch's routine work." },
     { title: "Contact", type: "page", url: "/contact",
       keywords: "contact email linkedin substack special situations india listings tracker x youtube patreon",
@@ -4855,7 +4852,7 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "Every other place to find the work." },
     { title: "Hire me", type: "page", url: "/hire",
       keywords: "hire hiring recruiter cv resume availability join notice ca final may 2027 roles samples equity research analyst",
-      snippet: "CV, 2-page research samples, availability and roles, in 60 seconds." },
+      snippet: "2-page research samples, availability and roles, in 60 seconds. CV on request." },
     { title: "22 chapters — what's inside", type: "section", url: "/field-guide#inside",
       keywords: "chapters coal solar wind hydro transmission distribution storage exchanges financiers valuation playbook",
       snippet: "22 chapters that map the entire power value chain." },

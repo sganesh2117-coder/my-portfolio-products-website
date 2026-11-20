@@ -31,7 +31,7 @@ It takes about **20 minutes**, plus ten minutes of checking.
 7. **Security.**
    - The site sends security headers.
    - The shop worker now limits how often anyone can use the free-download, "lost a download?", review and contact forms. Details are at the end.
-8. **Analytics.** New events: `product_view`, `begin_checkout`, `purchase`, `lead_submit`, `cv_download`, `sample_download`, `case_study_view`, `hire_page_view` and `contact_submit`.
+8. **Analytics.** New events: `product_view`, `begin_checkout`, `purchase`, `lead_submit`, `sample_download`, `case_study_view`, `hire_page_view` and `contact_submit`.
    - Two of these, `case_study_view` and `hire_page_view`, were in an earlier build but never reached Google Analytics. That is fixed.
 9. **Oriana Power is gone from the site and the shop.**
    - Its product page, case study, 2-page sample, cover, preview images and search entries are deleted, and nothing on the site mentions it. The home page features Triveni Turbine in its place.
@@ -43,7 +43,7 @@ It takes about **20 minutes**, plus ten minutes of checking.
    - The worker no longer sells or delivers it. Links already emailed for it stop working, and it disappears from buyers' purchase libraries. A cart that held EPC with other products still delivers the others.
    - **Both research bundles lose it and get cheaper:** the Research Starter is now **₹799 / $23.99** (was ₹999), the Complete Research Library **₹1,199 / $33.99** (was ₹1,499). Past bundle buyers keep everything else in their bundle.
    - Anyone who paid for EPC has lost it, so you may want to refund them. The "Who downloaded or bought what" section below shows how to find them.
-11. **No phone number anywhere.** The CV page and the CV PDF say "phone on request", and `/hire` tells people to email for it.
+11. **No phone number and no CV anywhere.** The CV page and the CV PDF are deleted, and every "Download CV" button is gone. `/hire` and `/contact` say both are sent on request by email. Old CV links (`/cv`, `/assets/Ganesh-S-CV.pdf`) now open `/hire`.
 
 **The order matters:** the shop worker goes up **before** the website.
 Otherwise the new contact form answers "That didn't send" until it does.
@@ -171,6 +171,7 @@ Open your site in a **private / incognito window**, so you see the new version, 
    - `iamgani.com/sitemap.xml` (a list of 29 addresses)
    - `iamgani.com/favicon.ico` (the small icon)
    - And two that should **not** load: `iamgani.com/oriana-power` and `iamgani.com/renewable-epc` both show the "page not found" page.
+   - And the old CV link: `iamgani.com/assets/Ganesh-S-CV.pdf` opens the `/hire` page, not a PDF.
 2. **Send yourself a message.**
    - Go to `iamgani.com/contact`.
    - Fill in the form with your own name and a *different* email of yours, pick any reason, and press Send.

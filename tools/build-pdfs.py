@@ -2,12 +2,11 @@
 """
 Print the site's PDF documents from their HTML sources with headless Edge.
 
-  cv       Website/cv.html                 -> Website/assets/Ganesh-S-CV.pdf
   samples  tools/samples/<name>.html       -> Website/assets/samples/<name>.pdf
            plus a page-1 thumbnail, <name>.webp
            (the 2-page research summaries on /hire and /contact)
 
-Usage:  python tools/build-pdfs.py [cv|samples|all]
+Usage:  python tools/build-pdfs.py [samples|all]
 
 Edge needs the Bash tool's sandbox disabled, and msedge.exe can return before
 the file exists, so the output is polled for until its size settles (same as
@@ -66,10 +65,6 @@ def print_pdf(src: Path, out: Path) -> bool:
     return not flags
 
 
-def build_cv() -> None:
-    print_pdf(WEB / "cv.html", WEB / "assets" / "Ganesh-S-CV.pdf")
-
-
 def thumb(pdf: Path) -> None:
     """Page 1 as a small WebP, for the sample cards on /hire and /contact."""
     from PIL import Image
@@ -94,7 +89,5 @@ def build_samples() -> None:
 
 if __name__ == "__main__":
     target = sys.argv[1] if len(sys.argv) > 1 else "all"
-    if target in ("cv", "all"):
-        build_cv()
     if target in ("samples", "all"):
         build_samples()
