@@ -109,7 +109,7 @@ document.addEventListener("DOMContentLoaded", function () {
      /download?t= link on its own. This checks defensively for a few
      plausible field names in case a later change to shop-worker.js
      adds one (downloadUrl, download_url, or a raw token to build the
-     URL from) and otherwise falls back to a mailto link so nobody
+     URL from) and otherwise points to the contact form so nobody
      lands on a dead button. */
   function downloadMarkup(o) {
     /* A bundle order delivers several files, and the worker returns them as
@@ -127,9 +127,8 @@ document.addEventListener("DOMContentLoaded", function () {
     if (url) {
       return '<a class="btn btn--solid" href="' + escapeHtml(url) + '" target="_blank" rel="noopener">Download <span class="arrow">→</span></a>';
     }
-    var subject = encodeURIComponent("Re-download: " + productName(o.product) + " (order " + (o.id || "") + ")");
-    var mailto = "mailto:" + (CONFIG.email || "") + "?subject=" + subject;
-    return '<a class="link-arrow" href="' + mailto + '">Email us for a fresh copy <span class="arrow">→</span></a>';
+    var ref = o.id ? " (quote order " + escapeHtml(String(o.id)) + ")" : "";
+    return '<a class="link-arrow" href="/contact">Ask for a fresh copy' + ref + ' <span class="arrow">→</span></a>';
   }
 
   /* The lowest-friction place on the whole site to ask for a review: the

@@ -450,7 +450,7 @@ footer .disc{border-top:1px solid #2a3a52;margin-top:22px;padding-top:20px;font-
       <div style="font-family:'Playfair Display',serif;color:#fff;font-size:1.15rem">The Indian Power Sector — A Value Investor's Field Guide</div>
       <div>
         <a class="js-substack" href="#">Read the newsletter</a> &nbsp;·&nbsp;
-        <a class="js-email" href="#">Contact</a>
+        <a href="https://iamgani.com/contact">Contact</a>
       </div>
     </div>
     <div class="disc">
@@ -478,7 +478,7 @@ footer .disc{border-top:1px solid #2a3a52;margin-top:22px;padding-top:20px;font-
     <h3 id="okTitle">Payment successful!</h3>
     <p>Thank you — your download is ready. Tap below. Razorpay has also emailed you a receipt.</p>
     <a id="okDownload" class="btn big" href="#" target="_blank" rel="noopener">Download now →</a>
-    <p class="oksmall">Please download now and keep the file safe. Any trouble? Email <a id="okEmail" href="#">support</a> with your Payment ID.</p>
+    <p class="oksmall">Please download now and keep the file safe. Any trouble? Send your Payment ID through <a href="https://iamgani.com/contact" target="_blank" rel="noopener">the contact form</a>.</p>
     <button class="okclose" onclick="document.getElementById('okModal').style.display='none'">Close</button>
   </div>
 </div>
@@ -493,8 +493,7 @@ footer .disc{border-top:1px solid #2a3a52;margin-top:22px;padding-top:20px;font-
 const CONFIG = {
   workerUrl:    "https://power-guide-pay.winxyz.workers.dev",  // your Cloudflare Worker address
   brandTagline: "Ganesh.S",                 // small text under the logo + in footer
-  substackUrl:  "https://substack.com/@sganesh17",              // your Substack / newsletter URL
-  contactEmail: "sganesh1721@gmail.com"                             // where support emails go
+  substackUrl:  "https://substack.com/@sganesh17"   // your Substack / newsletter URL
 };
 /* ============================================================ */
 
@@ -503,8 +502,6 @@ const CONFIG = {
   document.querySelectorAll('.js-brand').forEach(function(e){e.textContent=CONFIG.brandTagline;});
   document.querySelectorAll('.js-brand2').forEach(function(e){e.textContent="The Power Sector Field Guide";});
   document.querySelectorAll('.js-substack').forEach(function(e){e.href=CONFIG.substackUrl;});
-  document.querySelectorAll('.js-email').forEach(function(e){e.href="mailto:"+CONFIG.contactEmail;});
-  var okE=document.getElementById('okEmail'); if(okE){ okE.href="mailto:"+CONFIG.contactEmail; }
 
   var API=(CONFIG.workerUrl||"").replace(/\/+$/,"");
   var ready = API && API.indexOf("PASTE")===-1;
@@ -530,10 +527,10 @@ const CONFIG = {
                   document.getElementById("okDownload").href=out.url;
                   document.getElementById("okModal").style.display="flex";
                 } else {
-                  alert("Payment received, but auto-verification failed. Please email us your Payment ID ("+resp.razorpay_payment_id+") and we'll send your download right away.");
+                  alert("Payment received, but auto-verification failed. Please send your Payment ID ("+resp.razorpay_payment_id+") through the contact form at iamgani.com/contact and we'll send your download right away.");
                 }
               })
-              .catch(function(){ alert("Payment received. If your download does not appear, email us your Payment ID: "+resp.razorpay_payment_id); });
+              .catch(function(){ alert("Payment received. If your download does not appear, send your Payment ID through the contact form at iamgani.com/contact: "+resp.razorpay_payment_id); });
           },
           modal:{ ondismiss: reset }
         });

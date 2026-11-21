@@ -46,7 +46,8 @@ PAYMENT = ("Which payment methods work?",
            "Outside India: international cards and PayPal, charged in US dollars.")
 REFUND = ("Can I get a refund?",
           "Sales are final, because the files are delivered the moment you pay. "
-          "If a download fails or a file is faulty, email me and you will get a "
+          "If a download fails or a file is faulty, send me a message through the "
+          '<a href="/contact">contact form</a> and you will get a '
           "working copy; if you are ever charged twice, the duplicate is refunded "
           "in full, usually within 5–7 working days. The full terms are on the "
           '<a href="/policies#refund">policies page</a>.')

@@ -49,7 +49,7 @@ PAGES = {
         "website"),
     "contact.html": ("/contact", "contact",
         "Contact | Ganesh S",
-        "Hiring for an equity research role, or a question about one of my studies? Send a message or email me directly. I reply within 24 hours.",
+        "Hiring for an equity research role, or a question about one of my studies? Send a message and I'll reply within 24 hours.",
         None, None, "website"),
     "experience.html": ("/experience", "experience",
         "Professional Record: CA Articleship at K C Mehta & Co | Ganesh S", None, None, None, "website"),

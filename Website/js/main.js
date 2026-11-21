@@ -4,7 +4,6 @@
    ============================================================ */
 const CONFIG = {
   name:             "Ganesh S",
-  email:            "sganesh1721@gmail.com",
 
   // Social links (paste full URLs, starting with https://)
   substackUrl:      "https://sganesh17.substack.com",
@@ -14,7 +13,6 @@ const CONFIG = {
   // and for the Contact page's rows.
   substackSsiUrl:      "https://specialsituationsindia.substack.com",
   substackListingsUrl: "https://listingstracker.substack.com",
-  linkedinUrl:      "https://www.linkedin.com/in/ganesh-s-79b0262a4",
   youtubeUrl:       "https://www.youtube.com/@ganesh_s",
   patreonUrl:       "https://www.patreon.com/c/ganesh_s/shop",
   twitterUrl:       "https://x.com/iam_gani21",
@@ -1694,14 +1692,14 @@ function initPaidCheckout() {
                      them the payment id so support can trace it instantly. */
                   fail(
                     "Payment went through, but confirming it here failed. Your download " +
-                    "link is on its way by email. If it doesn't arrive, send this ID to " +
-                    CONFIG.email + " — " + resp.razorpay_payment_id
+                    "link is on its way by email. If it doesn't arrive, send this ID through the contact form at iamgani.com/contact: " +
+                    resp.razorpay_payment_id
                   );
                 })
                 .catch(function () {
                   fail(
                     "Payment went through. Your link is on its way by email — if it " +
-                    "doesn't arrive, send this ID to " + CONFIG.email + " — " +
+                    "doesn't arrive, send this ID through the contact form at iamgani.com/contact: " +
                     resp.razorpay_payment_id
                   );
                 });
@@ -2034,27 +2032,6 @@ function flushTrackQueue() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  /* [data-copy="email"] copies the address in CONFIG; any other value is
-     copied as written. */
-  document.addEventListener("click", function (e) {
-    var btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    e.preventDefault();
-    var key = btn.getAttribute("data-copy");
-    var text = key === "email" ? CONFIG.email : key;
-    var label = key === "email" ? "Email copied" : "Copied";
-    function fallback() { toast("Copy is blocked here. The address is " + text); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        haptic("success");
-        toast(label);
-        if (key === "email") track("email_copy");
-      }, fallback);
-    } else {
-      fallback();
-    }
-  });
-
   /* Primary buttons get the tap buzz (Android only, see haptic()). */
   document.addEventListener("pointerdown", function (e) {
     if (e.target.closest(".btn--gold")) haptic("tap");
@@ -3074,10 +3051,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var key = el.getAttribute("data-config");
       var val = CONFIG[key];
       if (!val) return;
-      if (el.tagName === "A") {
-        el.href = key === "email" ? "mailto:" + val : val;
-        if (key !== "email") { el.target = "_blank"; el.rel = "noopener"; }
-      }
+      if (el.tagName === "A") { el.href = val; el.target = "_blank"; el.rel = "noopener"; }
     });
     document.querySelectorAll("[data-config-text]").forEach(function (el) {
       var key = el.getAttribute("data-config-text");
@@ -4526,14 +4500,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
       function fallback(msg) {
         status.className = "cf-status is-error";
-        status.textContent = "";
+        // No address on the site to fall back to (Nov 2026), so an older
+        // worker's "Please email me instead." becomes "try again".
         msg = String(msg).replace(/\s*Please email me instead\.?\s*$/, "");
-        status.appendChild(document.createTextNode(msg + " You can email me at "));
-        var a = document.createElement("a");
-        a.href = "mailto:" + CONFIG.email;
-        a.textContent = CONFIG.email;
-        status.appendChild(a);
-        status.appendChild(document.createTextNode("."));
+        status.textContent = /try again/i.test(msg) ? msg : msg + " Please try again in a few minutes.";
       }
 
       function busy(on) {
@@ -4804,8 +4774,8 @@ document.addEventListener("DOMContentLoaded", function () {
       keywords: "experience articleship k c mehta bengaluru tally automation gst audit donor grant non-profit stock audit compliance",
       snippet: "The full three-year articleship: six client businesses, a donor-side grant audit, and the automation of a branch's routine work." },
     { title: "Contact", type: "page", url: "/contact",
-      keywords: "contact email linkedin substack special situations india listings tracker x youtube patreon",
-      snippet: "Email, LinkedIn, Substack, X, YouTube and Patreon." },
+      keywords: "contact message form substack special situations india listings tracker x youtube patreon",
+      snippet: "A contact form, plus Substack, X, YouTube and Patreon." },
     { title: "70 Indian Power Stocks, Screened (Free)", type: "page", url: "/deck",
       keywords: "free pitch deck screen screened 70 stocks companies primers tearsheets power sector value investor's screen download no strings",
       snippet: "Free, 160+ pages: two pages on each of 70 listed power stocks, graded on business quality and on price." },
@@ -4848,7 +4818,7 @@ document.addEventListener("DOMContentLoaded", function () {
       keywords: "contact form message email hiring recruiter collaboration support reply",
       snippet: "The contact form: hiring, research collaboration or product support. I reply within 24 hours." },
     { title: "Elsewhere: Substack, X, YouTube, Patreon", type: "section", url: "/contact#else-h",
-      keywords: "email linkedin substack special situations listings tracker x twitter youtube patreon handles",
+      keywords: "substack special situations listings tracker x twitter youtube patreon handles",
       snippet: "Every other place to find the work." },
     { title: "Hire me", type: "page", url: "/hire",
       keywords: "hire hiring recruiter cv resume availability join notice ca final may 2027 roles samples equity research analyst",

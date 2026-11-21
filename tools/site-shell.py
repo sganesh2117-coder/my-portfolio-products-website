@@ -59,11 +59,6 @@ def wants_cta(rel):
     return rel in CTA_PAGES or rel.startswith("case-studies/")
 
 
-COPY_SVG = ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" '
-            'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
-            '<rect x="9" y="9" width="11" height="11" rx="2"/>'
-            '<path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>')
-
 SEARCH_SVG = ('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" '
               'd="M10.5 3a7.5 7.5 0 015.916 12.096l4.744 4.744-1.06 1.06-4.744-4.744A7.5 7.5 0 1110.5 3zm0 2a5.5 '
               '5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>')
@@ -123,8 +118,7 @@ CTA = (
     '        <p class="micro-label" style="margin-bottom: 1rem;">Next move</p>\n'
     '        <h2>Let\'s talk<span class="accent-dot">.</span></h2>\n'
     '        <div class="footer-cta-actions">\n'
-    '          <a class="btn btn--gold" data-config="email" href="/contact">Email me <span class="arrow" aria-hidden="true">→</span></a>\n'
-    f'          <button class="icon-btn" type="button" data-copy="email" aria-label="Copy email address">{COPY_SVG}</button>\n'
+    '          <a class="btn btn--gold" href="/contact">Send a message <span class="arrow" aria-hidden="true">→</span></a>\n'
     '          <a class="link-arrow" href="/hire">Hiring? Start here <span class="arrow" aria-hidden="true">→</span></a>\n'
     '        </div>\n'
     '      </div>\n'
@@ -140,10 +134,6 @@ def footer_html(cta):
         '        <div class="footer-col footer-brand">\n'
         '          <a class="nav-brand" href="/">Ganesh S<span class="dot">.</span></a>\n'
         '          <p>Equity research built from primary filings. Bengaluru, India.</p>\n'
-        '          <p class="footer-email">\n'
-        '            <a class="link-u" data-config="email" data-config-text="email" href="/contact">Email me</a>\n'
-        f'            <button class="icon-btn icon-btn--sm" type="button" data-copy="email" aria-label="Copy email address">{COPY_SVG}</button>\n'
-        '          </p>\n'
         '        </div>\n'
         '        <nav class="footer-col" aria-label="Hiring">\n'
         '          <p class="footer-h">Hiring</p>\n'
@@ -161,7 +151,6 @@ def footer_html(cta):
         '        </nav>\n'
         '        <nav class="footer-col" aria-label="Elsewhere">\n'
         '          <p class="footer-h">Elsewhere</p>\n'
-        '          <a data-config="linkedinUrl" href="#">LinkedIn</a>\n'
         '          <a data-config="substackUrl" href="#">Substack</a>\n'
         '          <a data-config="twitterUrl" href="#">X</a>\n'
         '          <a data-config="youtubeUrl" href="#">YouTube</a>\n'

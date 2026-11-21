@@ -2437,7 +2437,8 @@ console.log("\n-- /contact: 5 per IP per hour --");
   }
   const sixth = await contactCall(env, CONTACT_OK, "198.51.100.1");
   eq("6th in the hour -> 429", sixth.status, 429);
-  check("429 says to email instead", /email/i.test((await sixth.json()).error));
+  const sixthErr = (await sixth.json()).error;
+  check("429 says to try again later, and gives no address", /try again/i.test(sixthErr) && !/@/.test(sixthErr));
   eq("only five emails went out", emailCalls.length, 5);
   const other = await contactCall(env, CONTACT_OK, "198.51.100.2");
   eq("a different IP is unaffected", other.status, 200);

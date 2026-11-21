@@ -1832,7 +1832,7 @@ const CONTACT_REASONS = ["Hiring, full-time", "Research collaboration", "Product
 const CONTACT_MAX = { name: 80, email: 254, company: 120, message: 4000, page: 200 };
 const CONTACT_MIN_MESSAGE = 10;
 const CONTACT_PER_HOUR = 5;
-const CONTACT_TO_DEFAULT = "sganesh1721@gmail.com"; // the address the site already publishes
+const CONTACT_TO_DEFAULT = "sganesh1721@gmail.com"; // where messages go; never shown on the site
 
 function oneLine(s) {
   return String(s == null ? "" : s).replace(/[\r\n\t]+/g, " ").trim();
@@ -1860,10 +1860,10 @@ async function handleContact(request, env, cors) {
   if (message.length > CONTACT_MAX.message) return bad("message", "Please keep it under " + CONTACT_MAX.message + " characters.");
 
   if (env.EMAIL_ENABLED !== "true" || !env.BREVO_API_KEY)
-    return json({ ok: false, error: "The form is switched off right now. Please email me instead." }, 503, cors);
+    return json({ ok: false, error: "The form is switched off right now. Please try again later." }, 503, cors);
 
   if (await overLimit(env, request, "contact", CONTACT_PER_HOUR))
-    return json({ ok: false, error: "That's a lot of messages in an hour. Please email me instead." }, 429, cors);
+    return json({ ok: false, error: "That's a lot of messages in an hour. Please try again later." }, 429, cors);
 
   let res;
   try {
@@ -1877,7 +1877,7 @@ async function handleContact(request, env, cors) {
     res = null;
   }
   if (!res || !res.ok)
-    return json({ ok: false, error: "That didn't send. Please email me instead." }, 502, cors);
+    return json({ ok: false, error: "That didn't send. Please try again in a few minutes." }, 502, cors);
   return json({ ok: true }, 200, cors);
 }
 

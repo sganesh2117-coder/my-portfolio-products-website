@@ -73,7 +73,7 @@ def unescape(s):
 
 
 def person_website():
-    same = [config(k) for k in ("linkedinUrl", "substackUrl", "twitterUrl", "youtubeUrl",
+    same = [config(k) for k in ("substackUrl", "twitterUrl", "youtubeUrl",
                                 "substackSsiUrl", "substackListingsUrl", "patreonUrl")]
     return [
         {"@context": "https://schema.org", "@type": "Person", "@id": SITE + "/#person",

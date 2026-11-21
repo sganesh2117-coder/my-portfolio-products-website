@@ -717,8 +717,6 @@ h1, h2, h3, .display {
 .footer-col a:hover { color: var(--ink); }
 .footer-brand .nav-brand { font-size: 1.5rem; }
 .footer-brand p { color: var(--muted); max-width: 22rem; margin-top: 0.4rem; }
-.footer-email { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.6rem; }
-.footer-email a { color: var(--ink); }
 
 .footer-meta {
   display: flex;
@@ -3451,7 +3449,6 @@ main:focus { outline: none; }
 .home-talk h2 .accent-dot { color: var(--accent); }
 .home-talk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
 .home-talk-row + .home-talk-row { margin-top: 1.1rem; }
-.home-talk-addr { color: var(--muted); font-size: 0.95rem; }
 
 /* ============================================================
    CASE STUDIES (/work/<slug>) AND THE WORK INDEX (redesign, phase 3)

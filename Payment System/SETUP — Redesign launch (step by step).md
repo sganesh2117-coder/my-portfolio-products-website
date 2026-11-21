@@ -43,7 +43,13 @@ It takes about **20 minutes**, plus ten minutes of checking.
    - The worker no longer sells or delivers it. Links already emailed for it stop working, and it disappears from buyers' purchase libraries. A cart that held EPC with other products still delivers the others.
    - **Both research bundles lose it and get cheaper:** the Research Starter is now **₹799 / $23.99** (was ₹999), the Complete Research Library **₹1,199 / $33.99** (was ₹1,499). Past bundle buyers keep everything else in their bundle.
    - Anyone who paid for EPC has lost it, so you may want to refund them. The "Who downloaded or bought what" section below shows how to find them.
-11. **No phone number and no CV anywhere.** The CV page and the CV PDF are deleted, and every "Download CV" button is gone. `/hire` and `/contact` say both are sent on request by email. Old CV links (`/cv`, `/assets/Ganesh-S-CV.pdf`) now open `/hire`.
+11. **No phone number, CV, email address or LinkedIn anywhere.**
+   - The CV page and the CV PDF are deleted. Old CV links (`/cv`, `/assets/Ganesh-S-CV.pdf`) now open `/hire`.
+   - Every "Email me" button now says **"Send a message"** and opens the contact form. The copy-email buttons and every LinkedIn link are gone, including from the data Google reads.
+   - `/hire` and `/contact` say the CV and phone number are sent on request.
+   - The Policies page sends buyers to the contact form ("Product support") for help, refunds and data requests. So do the payment-problem messages.
+   - Messages from the form still land in your Gmail. When you reply, that person sees your address, so that stays your choice each time.
+   - The old Field Guide site (the `Landing Page` folder) has had the same clean-up. See the end of Part 3.
 
 **The order matters:** the shop worker goes up **before** the website.
 Otherwise the new contact form answers "That didn't send" until it does.
@@ -74,7 +80,7 @@ Be signed in to these two, in two browser tabs:
 
 **No new secrets.** The contact form uses the Brevo key and the
 `EMAIL_ENABLED` setting the worker already has. Messages go to
-**sganesh1721@gmail.com**, the address the site already shows. To send them
+**sganesh1721@gmail.com**. The site never shows that address; only the worker knows it. To send them
 somewhere else, add a variable called `CONTACT_TO` with that address (same
 screen as Part 2).
 
@@ -158,6 +164,16 @@ Drag the **`Website`** folder onto Netlify's deploy box, the same way you always
 There is a new file in it called **`_headers`** (no extension). Netlify reads
 it and sends the security headers. **Leave it in the folder.**
 
+### Then the old Field Guide site
+
+Your old landing page (the **`Landing Page`** folder) is a separate Netlify
+site. Its email address is gone too: its Contact link, its "any trouble?" line
+and its policies now point to `iamgani.com/contact`. Put it up **after** the
+website above, so that page exists when people click through.
+
+1. Netlify → your list of sites → click the **old landing-page site** (not iamgani.com).
+2. **Deploys** → drag the **`Landing Page`** folder onto the box.
+
 ---
 
 # PART 4 — Check it all, as a visitor would (10 min)
@@ -172,6 +188,7 @@ Open your site in a **private / incognito window**, so you see the new version, 
    - `iamgani.com/favicon.ico` (the small icon)
    - And two that should **not** load: `iamgani.com/oriana-power` and `iamgani.com/renewable-epc` both show the "page not found" page.
    - And the old CV link: `iamgani.com/assets/Ganesh-S-CV.pdf` opens the `/hire` page, not a PDF.
+   - Scroll to the footer of any page: no email address and no LinkedIn. "Send a message" opens the contact form.
 2. **Send yourself a message.**
    - Go to `iamgani.com/contact`.
    - Fill in the form with your own name and a *different* email of yours, pick any reason, and press Send.
@@ -233,7 +250,7 @@ the policy is switched on, or that one page's checkout would stop working.
 
   | Form | Limit | What happens past it |
   |---|---|---|
-  | Contact | 5 per connection | "That's a lot of messages in an hour. You can email me at…" with your address |
+  | Contact | 5 per connection | "That's a lot of messages in an hour. Please try again later." |
   | Free downloads and "notify me" | 20 per connection | The file still downloads on screen; no email is sent and nothing is recorded |
   | "Lost a download?" | 10 per connection, and 3 per email address | The page shows its usual "a link is on its way", but no email is sent |
   | Reviews | 10 per connection | "Please try again later" |
