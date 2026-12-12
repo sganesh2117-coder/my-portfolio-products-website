@@ -84,7 +84,7 @@ const ITEMS = {
      hold. Its FILES row stays (past buyers keep their download) and it stays
      in MIXABLE (old carts must still parse), but with no ITEMS row nothing
      can charge for it again -- see resolveItem and RETIRED. */
-  checklist:      { name: "The Master Investment Checklist",         INR:  9900, USD:  599 }, // ₹99  / $5.99
+  checklist:      { name: "The Master Investment Checklist",         INR: 14900, USD:  699 }, // ₹149 / $6.99 (₹99 / $5.99 until 2026-12)
   "checklist-ai": { name: "Master Investment Checklist + AI Skill",  INR: 29900, USD: 1199 }, // ₹299 / $11.99
 
   /* ---- AI tools & skills, added 2026. Windows software and AI skills
@@ -110,6 +110,22 @@ const ITEMS = {
   buybacks:        { name: "Indian Buybacks Decoded",                 INR: 29900, USD:  799 }, // ₹299 / $7.99
   "buybacks-data": { name: "Indian Buybacks Decoded — Data Edition",  INR: 49900, USD: 1199 }, // ₹499 / $11.99
 
+  /* ---- Book 1 of Renewable EPC Decoded. Two TIERS of one book: Book + Data is
+     the same PDF plus the DataBook and the model template, so the pair is
+     mutually exclusive in a cart. On sale 2026-11 at ₹349, taken down
+     2026-11-19, back since 2026-12 at ₹399. ---- */
+  epc:        { name: "Solar, Wind & BESS EPC Decoded",               INR: 39900, USD:  999 }, // ₹399 / $9.99
+  "epc-data": { name: "Solar, Wind & BESS EPC Decoded — Book + Data", INR: 49900, USD: 1199 }, // ₹499 / $11.99
+
+  /* ---- The grid, added 2026-12. A report, a map of the listed companies, and
+     the two together. td-both contains both of the others, so it excludes each
+     of them; a cart holding the two separately is charged as td-both, see
+     mergeTiers(). ---- */
+  td:         { name: "Transmission, Distribution & Transformers Explained", INR: 39900, USD:  999 }, // ₹399 / $9.99
+  "td-map":   { name: "India T&D Equipment Map (PDF + Excel)",        INR: 14900, USD:  699 }, // ₹149 / $6.99
+  "td-both":  { name: "Transmission, Distribution & Transformers — Report + Map", INR: 49900, USD: 1199 }, // ₹499 / $11.99
+  "power-map": { name: "The Indian Power Sector, Mapped (PDF + Excel)", INR: 14900, USD: 699 }, // ₹149 / $6.99
+
   /* The paid blog post is deliberately NOT here yet. Its unlock page has a
      bespoke paywall (live geo-priced render, its own unlock state) that the
      shared checkout modal does not reproduce, and it is the lowest-value
@@ -128,6 +144,8 @@ const FILES = {
   "book-sample":             "IES-Power-Field-Guide-Sample.pdf",
   "buybacks-sample":         "Indian_Buybacks_Decoded_Sample.pdf",
   "checklist-sample":        "Master-Investment-Checklist-Sample.pdf",
+  "epc-sample":              "RenW-EPC-Book1-Teaser.pdf",
+  "td-sample":               "TD-Transformers-Sample.pdf",
   /* ^ Free sample chapters, email-gated through /lead (2026-11). Never
      reviewable -- see SAMPLES -- so fourteen pages can't rate the book. */
   "html-to-mp4":             "HTML-to-MP4-Studio.zip",
@@ -146,6 +164,12 @@ const FILES = {
   "ipo-bot":                 "IPO-Analyser-Bot.zip",
   buybacks:                  "Indian_Buybacks_Decoded.pdf",
   "buybacks-data":           "Indian_Buybacks_Decoded_Data_Edition.zip",
+  epc:                       "RenW-EPC-Book1.pdf",
+  "epc-data":                "RenW-EPC-Book1-Data-Edition.zip",
+  td:                        "TD-Transformers-Explained.pdf",
+  "td-map":                  "India-TD-Equipment-Map.zip",
+  "td-both":                 "TD-Report-and-Map.zip",
+  "power-map":               "Indian-Power-Sector-Mapped.zip",
 };
 
 /* Items delivered from somewhere other than R2, mapping product id -> the name
@@ -236,9 +260,10 @@ const BUNDLES = {
      in bundle-tools: the two tiers never appear in the same order. */
   "bundle-ultimate-v3":    { name: "The Complete Research Library",
                              parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data",
-                                     "deck", "ttl"],
-                             INR: 119900, USD: 3399 },
-  /* ^ 2026-11. Every paid study: the Field Guide's Complete Bundle, the
+                                     "deck", "ttl"] },
+  /* ^ RETIRED 2026-12, superseded by bundle-ultimate-v4 (the EPC book is back
+     and the T&D report is new). Parts kept, override removed, same reasons as
+     bundle-ultimate above. Original note: 2026-11. Every paid study: the Field Guide's Complete Bundle, the
      checklist with the AI skill, the Special Situations Playbook and the
      buyback Data Edition. ₹399 + ₹299 + ₹299 + ₹499 = ₹1,496 list; sold at
      ₹1,199, 19.9% off. $41.96 list; $33.99.
@@ -252,22 +277,49 @@ const BUNDLES = {
      from ₹1,499 / $39.99 back to ₹1,199. */
   "bundle-research-v3":    { name: "The Research Starter",
                              parts: ["book", "checklist", "sss-playbook", "buybacks",
-                                     "deck", "ttl"],
-                             INR: 79900, USD: 2399 },
-  /* ^ 2026-11. The reading: ₹299 + ₹99 + ₹299 + ₹299 = ₹996 list; sold at
+                                     "deck", "ttl"] },
+  /* ^ RETIRED 2026-12, superseded by bundle-research-v4. Original note: 2026-11. The reading: ₹299 + ₹99 + ₹299 + ₹299 = ₹996 list; sold at
      ₹799, 19.8% off. $29.96 list; $23.99. Plus the same two free parts as
      the Library. It was ₹999 / $29.99 until a study was withdrawn from it on
      2026-11-19, in place, as above. */
+
+  /* ---- 2026-12: the three research bundles on sale now. `gifts` are products
+     that carry a price of their own everywhere else but come free inside the
+     bundle: they are delivered like any part, add ₹0 to the price and the list
+     price, and a cart that holds them as well is still the same bundle. The
+     free research (deck, ttl) stays in `parts`, as before, because it has no
+     price anywhere. ---- */
+  "bundle-ultimate-v4":    { name: "The Complete Research Library",
+                             parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data",
+                                     "epc-data", "td", "deck", "ttl"],
+                             gifts: ["td-map", "power-map"],
+                             INR: 169900, USD: 4499 },
+  /* ^ ₹399 + ₹299 + ₹299 + ₹499 + ₹499 + ₹399 = ₹2,394 list; sold at ₹1,699,
+     29% off. $63.94 list; $44.99. */
+  "bundle-research-v4":    { name: "The Research Starter",
+                             parts: ["book", "checklist", "sss-playbook", "buybacks",
+                                     "epc", "td", "deck", "ttl"],
+                             gifts: ["td-map", "power-map"],
+                             INR: 129900, USD: 3599 },
+  /* ^ ₹299 + ₹149 + ₹299 + ₹299 + ₹399 + ₹399 = ₹1,844 list; sold at ₹1,299,
+     29.6% off. $50.94 list; $35.99. */
+  "bundle-energy":         { name: "The Power Sector Bundle",
+                             parts: ["bundle", "epc-data", "td", "deck", "ttl"],
+                             gifts: ["td-map", "power-map"],
+                             INR: 99900, USD: 2499 },
+  /* ^ Everything here on Indian power. ₹399 + ₹499 + ₹399 = ₹1,297 list; sold
+     at ₹999, 23% off. $31.97 list; $24.99. */
 };
 
 /* Bundles still delivered for past orders but no longer SOLD. /checkout
    refuses them; /verify, /webhook and /library still resolve them, because
    they keep their parts and their ITEMS rows. Every bundle that CHARGED for
-   ttl is here: Triveni is free now. The two v3 bundles also hold ttl, but as a
+   ttl is here: Triveni is free now. The bundles since v3 also hold ttl, but as a
    free part worth ₹0, beside the other free research. */
 const RETIRED = new Set(["bundle-ttl-checklist", "bundle-book-ttl", "bundle-complete",
                          "bundle-ultimate", "bundle-research",
-                         "bundle-ultimate-v2", "bundle-research-v2"]);
+                         "bundle-ultimate-v2", "bundle-research-v2",
+                         "bundle-ultimate-v3", "bundle-research-v3"]);
 
 /* ---- Bundle price overrides ----------------------------------------------
    Until 2026-09 every bundle price was derived: discounted() took 10% off the
@@ -317,12 +369,11 @@ for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
    orphan the rows in D1 that name them. */
 const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
                  "sss-playbook", "sss-bot", "ipo-bot", "transcriber", "any2md",
-                 "sss-scanner", "buybacks", "buybacks-data", "epc", "epc-data"];
-/* ^ APPENDED, never reordered -- see the paragraph above. "epc" and
-   "epc-data" were withdrawn 2026-11-19 and stay here for the same reason as
-   ttl: carts already sold must still parse. With no ITEMS row and no FILES
-   row nothing can sell or deliver them (see withdrawn()). The five new ids
-   are the paid AI tools; the two free tools are deliberately absent, because
+                 "sss-scanner", "buybacks", "buybacks-data", "epc", "epc-data",
+                 "td", "td-map", "td-both", "power-map"];
+/* ^ APPENDED, never reordered -- see the paragraph above. An id withdrawn from
+   sale stays here, as ttl does: carts already sold must still parse. The five
+   ids from sss-playbook on are the paid AI tools; the two free tools are deliberately absent, because
    a cart line worth ₹0 would make the 10% discount arithmetic meaningless
    and there is nothing to charge for. They are given away at /lead instead. */
 
@@ -330,7 +381,8 @@ const MIXABLE = ["ttl", "book", "bundle", "checklist", "checklist-ai",
    the same files twice. */
 const MIX_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
                        ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"],
-                       ["buybacks", "buybacks-data"]];
+                       ["buybacks", "buybacks-data"], ["epc", "epc-data"],
+                       ["td", "td-both"], ["td-map", "td-both"]];
 /* Note what is NOT here: sss-playbook alongside sss-scanner. Neither contains
    the other, so a cart holding both is a legitimate basket -- it is just a
    worse deal than the ₹499 combo, which is why the page marks the combo as
@@ -352,6 +404,28 @@ function parseMix(id) {
   return MIXABLE.filter((part) => raw.includes(part));
 }
 
+/* The T&D report and its map, ticked one by one, ARE the ₹499 tier. Left alone
+   the formula would ask ₹489 for the pair on its own and ₹548 less 10% inside a
+   bigger cart, so the same two files would have two prices. Merged, the pair is
+   always the product the page sells, at the price the page shows. */
+const MERGES = [{ of: ["td", "td-map"], into: "td-both" }];
+function mergeTiers(parts) {
+  let out = parts;
+  for (const { of, into } of MERGES) {
+    if (of.every((part) => out.includes(part)))
+      out = out.filter((part) => !of.includes(part)).concat(into);
+  }
+  return MIXABLE.filter((part) => out.includes(part));
+}
+/* The reverse, for comparing a cart with a bundle that holds the report as a
+   part and the map as a gift. */
+function splitTiers(parts) {
+  return parts.flatMap((part) => {
+    const merge = MERGES.find((m) => m.into === part);
+    return merge ? merge.of : [part];
+  });
+}
+
 function mixId(parts) {
   return "mix:" + parts.join("+");
 }
@@ -369,7 +443,10 @@ function mixId(parts) {
 function canonicalProductId(id) {
   const parts = parseMix(id);
   if (!parts) return id;
-  return bundleMatching(parts) || mixId(parts);
+  const bundle = bundleMatching(parts);
+  if (bundle) return bundle;
+  const merged = mergeTiers(parts);
+  return merged.length === 1 ? merged[0] : mixId(merged);
 }
 
 /* The advertised bundle a hand-built cart is equivalent to, or null.
@@ -381,13 +458,16 @@ function canonicalProductId(id) {
    loop above takes Math.min of the override and the derived price, a matched
    bundle can never be the dearer of the two. */
 function bundleMatching(parts) {
-  const want = parts.slice().sort().join("+");
+  const cart = splitTiers(parts);
   for (const [bundleId, bundle] of Object.entries(BUNDLES)) {
     if (bundle.INR == null && bundle.USD == null) continue;
     // Free parts (bundle-tools carries two) are not in MIXABLE, so they can
     // never appear in a cart and must not be compared against one.
     const paid = bundle.parts.filter((part) => ITEMS[part] && !BUNDLES[part]);
-    if (paid.slice().sort().join("+") === want) return bundleId;
+    // A gift in the cart changes nothing: the bundle delivers it anyway, at ₹0.
+    const gifts = bundle.gifts || [];
+    const want = cart.filter((part) => !gifts.includes(part));
+    if (paid.slice().sort().join("+") === want.sort().join("+")) return bundleId;
   }
   return null;
 }
@@ -429,7 +509,7 @@ function resolveItem(id) {
    delivers exactly itself, which is why the rest of the worker can treat both
    cases identically. */
 export function componentsFor(id) {
-  if (BUNDLES[id]) return BUNDLES[id].parts.slice();
+  if (BUNDLES[id]) return BUNDLES[id].parts.concat(BUNDLES[id].gifts || []);
   const mixed = parseMix(id);
   if (mixed) return mixed;
   return [id];
@@ -474,12 +554,14 @@ const FREE_NAMES = {
   "book-sample":      "The Indian Power Sector Field Guide — Free Sample",
   "buybacks-sample":  "Indian Buybacks Decoded — Free Sample",
   "checklist-sample": "The Master Investment Checklist — Free Sample",
+  "epc-sample":       "Solar, Wind & BESS EPC Decoded — Free Sample",
+  "td-sample":        "Transmission, Distribution & Transformers — Free Sample",
 };
 
 /* Free sample chapters. A sample is a taste of a paid book, not the book, so
    it is never reviewable: its downloader gets no "rate this" email from the
    cron, and cannot put stars on the paid product's page. */
-const SAMPLES = new Set(["book-sample", "buybacks-sample", "checklist-sample"]);
+const SAMPLES = new Set(["book-sample", "buybacks-sample", "checklist-sample", "epc-sample", "td-sample"]);
 
 /* One signed link per component, named so a receipt listing seven of them is
    still readable. Single-item products come back as a one-entry array, so
@@ -1304,6 +1386,12 @@ const REVIEW_PAGES = {
   "fin-model": "fin-model",
   buybacks: "indian-buybacks",
   "buybacks-data": "indian-buybacks",
+  epc: "renewable-epc",
+  "epc-data": "renewable-epc",
+  td: "transmission-distribution",
+  "td-map": "transmission-distribution",
+  "td-both": "transmission-distribution",
+  "power-map": "power-sector-map",
   deck: "deck",
 };
 

@@ -91,10 +91,21 @@ document.addEventListener("DOMContentLoaded", function () {
     "bundle-complete": "The Complete Research Library",
     buybacks: "Indian Buybacks Decoded",
     "buybacks-data": "Indian Buybacks Decoded — Data Edition",
+    epc: "Solar, Wind & BESS EPC Decoded",
+    "epc-data": "Solar, Wind & BESS EPC Decoded — Book + Data",
+    "epc-sample": "Solar, Wind & BESS EPC Decoded — Free Sample",
     "book-sample": "The Indian Power Sector Field Guide — Free Sample",
     "buybacks-sample": "Indian Buybacks Decoded — Free Sample",
     "checklist-sample": "The Master Investment Checklist — Free Sample",
+    td: "Transmission, Distribution & Transformers Explained",
+    "td-map": "India T&D Equipment Map (PDF + Excel)",
+    "td-both": "Transmission, Distribution & Transformers — Report + Map",
+    "td-sample": "Transmission, Distribution & Transformers — Free Sample",
+    "power-map": "The Indian Power Sector, Mapped (PDF + Excel)",
     "bundle-research-v3": "The Research Starter",
+    "bundle-research-v4": "The Research Starter",
+    "bundle-ultimate-v4": "The Complete Research Library",
+    "bundle-energy": "The Power Sector Bundle",
     "bundle-ultimate-v3": "The Complete Research Library"
   };
   function productName(key) {

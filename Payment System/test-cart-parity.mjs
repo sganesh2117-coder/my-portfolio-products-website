@@ -45,6 +45,13 @@ const MIX_EXCLUSIVE  = grab(server, "const MIX_EXCLUSIVE = [", "];");
    worker must not price it -- Triveni since 2026-11. */
 const LIVE = CART_ITEMS.filter((i) => !i.retired);
 
+/* The T&D report and its map, ticked together, are charged as the tier that
+   holds both. Read from each file, like everything else here. */
+const CART_MERGES = grab(client, "const CART_MERGES = [", "];");
+const MERGES      = grab(server, "const MERGES = [", "];");
+const merge = (parts) => MERGES.reduce((out, m) => m.of.every((p) => out.includes(p))
+  ? out.filter((p) => !m.of.includes(p)).concat(m.into) : out, parts);
+
 let bad = 0;
 const fail = (...m) => { console.log("  FAIL ", ...m); bad++; };
 const pass = (...m) => console.log("  ok   ", ...m);
@@ -64,6 +71,10 @@ const norm = (pairs) => pairs.map((p) => [...p].sort().join("|")).sort().join(" 
 if (norm(CART_EXCLUSIVE) !== norm(MIX_EXCLUSIVE))
   fail("CART_EXCLUSIVE", norm(CART_EXCLUSIVE), "!= MIX_EXCLUSIVE", norm(MIX_EXCLUSIVE));
 else pass("CART_EXCLUSIVE and MIX_EXCLUSIVE forbid the same pairs");
+
+if (JSON.stringify(CART_MERGES) !== JSON.stringify(MERGES))
+  fail("CART_MERGES", JSON.stringify(CART_MERGES), "!= MERGES", JSON.stringify(MERGES));
+else pass("CART_MERGES and MERGES fold the same pairs");
 
 /* ---- 3. Every advertised price matches the price that will be charged ---- */
 console.log("\n-- single-item prices agree --");
@@ -86,23 +97,52 @@ const discount = (sum, cur) => cur === "USD"
   ? Math.floor((sum * 0.9) / 100) * 100 - 1
   : Math.floor((sum * 0.9) / 1000) * 1000 - 100;
 
-let carts = 0;
+/* The popup's own cartTotal()/cartOrderId() and the worker's own
+   canonicalProductId()/resolveItem(), lifted out of the two files and run
+   side by side. Re-deriving the price here would only test this file. */
+function lift(src, from, to) {
+  const a = src.indexOf(from), b = src.indexOf(to, a);
+  if (a < 0 || b < 0) throw new Error("not found: " + from + " … " + to);
+  return src.slice(a, b);
+}
+const popup = new Function(
+  lift(client, "const BUNDLES = [", "/* Display names for the bundle parts.") +
+  lift(client, "const CART_ITEMS = [", "/* The sections the cart popup draws") +
+  lift(client, "function cartItem(id)", "/* Given a list of ids, drop the cheaper half") +
+  lift(client, "/* Undiscounted sum of a cart", "/* The heading over the email form.") +
+  "return { total: cartTotal, id: cartOrderId };")();
+const shop = new Function(
+  lift(server, "const ITEMS = {", "/* slug -> R2 object key") +
+  lift(server, "const BUNDLES = {", "/* Bundles still delivered for past orders") +
+  lift(server, "for (const [bundleId, bundle] of Object.entries(BUNDLES))", "/* ---- CUSTOM BUNDLES") +
+  lift(server, "const MIXABLE = [", "/* The product ids a purchase actually delivers.") +
+  "return { canonical: canonicalProductId, item: resolveItem };")();
+
+let carts = 0, folded = 0;
 const liveIds = LIVE.map((i) => i.id);
+const MIX_MASKS = MIX_EXCLUSIVE.map(([a, b]) => (1 << liveIds.indexOf(a)) | (1 << liveIds.indexOf(b)));
 for (let mask = 1; mask < (1 << liveIds.length); mask++) {
+  if (MIX_MASKS.some((m) => (mask & m) === m)) continue;
   const parts = liveIds.filter((_, i) => mask & (1 << i));
   if (parts.length < 2) continue;
-  if (MIX_EXCLUSIVE.some(([a, b]) => parts.includes(a) && parts.includes(b))) continue;
   carts++;
+  const sent = popup.id(parts);                  // what the browser asks for
+  const id = shop.canonical(sent);               // what the worker records
+  const item = shop.item(id);                    // what the worker charges
+  if (!item) { fail(parts.join("+"), "the worker cannot price", id); continue; }
+  if (sent !== id) fail(parts.join("+"), "popup names it", sent, "worker", id);
+  if (id.startsWith("bundle-")) folded++;
   for (const cur of ["INR", "USD"]) {
-    const sum    = parts.reduce((t, id) => t + ITEMS[id][cur], 0);
-    const shown  = discount(parts.reduce((t, id) => t + CART_ITEMS.find((i) => i.id === id).price[cur], 0), cur);
-    const charged = discount(sum, cur);
-    if (shown !== charged) fail(parts.join("+"), cur, "popup", shown, "worker", charged);
-    // The popup promises "10% off". Flooring must never land above that.
-    else if (charged > sum * 0.9) fail(parts.join("+"), cur, "saving is under the advertised 10%");
-    else if (cur === "INR") pass(parts.join("+"), "\u20b9" + charged / 100, "(was \u20b9" + sum / 100 + ")");
+    const shown = popup.total(parts, cur);
+    if (shown !== item[cur]) fail(parts.join("+"), cur, "popup", shown, "worker", item[cur]);
+    const sum = parts.reduce((t, p) => t + ITEMS[p][cur], 0);
+    // The popup promises "10% off". Flooring must never land above that. (A
+    // pair that merges into its tier is priced as that tier instead.)
+    if (merge(parts).length > 1 && item[cur] > sum * 0.9)
+      fail(parts.join("+"), cur, "saving is under the advertised 10%");
   }
 }
+pass(carts + " carts: same id and same price on both sides, " + folded + " of them a ready-made bundle");
 
 /* ---- 5. The ready-made bundles -------------------------------------------
    Since 2026-09 the three advertised bundles carry hand-set prices instead of
@@ -122,8 +162,10 @@ for (const b of CLIENT_BUNDLES) {
 
   // The worker's parts list includes the free tools; the popup keeps those in
   // freeParts so they never inflate the struck-through "list" price.
+  // `gifts` (the maps) have a price elsewhere and come free here, so they sit
+  // in freeParts too.
   const paid = server_.parts.filter((p) => ITEMS[p]);
-  const free = server_.parts.filter((p) => !ITEMS[p]);
+  const free = server_.parts.filter((p) => !ITEMS[p]).concat(server_.gifts || []);
   if (paid.slice().sort().join("+") !== b.parts.slice().sort().join("+"))
     fail(b.id, "paid parts", b.parts.join("+"), "!= worker", paid.join("+"));
   else if (free.slice().sort().join("+") !== (b.freeParts || []).slice().sort().join("+"))

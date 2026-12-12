@@ -37,7 +37,8 @@ START = "  <!-- structured-data:start · written by tools/structured-data.py -->
 END = "  <!-- structured-data:end -->\n"
 
 PAID_PAGES = ["special-situations.html", "indian-buybacks.html", "field-guide.html",
-              "checklist.html", "ipo-bot.html",
+              "renewable-epc.html", "transmission-distribution.html",
+              "power-sector-map.html", "checklist.html", "ipo-bot.html",
               "transcriber.html", "markdown-converter.html"]
 
 
@@ -86,7 +87,7 @@ def person_website():
                      "addressRegion": "Karnataka", "addressCountry": "IN"},
          "knowsAbout": ["Equity research", "Financial statement analysis",
                         "Valuation", "Forensic accounting", "Special situations",
-                        "Share buybacks", "Indian power sector",
+                        "Share buybacks", "Indian power sector", "Renewable energy EPC",
                         "Financial modelling"],
          "sameAs": [u for u in same if u]},
         {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website",

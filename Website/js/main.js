@@ -124,6 +124,60 @@ const PAID_POSTS = [
    which kind each one is. */
 const PRODUCTS = [
   /* ---- RESEARCH ---- */
+  {
+    id:           "epc",
+    kind:         "paid",
+    shelf:        "flagship",
+    rank:         5,
+    label:        "Book + data · 495 pages",
+    short:        "How EPC works in Indian renewables, from first principles to valuing a listed contractor.",
+    group:        "research",
+    badge:        "Book + data · 495 pages · Nov 2026",
+    title:        "Solar, Wind & BESS EPC Decoded",
+    blurb:        "How engineering, procurement and construction works in Indian renewables, from first principles to valuing a listed contractor. 29 chapters, 19 companies studied in depth, and one real plant followed from tender to tariff.",
+    priceDisplay: "₹399",
+    priceFrom:    true,
+    reviewIds:    ["epc", "epc-data"],
+    cartId:       "epc",
+    image:        "/assets/covers/epc-3d.webp",
+    url:          "/renewable-epc",
+    cta:          "View both tiers"
+  },
+  {
+    id:           "td",
+    kind:         "paid",
+    shelf:        "flagship",
+    rank:         4,
+    label:        "Report + map · 339 pages",
+    short:        "Every machine and part of India's grid, from the science up, and the listed companies that make it.",
+    group:        "research",
+    badge:        "Report · map + Excel · 339 pages · Dec 2026",
+    title:        "Transmission, Distribution & Transformers Explained",
+    blurb:        "A big power transformer weighs as much as three hundred cars, wastes less than half a percent of what goes through it and has a waiting list of up to two years. This opens up every machine on India's grid, part by part: what it does, what it is made of, why that material, how it fails and which listed company makes it. 14 chapters, 222 pictures and charts, no engineering needed.",
+    priceDisplay: "₹399",
+    reviewIds:    ["td", "td-map", "td-both"],
+    cartId:       "td",
+    image:        "/assets/covers/td-3d.webp",
+    url:          "/transmission-distribution",
+    cta:          "View all three tiers"
+  },
+  {
+    id:           "power-map",
+    kind:         "paid",
+    shelf:        "flagship",
+    rank:         6,
+    label:        "Map · PDF + Excel",
+    short:        "All 572 listed companies in Indian power and energy, sorted into 58 segments, in a PDF and an Excel workbook.",
+    group:        "research",
+    badge:        "PDF + Excel · 572 companies · Dec 2026",
+    title:        "The Indian Power Sector, Mapped",
+    blurb:        "Every listed company on the chain from the coal pit to the meter, placed by what actually earns its revenue: 572 companies in 58 segments, each with its niche, how exposed it is, its business model and the main numbers. A 103-page PDF and an Excel workbook you can filter.",
+    priceDisplay: "₹149",
+    cartId:       "power-map",
+    image:        "/assets/covers/power-map-3d.webp",
+    url:          "/power-sector-map",
+    cta:          "See what's inside"
+  },
   /* Free since 2026-11. A company deep dive is single-company research, which
      cannot be sold without a SEBI research-analyst registration, so the whole
      kit is given away. The 10-page preview card it used to have is gone. */
@@ -232,7 +286,7 @@ const PRODUCTS = [
     badge:        "Framework · 2026 Edition",
     title:        "The Master Investment Checklist",
     blurb:        "594 questions across 13 parts, in the order they actually have to be asked — the working discipline of Munger, Buffett and Li Lu, with a genuine India layer. Ships with an 18-sheet tracker, and an AI-skill tier that gathers the source material for you.",
-    priceDisplay: "₹99",
+    priceDisplay: "₹149",
     priceFrom:    true,
     reviewIds:    ["checklist", "checklist-ai"],
     cartId:       "checklist",
@@ -568,6 +622,13 @@ const JOURNEY = [
         meta:  "606 buybacks · 2,337 SEBI filings · a rule tested out of sample",
         href:  "/work/indian-buybacks",
         cta:   "See the work"
+      },
+      {
+        year: "Nov 2026", lane: "work",
+        title: "Solar, Wind &amp; BESS EPC Decoded",
+        meta:  "495 pages · 29 chapters · 19 company studies",
+        href:  "/work/renewable-epc",
+        cta:   "See the work"
       }
     ]
   }
@@ -620,6 +681,13 @@ const WORK_SEARCH = [
     "url": "/work/power-sector-field-guide",
     "keywords": "power sector field guide india energy value chain coal solar wind hydro transmission distribution discoms storage exchange iex financiers pfc rec valuation sector research case study sector research industry analysis valuation primary-source research data analysis report writing",
     "snippet": "194 listed companies mapped across fifteen links, each explained from the physics up."
+  },
+  {
+    "title": "Case study: Solar, Wind & BESS EPC Decoded",
+    "type": "work",
+    "url": "/work/renewable-epc",
+    "keywords": "renewable epc solar wind bess battery storage contractor sterling wilson waaree suzlon inox seci rajnandgaon databook valuation sector research case study sector research financial modelling valuation forensic accounting data analysis report writing",
+    "snippet": "One real plant, ₹944.67 crore line by line, followed through 29 chapters and 19 company studies."
   },
   {
     "title": "Case study: 70 Indian Power Stocks, Screened",
@@ -775,7 +843,7 @@ function wireLeadCapture(opts) {
    same reason the worker uses them: no floating-point rupees.
    ============================================================ */
 const BUNDLES = [
-  /* Three ready-made orders. Any OTHER combination is built in the cart popup,
+  /* Four ready-made orders. Any OTHER combination is built in the cart popup,
      which prices it at the same 10% -- these exist because "everything of one
      kind" is a decision a buyer can make in one second, and building the same
      basket by hand is seven taps.
@@ -787,21 +855,40 @@ const BUNDLES = [
      parts, because a buyer's library reads a bundle's contents live -- editing
      the old ones would have given everyone who already bought them the study
      for free. The worker keeps the old ids so those orders still resolve. */
-  /* The -v3 ids replaced the -v2s on 2026-11, when Triveni went free. Later
-     the same week the Library gained the Special Situations Playbook and both
-     gained the free research as free parts, in place: adding to a bundle only
-     ever gives its past buyers more. On 2026-11-19 a withdrawn study came out
-     of both, also in place, and they dropped to their pre-v3 prices. */
+  /* The -v3 ids replaced the -v2s on 2026-11, when Triveni went free, and the
+     -v4 ids replaced those on 2026-12, when the EPC book came back and the T&D
+     report arrived. Same reason for new ids every time.
+
+     freeParts are delivered with the order at ₹0. Four of them here: the free
+     research, and the two maps, which cost ₹149 each everywhere else. A cart
+     that holds the bundle's parts and a map as well is still this bundle, see
+     cartBundleFor(). In the worker the maps are called `gifts`. */
   {
-    id:    "bundle-ultimate-v3",
+    id:    "bundle-ultimate-v4",
     name:  "The Complete Research Library",
-    blurb: "Every paid study published here, in one order, with the data wherever there is any — and the free research thrown in.",
-    parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data"],
-    /* The free research, delivered with the order at ₹0 -- same mechanism as
-       the free tools in bundle-tools below. */
-    freeParts: ["deck", "ttl"],
-    price: { INR: 119900, USD: 3399 },
-    list:  { INR: 149600, USD: 4196 }
+    blurb: "Every paid study published here, with the data wherever there is any. Both company maps and the free research come with it.",
+    parts: ["bundle", "checklist-ai", "sss-playbook", "buybacks-data", "epc-data", "td"],
+    freeParts: ["td-map", "power-map", "deck", "ttl"],
+    price: { INR: 169900, USD: 4499 },
+    list:  { INR: 239400, USD: 6394 }
+  },
+  {
+    id:    "bundle-research-v4",
+    name:  "The Research Starter",
+    blurb: "The reading, without the software or the datasets: three studies of Indian power, the buyback study, a discipline and a strategy.",
+    parts: ["book", "checklist", "sss-playbook", "buybacks", "epc", "td"],
+    freeParts: ["td-map", "power-map", "deck", "ttl"],
+    price: { INR: 129900, USD: 3599 },
+    list:  { INR: 184400, USD: 5094 }
+  },
+  {
+    id:    "bundle-energy",
+    name:  "The Power Sector Bundle",
+    blurb: "Everything here on Indian power: the Field Guide with its dataset and filings, the EPC book with its data book and model, and the grid report.",
+    parts: ["bundle", "epc-data", "td"],
+    freeParts: ["td-map", "power-map", "deck", "ttl"],
+    price: { INR: 99900, USD: 2499 },
+    list:  { INR: 129700, USD: 3197 }
   },
   {
     id:    "bundle-tools",
@@ -814,15 +901,6 @@ const BUNDLES = [
     freeParts: ["html-to-mp4", "fin-model"],
     price: { INR: 119900, USD: 5099 },
     list:  { INR: 149500, USD: 6395 }
-  },
-  {
-    id:    "bundle-research-v3",
-    name:  "The Research Starter",
-    blurb: "The reading, without the software: a sector, a market study, a discipline and a strategy.",
-    parts: ["book", "checklist", "sss-playbook", "buybacks"],
-    freeParts: ["deck", "ttl"],
-    price: { INR: 79900, USD: 2399 },
-    list:  { INR: 99600, USD: 2996 }
   }
 ];
 
@@ -843,6 +921,12 @@ const BUNDLE_PART_NAMES = {
   any2md:          "Any2MD — Markdown Converter",
   buybacks:        "Indian Buybacks Decoded",
   "buybacks-data": "Indian Buybacks Decoded — Data Edition",
+  epc:             "Solar, Wind & BESS EPC Decoded",
+  "epc-data":      "Solar, Wind & BESS EPC Decoded — Book + Data",
+  td:              "Transmission, Distribution & Transformers Explained",
+  "td-map":        "India T&D Equipment Map (PDF + Excel)",
+  "td-both":       "Transmission, Distribution & Transformers — Report + Map",
+  "power-map":     "The Indian Power Sector, Mapped (PDF + Excel)",
   /* The free products. They never appear in a cart -- only as free parts of
      a bundle, where the popup tags them "Free". */
   "html-to-mp4":   "HTML to MP4 Studio",
@@ -914,7 +998,7 @@ const CART_ITEMS = [
     name:  "The Master Investment Checklist",
     note:  "594 questions · 13 parts · 18-sheet tracker",
     cover: "/assets/covers/checklist-3d.webp",
-    price: { INR: 9900, USD: 599 }
+    price: { INR: 14900, USD: 699 }
   },
   {
     id:    "checklist-ai",
@@ -995,11 +1079,56 @@ const CART_ITEMS = [
     cover: "/assets/covers/buybacks-3d.webp",
     price: { INR: 49900, USD: 1199 }
   },
-  /* Withdrawn 2026-11-19. Kept, last, only so this list stays in step with
-     MIXABLE and carts already sold still parse; `retired` keeps them out of
-     the popup, and the worker has no price or file for either. */
-  { id: "epc", retired: true },
-  { id: "epc-data", retired: true }
+  /* Appended 2026-11, for the same reason as sss-scanner. */
+  {
+    id:    "epc",
+    group: "research",
+    name:  "Solar, Wind & BESS EPC Decoded",
+    note:  "495 pages · 29 chapters · 19 company studies",
+    cover: "/assets/covers/epc-3d.webp",
+    price: { INR: 39900, USD: 999 }
+  },
+  {
+    id:    "epc-data",
+    group: "research",
+    name:  "Solar, Wind & BESS EPC Decoded — Book + Data",
+    note:  "The book, plus the 50-sheet DataBook and the valuation model template",
+    cover: "/assets/covers/epc-3d.webp",
+    price: { INR: 49900, USD: 1199 }
+  },
+  /* Appended 2026-12, for the same reason as sss-scanner. */
+  {
+    id:    "td",
+    group: "research",
+    name:  "Transmission, Distribution & Transformers Explained",
+    note:  "339 pages · 14 chapters · 222 pictures, diagrams and charts",
+    cover: "/assets/covers/td-3d.webp",
+    price: { INR: 39900, USD: 999 }
+  },
+  {
+    id:    "td-map",
+    group: "research",
+    name:  "India T&D Equipment Map",
+    note:  "193 listed companies in 17 grid product categories · PDF + Excel",
+    cover: "/assets/covers/td-3d.webp",
+    price: { INR: 14900, USD: 699 }
+  },
+  {
+    id:    "td-both",
+    group: "research",
+    name:  "Transmission, Distribution & Transformers — Report + Map",
+    note:  "The report, plus the 193-company map in PDF and Excel",
+    cover: "/assets/covers/td-3d.webp",
+    price: { INR: 49900, USD: 1199 }
+  },
+  {
+    id:    "power-map",
+    group: "research",
+    name:  "The Indian Power Sector, Mapped",
+    note:  "572 listed companies in 58 segments · PDF + Excel",
+    cover: "/assets/covers/power-map-3d.webp",
+    price: { INR: 14900, USD: 699 }
+  }
 ];
 
 /* Pairs that cannot both be in one cart because one contains the other.
@@ -1008,7 +1137,31 @@ const CART_ITEMS = [
    combination too, so this is convenience, not the safeguard. */
 const CART_EXCLUSIVE = [["checklist", "checklist-ai"], ["book", "bundle"],
                         ["sss-playbook", "sss-bot"], ["sss-scanner", "sss-bot"],
-                        ["buybacks", "buybacks-data"]];
+                        ["buybacks", "buybacks-data"], ["epc", "epc-data"],
+                        ["td", "td-both"], ["td-map", "td-both"]];
+
+/* Two products that, ticked together, ARE a third. Mirrors MERGES in the
+   worker: the T&D report and its map are the ₹499 tier, so the popup swaps
+   the pair for that tier the moment both are ticked. */
+const CART_MERGES = [{ of: ["td", "td-map"], into: "td-both" }];
+
+function cartMerge(ids) {
+  var out = ids.slice();
+  CART_MERGES.forEach(function (m) {
+    if (!m.of.every(function (id) { return out.indexOf(id) > -1; })) return;
+    out = out.filter(function (id) { return m.of.indexOf(id) === -1; }).concat(m.into);
+  });
+  return out;
+}
+
+/* The reverse, for comparing a cart with a bundle that holds the report as a
+   part and the map as a free one. */
+function cartSplit(ids) {
+  return ids.reduce(function (out, id) {
+    var m = CART_MERGES.filter(function (x) { return x.into === id; })[0];
+    return out.concat(m ? m.of : [id]);
+  }, []);
+}
 
 /* The sections the cart popup draws, in order. Ten ungrouped rows in one
    column was the thing that made the popup feel like a chore; three short
@@ -1079,13 +1232,16 @@ function cartSubtotal(parts, cur) {
    Field Guide, the checklist and the Playbook and the formula says ₹619 while
    the bundle card beside it says ₹599. Naming the bundle instead fixes that,
    and for Every Tool & Skill it also hands over the two free tools the cart
-   has no way to ask for. `freeParts` is excluded from the comparison for the
-   same reason the worker excludes them: they can never be in a cart. */
+   has no way to ask for. A bundle's freeParts are left out of the comparison,
+   as the worker does: the maps are delivered with it anyway, so ticking one
+   changes nothing. */
 function cartBundleFor(parts) {
-  var want = parts.slice().sort().join("+");
+  var cart = cartSplit(parts);
   var hit = null;
   BUNDLES.forEach(function (b) {
     if (hit) return;
+    var want = cart.filter(function (id) { return (b.freeParts || []).indexOf(id) === -1; })
+                   .sort().join("+");
     if (b.parts.slice().sort().join("+") === want) hit = b;
   });
   return hit;
@@ -1097,6 +1253,7 @@ function cartBundleFor(parts) {
    popup promises. The two must stay byte-for-byte equivalent in behaviour: if
    they drift, the site advertises one price and Razorpay charges another. */
 function cartTotal(parts, cur) {
+  parts = cartMerge(parts);
   var sum = cartSubtotal(parts, cur);
   if (parts.length < 2) return sum;
   // Down to a whole dollar then a cent off / a whole ten rupees then a rupee
@@ -1115,6 +1272,7 @@ function cartTotal(parts, cur) {
    CART_ITEMS, so the same basket always produces the same id no matter what
    order the buyer clicked things in — which keeps the D1 rows comparable. */
 function cartOrderId(parts) {
+  parts = cartMerge(parts);
   if (parts.length === 1) return parts[0];
   var bundle = cartBundleFor(parts);
   if (bundle) return bundle.id;
@@ -1282,6 +1440,7 @@ function initPaidCheckout() {
         });
       });
       picked.push(id);
+      picked = cartMerge(picked);
     }
 
     function toggle(id) { toggleQuiet(id); paint(); }
@@ -1358,6 +1517,7 @@ function initPaidCheckout() {
       var subtotal = cartSubtotal(picked, cur);
       var total = cartTotal(picked, cur);
       var saving = subtotal - total;
+      var bundle = picked.length > 1 ? cartBundleFor(picked) : null;
       if (picked.length < 2) {
         return '<div class="co-sum">' +
             '<div class="co-sum-row co-sum-total"><span>Total</span><span>' +
@@ -1373,8 +1533,11 @@ function initPaidCheckout() {
             formatMoney(cur, saving) + '</span></div>' +
           '<div class="co-sum-row co-sum-total"><span>Total</span><span>' +
             formatMoney(cur, total) + '</span></div>' +
-          '<p class="co-sum-nudge co-sum-nudge--won">You save ' + formatMoney(cur, saving) +
-            '.</p>' +
+          '<p class="co-sum-nudge co-sum-nudge--won">' + (bundle
+              ? 'That is <b>' + escape(bundle.name) + '</b>, so ' + bundle.freeParts.map(function (id) {
+                  return escape(BUNDLE_PART_NAMES[id] || id);
+                }).join(", ").replace(/, ([^,]*)$/, " and $1") + ' come free with it.'
+              : 'You save ' + formatMoney(cur, saving) + '.') + '</p>' +
         '</div>';
     }
 
@@ -2061,7 +2224,7 @@ function initBundleOffer() {
      ₹1,159 ask sixty seconds into a first visit is not an offer, it is a
      wall. These two are "all of one kind", which is a decision someone can
      make without a spreadsheet. */
-  var OFFERED = ["bundle-tools", "bundle-research-v3"];
+  var OFFERED = ["bundle-tools", "bundle-research-v4"];
   var SKIP_PAGES = ["policies", "contact", "library", "my-library"];
 
   function stored(store, key) {
@@ -3454,14 +3617,14 @@ document.addEventListener("DOMContentLoaded", function () {
   document.addEventListener("DOMContentLoaded", function () {
     var priced = document.querySelectorAll("[data-price]");
     var toggles = document.querySelectorAll("[data-cur-toggle]");
-    // On products.html the catalog grid (#shop-grid) starts EMPTY -- its
+    // On products.html the shelves ([data-shelf]) start EMPTY -- its
     // [data-price] cards only exist after the catalog module's render()
     // runs, which is AFTER this DOMContentLoaded handler (registered
     // later in this file). So priced.length is 0 here even though pricing
     // absolutely applies to that page. Don't bail in that case -- only
     // bail when there's neither a priced element now NOR a shop grid that
     // could add one later.
-    if (!priced.length && !document.getElementById("shop-grid")) return;
+    if (!priced.length && !document.querySelector("[data-shelf]")) return;
 
     /* The SHOP worker, not the payment worker. /pricing used to be answered by
        the older worker.js, whose price table only ever listed "book" and
@@ -3481,7 +3644,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function paint() {
       if (!table) return;
       // Re-query fresh every call rather than reusing the `priced` NodeList
-      // captured above -- the catalog module rebuilds #shop-grid's
+      // captured above -- the catalog module rebuilds the shelves'
       // [data-price] nodes from scratch (innerHTML = "") both on first
       // render and on every filter-chip click, and it dispatches
       // "shop:rendered" (listened for below) each time it does. A stale
@@ -3923,8 +4086,8 @@ document.addEventListener("DOMContentLoaded", function () {
         say: "Indian Buybacks Decoded for the one deal most investors meet, then Special Situations for the other thirteen kinds."
       },
       sector: {
-        ids: ["field-guide", "deck"],
-        say: "The Field Guide maps all 194 listed power companies; 70 Indian Power Stocks, Screened is the free place to start."
+        ids: ["field-guide", "td", "epc", "power-map"],
+        say: "The Field Guide explains the whole power chain and the Map places all 572 listed companies on it; the grid report and EPC Decoded each go deep on one part."
       },
       tools: {
         ids: ["ipo-bot", "fin-model"],
@@ -4760,7 +4923,7 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "Passed CFA Level II, CA Final in May 2027. Education, experience, skills and the person behind the analysis." },
     { title: "Work", type: "page", url: "/work",
       keywords: "work projects selected work case studies portfolio research deep dives",
-      snippet: "Eight case studies: company deep dives, sector research, event-driven backtests and the models and AI tools behind them." },
+      snippet: "Nine case studies: company deep dives, sector research, event-driven backtests and the models and AI tools behind them." },
     { title: "Blog", type: "page", url: "/blog",
       keywords: "blog writing essays substack special situations india listings tracker mergers demergers ipo listings",
       snippet: "Value investing, India's energy sector, and a financial journey documented in public." },
@@ -4840,12 +5003,21 @@ document.addEventListener("DOMContentLoaded", function () {
       snippet: "Digital products are delivered instantly — all sales are final." },
 
     // ---- Products ----
+    { title: "Transmission, Distribution & Transformers Explained", type: "product", url: "/transmission-distribution#offers",
+      keywords: "transmission distribution transformer transformers t&d td grid substation switchgear conductor cable insulator bushing crgo hvdc gis smart meter equipment map excel free sample 399 149 499",
+      snippet: "Every machine and part on India's grid, from the science up, and who makes it — the report ₹399, the company map ₹149, both ₹499." },
+    { title: "The Indian Power Sector, Mapped", type: "product", url: "/power-sector-map#offers",
+      keywords: "power energy value chain map list of listed companies stocks sub-sector segment excel pdf coal gas generation transmission distribution storage financiers 572 149",
+      snippet: "572 listed companies in 58 segments of India's power and energy chain, as a PDF and an Excel workbook — ₹149." },
+    { title: "Solar, Wind & BESS EPC Decoded", type: "product", url: "/renewable-epc#offers",
+      keywords: "solar wind battery bess epc renewable contractor engineering procurement construction sterling wilson waaree kpi green tender lcoe valuation databook model free sample 399 499",
+      snippet: "495 pages on renewable EPC, from first principles to valuing a listed contractor — from ₹399, with a free sample." },
     { title: "Triveni Turbine — The Deep Dive (Free)", type: "product", url: "/ttl#get",
       keywords: "triveni turbine triturbine deep dive dossier company report model checklist free",
       snippet: "172-page dossier, management report card, financial model and answered checklist — free." },
     { title: "The Master Investment Checklist", type: "product", url: "/checklist#offers",
-      keywords: "checklist 594 questions munger buffett li lu framework tracker india 99 299 ai skill free sample chapter",
-      snippet: "594 questions across 13 parts, plus an 18-sheet tracker — from ₹99, with a free sample." },
+      keywords: "checklist 594 questions munger buffett li lu framework tracker india 149 299 ai skill free sample chapter",
+      snippet: "594 questions across 13 parts, plus an 18-sheet tracker — from ₹149, with a free sample." },
     { title: "The Field Guide", type: "product", url: "/field-guide#pricing",
       keywords: "field guide book 299 419 pages free sample chapter",
       snippet: "The complete 419-page master book — ₹299, with two chapters free." },

@@ -118,6 +118,91 @@ PAGES = {
         related=["checklist", "ipo-bot", "field-guide"],
         bar=("Indian Buybacks Decoded", "buybacks", True, None),
     ),
+    "renewable-epc.html": dict(
+        offers="offers",
+        fit_yes=["You invest in or follow Indian solar, wind or battery storage",
+                 "You want to know how an EPC contractor wins, builds and gets paid, from first principles",
+                 "You value companies and want the DataBook and the model (Book + Data)"],
+        fit_no=["You want a two-page summary: this is 495 pages",
+                "You want stock tips"],
+        faq=[("Book, or Book + Data?",
+              "The Book is the 495-page PDF: 29 chapters in five parts, nine "
+              "appendices, a 539-term glossary and a directory of 44 more companies. "
+              "Book + Data adds the Excel DataBook, 50 sheets and 6,528 rows each with "
+              "its source and page, and a 13-sheet Excel valuation model for an EPC "
+              "company with four cases: bear, base, bull and stress."),
+             ("Do I need to know the industry already?",
+              "No. It starts from first principles: Chapter 1 follows one real plant "
+              "from tender to tariff, every party and every rupee."),
+             ("Can I read some of it first?",
+              "Yes. The free sample has Chapter 1 in full, a section of Chapter 26 "
+              "and what the full book holds, part by part."),
+             ADVICE, DELIVERY, REFUND],
+        author="Written by Ganesh S",
+        edition="Book 1 of 3 · November 2026",
+        related=["td", "field-guide", "power-map"],
+        bar=("EPC Decoded", "epc", True, None),
+    ),
+    "transmission-distribution.html": dict(
+        offers="offers",
+        fit_yes=["You follow transformer, cable, tower, switchgear or meter companies and want to know what they really make",
+                 "You have no engineering background and want it explained from the start",
+                 "You want to know which part is hard to make, and which one anybody can"],
+        fit_no=["You want stock tips or price targets",
+                "You are an engineer who needs design standards: this is written for investors"],
+        faq=[("Report, map, or both?",
+              "The report is the reading: 339 pages on what every machine on the grid "
+              "does, what it is made of, how it fails and who makes it. The map is the "
+              "reference: 193 listed companies against 17 product categories, as a "
+              "52-page PDF and a 14-sheet Excel workbook. Both together cost less than "
+              "buying them one by one. If you add the two separately, the cart turns "
+              "them into the Both price by itself."),
+             ("Do I need to know engineering?",
+              "No. Chapter 1 starts at what a volt is, and every term is explained "
+              "before it is used."),
+             ("Can I read some of it first?",
+              "Yes. Chapter 10, “The last mile”, is free in full: 32 pages with the "
+              "contents and the disclaimer. It is the part of the grid you can see "
+              "from your window, so it is the easiest place to start."),
+             ("How is this different from The Indian Power Sector, Mapped?",
+              "That map covers the whole chain, 572 companies from coal to your "
+              "meter. This one covers only the grid, 193 companies, and goes deeper: "
+              "it ticks every product line each company really has."),
+             ADVICE, DELIVERY, REFUND],
+        author="Written by Ganesh S",
+        edition="2026 Edition · December 2026",
+        related=["power-map", "epc", "field-guide"],
+        bar=("The T&amp;D report", "td", False, None),
+    ),
+    "power-sector-map.html": dict(
+        offers="offers",
+        fit_yes=["You want to see every listed power and energy company in one place, sorted",
+                 "You start from a theme, say cables or smart meters, and want the full list of names",
+                 "You like to filter and sort in Excel"],
+        fit_no=["You want deep research on one company: this is one line on each of 572",
+                "You want a buy list: the screens are filters, not recommendations"],
+        faq=[("What do I get?",
+              "Two files in one download: a 103-page PDF and a 19-sheet Excel "
+              "workbook. The same 572 companies are in both."),
+             ("How fresh are the numbers?",
+              "They are from Screener.in on 11 December 2026. Prices and ratios move "
+              "every day, so check any number you plan to use. Which segment a "
+              "company sits in changes far more slowly, and that is the point of the "
+              "map."),
+             ("How is this different from the Field Guide?",
+              "The Field Guide is a 419-page book that explains how the sector works, "
+              "with a map of 194 companies. This is the wider list: 572 companies, "
+              "including the suppliers one step away, with a line and the numbers on "
+              "each."),
+             ("Does the Excel work on a Mac or in Google Sheets?",
+              "It is a plain .xlsx file with no macros, so it opens in Excel on "
+              "Windows and Mac, and in Google Sheets."),
+             ADVICE, DELIVERY, REFUND],
+        author="Made by Ganesh S",
+        edition="Data as of 11 December 2026",
+        related=["td", "field-guide", "epc"],
+        bar=("The Indian Power Sector, Mapped", "power-map", False, ("power-map", "The Indian Power Sector, Mapped (PDF + Excel)")),
+    ),
     "checklist.html": dict(
         offers="offers",
         fit_yes=["You buy individual companies and hold them for years",
@@ -235,7 +320,7 @@ PAGES = {
         faq=None,
         author="Written by Ganesh S",
         edition="2026 Edition · data current to early 2026",
-        related=["deck", "ttl", "checklist"],
+        related=["td", "epc", "power-map"],
         bar=("The Field Guide", "book", True, None),
     ),
 }

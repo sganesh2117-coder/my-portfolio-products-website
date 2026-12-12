@@ -34,7 +34,8 @@ SECTION = {
 PRODUCT_PAGES = {
     "checklist", "field-guide", "fin-model", "html-to-mp4", "indian-buybacks",
     "ipo-bot", "markdown-converter", "pitch-deck",
-    "special-situations", "transcriber", "ttl", "library",
+    "power-sector-map", "renewable-epc", "special-situations", "transcriber",
+    "transmission-distribution", "ttl", "library",
 }
 
 # Recruiter pages that don't end in a call to action of their own. Home has
